@@ -18,7 +18,7 @@ from reconstruction.runtime.cli_options import (
     reco_config_from_args,
 )
 from reconstruction.runtime.reco_core import run_reconstruction
-from reconstruction.runtime.stage1_gate import DEFAULT_MODEL_DIR, Stage1Gate
+from reconstruction.runtime.stage1_gate import MODEL_VARIANTS, Stage1Gate, resolve_model_dir
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -33,20 +33,42 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--model-dir",
         type=Path,
-        default=DEFAULT_MODEL_DIR,
-        help="folder with bdt_stage1.json and stage1_threshold.txt",
+        help="explicit bundle folder; overrides --bdt-variant",
     )
+    parser.add_argument("--bdt-variant", choices=MODEL_VARIANTS, default="geant4",
+                        help="profile-specific validated BDT (default: geant4)")
     parser.set_defaults(
         chi2_cut=float("inf"),
         missing_mass_window=0.0,
     )
     parser.add_argument("--profile", choices=BEAM_PROFILES, default=None)
+    parser.add_argument("--pairing-method", choices=("auto", "chi2", "stage2"), default="stage2",
+                        help="stage2 (default): require the selected UV/VIS ranker; "
+                             "auto: alias for stage2; chi2: Stage-1 gate with chi2 pairing")
+    parser.add_argument("--stage2-model-dir", type=Path, default=None,
+                        help="explicit selected Stage-2 bundle; implies Stage-2 and requires explicit profile, "
+                             "workers=1 and exactly four photons after Stage 1")
     add_energy_arguments(parser)
     return parser
 
 
 def main() -> None:
-    args = build_parser().parse_args()
+    parser = build_parser()
+    args = parser.parse_args()
+    if args.stage2_model_dir is not None and args.pairing_method == "chi2":
+        parser.error("cannot combine --pairing-method chi2 with --stage2-model-dir")
+    if args.stage2_model_dir is not None or args.pairing_method in ("auto", "stage2"):
+        if args.profile is None:
+            parser.error("Stage-2 requires explicit --profile uv|vis")
+        if args.workers != 1:
+            parser.error("Stage-2 reconstruction is serial only (--workers 1)")
+    try:
+        args.model_dir = resolve_model_dir(
+            args.profile, args.bdt_variant, args.model_dir,
+            repo_root=Path(__file__).resolve().parents[1],
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
     gate = Stage1Gate.load(args.model_dir)
     gate.check_hypothesis(ETA_PI0.hypothesis)
     config = reco_config_from_args(
@@ -55,6 +77,8 @@ def main() -> None:
     )
     grid = energy_binning_from_args(args, args.profile)
     config.model_dir = args.model_dir
+    config.stage2_model_dir = args.stage2_model_dir
+    config.pairing_method = args.pairing_method
     if grid is not None:
         gate.check_profile(get_beam_profile(args.profile), energy_range_gev=grid.energy_range_gev)
         config.energy_range_gev = grid.energy_range_gev

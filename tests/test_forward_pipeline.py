@@ -14,7 +14,7 @@ from tests.test_digitize import ROOT, SCHEMAS, STEP_INTS, STEP_DOUBLES, STEP_STR
 from mc_simulation.geant4 import forward as launcher
 from mc_simulation.geant4.forward_reconstruction_config import write_forward_reconstruction_config
 
-DATA = Path(__file__).resolve().parents[1]/"docs/reference/fortran/prog/data"
+DATA = Path(__file__).resolve().parents[1]/"data/geant4_response/selected26_legacy09_v1"
 
 
 def step(detector, channel=8, event=0, energy=0., **changes):
@@ -81,8 +81,8 @@ def config(tmp_path):
     path=tmp_path/"config.root";write_forward_reconstruction_config(DATA,path,source_run=1321);return path
 
 
-def run(native,source,tracks,config,output):
-    return subprocess.run([str(x) for x in (native,source,tracks,config,output,123)],capture_output=True,text=True,timeout=60)
+def run(native,source,tracks,config,output,*options):
+    return subprocess.run([str(x) for x in (native,source,tracks,config,output,123,*options)],capture_output=True,text=True,timeout=60)
 
 
 def setup(tmp_path,rows=None,summary=None,schemas=None):
@@ -126,7 +126,7 @@ def test_complete_nohit_threshold_source_links_and_replay(native,config,tmp_path
 
 @pytest.mark.parametrize("case",["counterpart","overflow","partial_time","planar_unavailable"])
 def test_unsupported_remains_all_event_distinct_from_rejection(native,config,tmp_path,case):
-    rows=fixtures([step("V",energy=80)]) if case=="counterpart" else fixtures()
+    rows=fixtures([step("V",channel=14,energy=80)]) if case=="counterpart" else fixtures()
     if case=="overflow":rows=fixtures([step("H",energy=80,post_x_mm=float(i*100)) for i in range(101)])
     if case=="partial_time":
         rows=fixtures([step("H",energy=80,pre_time_ns=0.,post_time_ns=0.)])
@@ -137,12 +137,78 @@ def test_unsupported_remains_all_event_distinct_from_rejection(native,config,tmp
     source,tracks=setup(tmp_path,rows)
     if case=="planar_unavailable":
         tracks.unlink();tracking(tracks,source,rows,lambda a:a[0].update(status="unsupported_kernel_domain",kernel_status=8,digit_status=8))
-    result=run(native,source,tracks,config,tmp_path/"out");assert result.returncode==0,result.stderr
+    options=("--vertical14","historical") if case=="counterpart" else ()
+    result=run(native,source,tracks,config,tmp_path/"out",*options);assert result.returncode==0,result.stderr
     e=table(tmp_path/"out/forward.root","forward_events")
     assert len(e["event"])==3 and e["association_status"][0]!=0
     if case=="planar_unavailable":assert e["wall_response_available"][0]==1
     else:assert e["wall_response_available"][0]==0 and e["wall_h_accepted"][0]==0
     if case=="overflow":assert len(table(tmp_path/"out/forward.root","forward_compact_links")["source_step_entry"])==101
+
+
+def test_run1321_vertical_calibration_modes(native,tmp_path):
+    rows=fixtures([step("V",channel=channel,event=event,energy=80)
+                   for event,channel in enumerate((8,13,14))])
+    source,tracks=setup(tmp_path,rows)
+    for policy,expected in ((None,[1,1,1]),("unit",[1,1,1]),("historical",[1,1,0]),("own-channel",[1,1,1])):
+        path=launcher.reconstruct(source,tracks,DATA,tmp_path/(policy or "default"),native,123,
+                                  source_run=1321,vertical14=policy)
+        assert table(path,"forward_events")["wall_v_accepted"].tolist()==expected
+        with uproot.open(path) as f:
+            assert json.loads(str(f["metadata"]))["vertical14"]==(policy or "unit")
+            assert json.loads(str(f["launcher_provenance"]))["vertical14"]==(policy or "unit")
+
+
+def test_vertical_default_outside_1321_retains_archived_response(native,tmp_path):
+    source,tracks=setup(tmp_path,fixtures([step("V",channel=14,energy=80)]))
+    result=launcher.reconstruct(source,tracks,DATA,tmp_path/"other",native,123,source_run=800)
+    with uproot.open(result) as f:
+        assert json.loads(str(f["metadata"]))["vertical14"]=="historical"
+        assert json.loads(str(f["metadata"]))["horizontal13_14"]=="historical"
+        assert f["forward_events"]["wall_response_status"].array(library="np")[0]==2
+    with pytest.raises(ValueError,match="require MC run 1321"):
+        launcher.reconstruct(source,tracks,DATA,tmp_path/"invalid",native,123,source_run=800,vertical14="unit")
+
+
+def test_horizontal_response_default_and_explicit_legacy(native,tmp_path):
+    rows=fixtures([step("H",channel=channel,event=event,energy=20)
+                   for event,channel in enumerate((8,13,14))])
+    source,tracks=setup(tmp_path,rows)
+    responses={}
+    for policy in (None,'unit','historical'):
+        path=launcher.reconstruct(source,tracks,DATA,tmp_path/(policy or 'default-horizontal'),native,123,
+                                  source_run=1321,horizontal13_14=policy)
+        with uproot.open(path) as root:
+            for name in ('metadata','launcher_provenance'):
+                metadata=json.loads(str(root[name]))
+                assert metadata['horizontal13_14']==(policy or 'unit')
+                assert metadata['wall_response_identity']==f"selected26_run1321_v14_unit_h13h14_{policy or 'unit'}"
+            responses[policy]=root['forward_digits'].arrays(library='np')
+    for key in responses[None]:
+        assert np.array_equal(responses[None][key],responses['unit'][key])
+    for key in ('adc1','adc2'):
+        assert responses['unit'][key][0]==responses['historical'][key][0]
+        assert np.all(responses['unit'][key][1:]>responses['historical'][key][1:])
+
+
+@pytest.mark.parametrize("status", [0, 8, 512, 520, 1023])
+def test_tracking_status_availability_contract(native, config, tmp_path, status):
+    rows = fixtures()
+    source, tracks = setup(tmp_path, rows)
+    tracks.unlink()
+    label = "diagnostic_no_track" if status == 0 else "unsupported_kernel_domain"
+    tracking(tracks, source, rows, lambda a: a[0].update(
+        status=label, kernel_status=status, digit_status=status))
+    result = run(native, source, tracks, config, tmp_path/"out")
+    assert result.returncode == 0, result.stderr
+    events = table(tmp_path/"out/forward.root", "forward_events")
+    assert events["event"].tolist() == [0, 1, 2]
+    assert events["planar_available"].tolist() == [int(status == 0), 1, 1]
+    if status:
+        assert events["status"][0] == "unsupported_forward"
+        assert events["association_status"][0] != 0
+        assert events["particles"][0] == 0
+        assert events["planar_tracks"][0] == 0
 
 
 @pytest.mark.parametrize("case",["inventory","duplicate","event_order","steps","negative","nonfinite","status","native_string","schema_type","join","track_status","track_index","config_integer","json_duplicate","root_cycle"])
@@ -184,6 +250,37 @@ def test_json_counter_categories_strict(native,config,tmp_path,field,value):
     source,tracks=setup(tmp_path,summary=summary)
     result=run(native,source,tracks,config,tmp_path/"out")
     assert result.returncode==1 and "JSON integer" in result.stderr
+
+
+@pytest.mark.parametrize("mismatched", [False, True])
+def test_launcher_streams_transport_md5(tmp_path, monkeypatch, mismatched):
+    source, tracks = setup(tmp_path)
+    if mismatched:
+        with uproot.update(tracks) as root:
+            metadata = json.loads(str(root["metadata"]))
+            metadata["input_md5"] = "0" * 32
+            root["metadata"] = json.dumps(metadata)
+    original_read_bytes = Path.read_bytes
+
+    def bounded_transport_read(path):
+        assert path != source, "transport must not be loaded whole for hashing"
+        return original_read_bytes(path)
+
+    class HashAccepted(Exception):
+        pass
+
+    def stop_after_hash(*args, **kwargs):
+        raise HashAccepted
+
+    monkeypatch.setattr(Path, "read_bytes", bounded_transport_read)
+    monkeypatch.setattr(launcher, "write_forward_reconstruction_config", stop_after_hash)
+    expected = ValueError if mismatched else HashAccepted
+    match = "different immutable transport" if mismatched else None
+    with pytest.raises(expected, match=match):
+        launcher.reconstruct(source, tracks, DATA, tmp_path/"launch",
+                             Path(__file__), 123, source_run=1321)
+    if mismatched:
+        assert not (tmp_path/"launch").exists()
 
 
 def test_launcher_hashes_nooverwrite(native,tmp_path):
@@ -285,3 +382,27 @@ def test_unrecognized_shower_serializes_each_source_energy_unit(native,config,tm
         if fallback:expected=.5*float(ae[channel-1])*(up+down)
         else:expected=float(ae[channel-1])*np.sqrt(up*down)*1e-3
         assert energy==pytest.approx(expected,rel=2e-6,abs=1e-12)
+
+
+@pytest.mark.parametrize('identity', [None, 'selected26_run1324_v14_unit_h13h14_unit'])
+def test_launcher_rejects_wrong_native_response_identity(native, tmp_path, monkeypatch, identity):
+    source, tracks = setup(tmp_path)
+    real_run = launcher.subprocess.run
+
+    def corrupt_metadata(command, **kwargs):
+        completed = real_run(command, **kwargs)
+        assert completed.returncode == 0, completed.stderr
+        product = Path(command[4]) / 'forward.root'
+        with uproot.open(product) as root:
+            metadata = json.loads(str(root['metadata']))
+        if identity is None:
+            metadata.pop('wall_response_identity')
+        else:
+            metadata['wall_response_identity'] = identity
+        replace_metadata(product, 'metadata', metadata)
+        return completed
+
+    monkeypatch.setattr(launcher.subprocess, 'run', corrupt_metadata)
+    with pytest.raises(RuntimeError, match='response identity mismatch'):
+        launcher.reconstruct(source, tracks, DATA, tmp_path/'output', native, 123, source_run=1321)
+    assert not (tmp_path/'output/forward/forward.root').exists()

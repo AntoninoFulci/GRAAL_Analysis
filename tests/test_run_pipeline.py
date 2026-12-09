@@ -253,11 +253,12 @@ def test_best_binning_changes_only_extraction_commands(tmp_path):
     config = workflow_paths.mode_config("production", tmp_path)
     paths = workflow_paths.build_paths(config)
     checked = models.PreflightResult("/usr/bin/root")
-    before = planning.build_pipeline_plan(config, paths, checked)
+    before = planning.build_pipeline_plan(config, paths, checked, best_binning=False)
     after = planning.build_pipeline_plan(config, paths, checked, best_binning=args.best_binning)
     for fixed, best in zip(models.flatten_stages(before), models.flatten_stages(after), strict=True):
         if best.name.endswith(":extract"):
-            assert best.argv == (*fixed.argv, "--best-binning")
+            assert fixed.argv[-1] == "--no-best-binning"
+            assert best.argv == (*fixed.argv[:-1], "--best-binning")
         else:
             assert best == fixed
 

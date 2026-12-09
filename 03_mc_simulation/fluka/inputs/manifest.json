@@ -1,0 +1,115 @@
+{
+  "date": "2026-11-25",
+  "status": "user_selected_hybrid_analog_reference",
+  "scope": "Single self-contained UV/VIS photon diagnostic; exact selected geometry and initialized transport physics checked",
+  "input": "graal.inp",
+  "input_sha256": "58a69bc5fe7ead10e2485409a9ffb07392211ad75e71f929d44c0574f86d3dac",
+  "default_period": "uv",
+  "vis_selection": "Enable #define VIS; an undefined VIS selects UV",
+  "assembler_sha256": "372a7d02becf7e1ac363d10f0a7da20416070404c2bb8f7bc077e3312a33e0ae",
+  "previous_bundles": "results_test/fluka_unified_20261123/baseline",
+  "documentation": "wiki/fluka-geometry.md",
+  "physics": [
+    "PHOTONUC  , 1, , , HYDROGEN, @LASTMAT, 1",
+    "PHOTONUC  , 1, , , HYDROGEN, @LASTMAT,  ,ELECTNUC",
+    "PHYSICS   , 1, , , 4-HELIUM, @LASTPAR,  ,DECAYS",
+    "PHYSICS   , 3,  , , , , ,EVAPORAT",
+    "PHYSICS   , 1,  , , , , ,COALESCE",
+    "DELTARAY  , 0.001, , , HYDROGEN, @LASTMAT",
+    "LOW-NEUT  , , , , , , 4",
+    "FIXED",
+    "LOW-PWXS         0.0               296.0  BLCKHOLE      M013       1.0JEFF-3.3",
+    "FREE",
+    "EMFCUT    , -0.001, 0.0001, 1, HYDROGEN, @LASTMAT,  ,PROD-CUT",
+    "EMFCUT    , -0.001, 0.0001, , R0003, R0883"
+  ],
+  "periods": {
+    "uv": {
+      "files": {
+        "converter_input.gdml": "f1ac58be66c310cf6302c1e0e5735a20c66ad20d90e82af5613547f1d6fbf498",
+        "geant4_materials.json": "21155c14a9c9476a3c0b83f862d64c40f819966ab212c47445c4cfc61b3c1ac7",
+        "geometry.inc": "06260b8e8bdd4d93f2a579a0b93b2acd3b7ed6ced76f36d8b1fe4b491e56f7ae",
+        "geometry.json": "193119feb4501a22131a4f064c860e4235ac03595984b4f97cc93c41f2fb4264",
+        "region_map.csv": "e77892501dd9202d4774059400db3666379b77d16ef607726e7fc1791b09727f"
+      }
+    },
+    "vis": {
+      "files": {
+        "converter_input.gdml": "81e168c536ac37887d4a323f34729d9336273f33b5e2e43d44a4faba9683c691",
+        "geant4_materials.json": "21155c14a9c9476a3c0b83f862d64c40f819966ab212c47445c4cfc61b3c1ac7",
+        "geometry.inc": "e401425a2f51fd897faecb0cd007afe5943477fa2e7ef214d51d3c0f112728ea",
+        "geometry.json": "5a132360bc82f3c12054f6cd96b6b04b2c77faf8452f82b29e07312860374a6b",
+        "region_map.csv": "e77892501dd9202d4774059400db3666379b77d16ef607726e7fc1791b09727f"
+      }
+    }
+  },
+  "native_checks": {
+    "uv-transport": "results_test/fluka_unified_20261123/native-uv-transport/evidence.json",
+    "uv-target-debug": "results_test/fluka_unified_20261123/native-uv-target-debug/evidence.json",
+    "vis-transport": "results_test/fluka_unified_20261123/native-vis-transport/evidence.json",
+    "vis-target-debug": "results_test/fluka_unified_20261123/native-vis-target-debug/evidence.json"
+  },
+  "flair_selection": "results_test/fluka_unified_20261123/preprocessor-full-results.json",
+  "native_physics": "results_test/fluka_unified_20261123/native-physics.json",
+  "tests": "results_test/fluka_unified_20261123/tests-final.log",
+  "validation_scope": "Current input is byte-identical to the accepted analog hybrid with 1 MeV electron kinetic / 0.1 MeV photon paired production and transport, FUDGEM=1. Existing matched UV1000 and UV/VIS smoke evidence applies to those exact input bytes. Current Flair roundtrip and focused tests verify the handoff. The dated LPB study is diagnostic only; no active bias is qualified for full-event detector response or efficiency, and the unit-weight rejection remains unchanged. Historical native_checks still apply to verified_input.",
+  "verified_input": {
+    "path": "results_test/fluka_unified_20261123/verified-input/graal.inp",
+    "sha256": "9c3416a1d9ec3fa65e98b8186deea5683c10d505ff8faee24ee53effc10a4f39",
+    "provenance": "results_test/fluka_unified_20261123/verified-input/graal.inp.json",
+    "provenance_sha256": "17680e43575a85838b1d73f724d65526a15636416ee7caf6311e177f9a2652a5"
+  },
+  "flair_project": {
+    "path": "graal.flair",
+    "sha256": "d340ded9a554c23012a3f375c56a3bf13bc170922a8e6b9ebdbcc7cc26a997dd"
+  },
+  "current_diagnostics": {
+    "campaign": "results_test/fluka_emf_optimization_20261125",
+    "selected_variant": "hybrid-e1-gamma01",
+    "native_gate": "results_test/fluka_emf_optimization_20261125/runtime/hybrid-native-gate.json",
+    "response_comparison": "results_test/fluka_emf_optimization_20261125/analysis/comparison-hybrid/report.md",
+    "standalone_executable": "<flukadpm>",
+    "physical_qualification": false,
+    "standalone_smokes": "results_test/fluka_emf_optimization_20261125/selection-hybrid/standalone-smokes.json",
+    "flair_roundtrip": "results_test/fluka_biasing_20261125/analog-handoff/flair-roundtrip.json",
+    "focused_tests": "results_test/fluka_biasing_20261125/analog-handoff/tests.log",
+    "focused_test_count": 51,
+    "selection_basis": "Delegated suitability decision: retain accepted analog hybrid; LPB removed after bounded study did not qualify active bias for the full-event response chain.",
+    "measured_tradeoff": "Barrel digits per generated origin: hybrid minus low01 -0.108, bootstrap interval [-0.203, -0.014], about 10.3% fewer; no numerical equivalence claim.",
+    "prior_choice_receipt": "results_test/fluka_emf_optimization_20261125/runtime/final-input-verification.json",
+    "analog_handoff": "results_test/fluka_biasing_20261125/analog-handoff/verification.json",
+    "biasing_active": false
+  },
+  "accepted_hybrid_baseline": {
+    "campaign": "results_test/fluka_emf_optimization_20261125",
+    "selected_variant": "hybrid-e1-gamma01",
+    "native_gate": "results_test/fluka_emf_optimization_20261125/runtime/hybrid-native-gate.json",
+    "response_comparison": "results_test/fluka_emf_optimization_20261125/analysis/comparison-hybrid/report.md",
+    "standalone_executable": "<flukadpm>",
+    "physical_qualification": false,
+    "standalone_smokes": "results_test/fluka_emf_optimization_20261125/selection-hybrid/standalone-smokes.json",
+    "flair_roundtrip": "results_test/fluka_emf_optimization_20261125/selection-hybrid/publication.json",
+    "focused_tests": "results_test/fluka_emf_optimization_20261125/selection-hybrid/tests-green.log",
+    "focused_test_count": 51,
+    "selection_basis": "Explicit user choice after reviewing the measured response tradeoff; supersedes the prior conservative low01 choice.",
+    "measured_tradeoff": "Barrel digits per generated origin: hybrid minus low01 -0.108, bootstrap interval [-0.203, -0.014], about 10.3% fewer; no numerical equivalence claim.",
+    "prior_choice_receipt": "results_test/fluka_emf_optimization_20261125/runtime/final-input-verification.json"
+  },
+  "lpb_study": {
+    "campaign": "results_test/fluka_biasing_20261125",
+    "selected_variant": "user-hybrid-lpb-e1-g01",
+    "selection_basis": "Preserve exact user-added LPBEMF card with the accepted hybrid EMFCUT settings; no active higher-threshold promotion.",
+    "native_gate": "results_test/fluka_biasing_20261125/runtime-summary.json",
+    "native_source_replay_smoke": "results_test/fluka_biasing_20261125/runs/current-user-uv8/receipt.json",
+    "analog_activity_comparison": "results_test/fluka_biasing_20261125/current-vs-analog-uv8.json",
+    "weighted_native_closure": "results_test/fluka_biasing_20261125/runs/current-user-uv8/weighted-region-closure-lpb.json",
+    "user_snapshot": "results_test/fluka_biasing_20261125/user-snapshot.json",
+    "focused_tests": "results_test/fluka_biasing_20261125/canonical-sync/tests-green.log",
+    "focused_test_count": 51,
+    "standalone_executable": "<flukadpm>",
+    "physical_qualification": false,
+    "observed_activity_scope": "UV8 matched same origins, seed, executable, transport cuts; 74238 callbacks all unit weight and all physical native tree columns identical to analog.",
+    "active_lpb_probes": "Diagnostic only; nonunit callbacks are incompatible with the maintained nonlinear response path. No response or reconstruction was run on them.",
+    "decision": "After the user delegated integration if suitable, no active LPB was justified for full-event response or efficiency. The LPB card was removed from maintained input/Flair and canonical generation; all diagnostic evidence and user snapshots remain preserved."
+  }
+}

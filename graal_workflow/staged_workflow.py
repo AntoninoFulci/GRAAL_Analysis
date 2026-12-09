@@ -49,7 +49,8 @@ def effective_configuration(plan: CampaignPlan) -> dict:
 def _change_action(key: str) -> str:
     if key.startswith('profiles.') and key.endswith('.energy_edges_gev'):
         return 'revalidate upstream energy coverage and rebuild extraction'
-    if key.startswith('stages.reconstruction.') and key.rsplit('.', 1)[-1] in ('chi2_cut', 'missing_mass_window_gev'):
+    if key.startswith('stages.reconstruction.') and key.rsplit('.', 1)[-1] in (
+            'chi2_cut', 'missing_mass_window_gev', 'pairing_method', 'stage2_model_dir', 'include_chi2_comparison'):
         return 'require compatible reconstruction and rebuild downstream'
     if key.startswith('stages.extraction.'):
         return 'rebuild extraction and comparison; selection, MC and BDT are not invalidated by this setting alone'
@@ -132,6 +133,20 @@ def validate_output_safety(plan: CampaignPlan) -> None:
         value = data['stages']['bdt'][profile]['hyperparams']
         if value is not None:
             protected.append((f'stages.bdt.{profile}.hyperparams', value))
+        value = data['stages']['reconstruction'][profile]['stage2_model_dir']
+        if value is not None:
+            # Receipts and the promotion declaration live beside selected-model.
+            protected.append((f'stages.reconstruction.{profile}.stage2_model_dir and receipts', value.parent))
+    from reconstruction.runtime.stage2_pairing import default_stage2_model_dir
+    # Installed commands bind to their explicit named Stage-1 directory. Reused
+    # outputs have historical identities and bind to the current checkout.
+    default_directories = {directory for profile in ('uv', 'vis') for directory in (
+        default_stage2_model_dir(profile=profile),
+        default_stage2_model_dir(profile=profile, repo_root=plan.paths.repo_root))}
+    default_directories.update(default_stage2_model_dir(product.value, profile=product.profile)
+                               for key, product in plan.products.items() if key.startswith('bdt.'))
+    protected.extend(('Stage-2 default release and receipts', directory.parent)
+                     for directory in default_directories)
     planned_stages = flatten_stages(plan.entries)
     kinds = {stage.kind for stage in planned_stages}
     if kinds & {'calibrate_flux', 'extract', 'flux_audit', 'flux_study'}:
@@ -257,7 +272,40 @@ def _unused_input_warnings(plan):
             warnings.append(f'inputs.{key}: explicit input is unused by this plan; action=leave untouched')
     if plan.configuration.data['inputs']['raw_dir'] is not None and not plan.configuration.data['stages']['preanalysis']['enabled']:
         warnings.append('inputs.raw_dir: explicit input is unused by this plan; action=leave untouched')
+    for profile in ('uv', 'vis'):
+        if (plan.configuration.data['inputs']['reconstruction'][profile]['chi2'] is not None
+                and not plan.configuration.data['stages']['reconstruction'][profile]['include_chi2_comparison']):
+            warnings.append(f'inputs.reconstruction.{profile}.chi2: comparison OFF; explicit input is unused; action=leave untouched')
     return warnings
+
+
+def _validate_stage2_dependency(plan, stage):
+    """Certify candidate ranking before consuming the bound Stage-1 product."""
+    if stage.kind != 'reconstruct_bdt':
+        return
+    from reconstruction.runtime.stage1_gate import Stage1Gate
+    from reconstruction.runtime.stage2_pairing import resolve_stage2_model_dir, load_stage2_pairing
+
+    profile = stage.profile
+    options = plan.configuration.data['stages']['reconstruction'][profile]
+    edges = plan.configuration.data['profiles'][profile]['energy_edges_gev']
+    stage1 = plan.products[f'bdt.{profile}'].value
+    try:
+        directory = resolve_stage2_model_dir(
+            options['pairing_method'], options['stage2_model_dir'], profile=profile,
+            energy_range_gev=(edges[0], edges[-1]), stage1_model_dir=stage1,
+            repo_root=plan.paths.repo_root,
+        )
+        if directory is None:
+            return
+        if not directory.is_dir():
+            raise ValueError(f'Stage-2 bundle directory not found: {directory}')
+        if '--workers' in stage.argv and stage.argv[stage.argv.index('--workers') + 1] != '1':
+            raise ValueError('Stage-2 reconstruction is serial only (--workers 1)')
+        load_stage2_pairing(directory, stage1_model_dir=stage1, gate=Stage1Gate.load(stage1),
+                            profile=profile, energy_range_gev=(edges[0], edges[-1]))
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise PipelineError(f'{stage.name}: invalid Stage-2 pairing dependency: {exc}') from exc
 
 
 def preflight_stage_plan(plan: CampaignPlan, *, import_module=importlib.import_module,
@@ -331,6 +379,9 @@ def preflight_stage_plan(plan: CampaignPlan, *, import_module=importlib.import_m
                 warnings.extend(validate_product(product.kind, product.value, profile=profile,
                                                   config=plan.configuration.data, paths=plan.paths))
                 validated.add(identity)
+    for stage in stages:
+        if stage.kind == 'reconstruct_bdt' and plan.products[f'bdt.{stage.profile}'].producer is None:
+            _validate_stage2_dependency(plan, stage)
     return warnings
 
 
@@ -353,6 +404,7 @@ def dependency_gate(plan: CampaignPlan, warnings: list[str], external_identities
                 if message not in warnings:
                     warnings.append(message)
                     console.emit(message, 'warning')
+        _validate_stage2_dependency(plan, stage)
     return before_entry
 
 

@@ -13,10 +13,43 @@
 #include "G4Track.hh"
 #include "G4VProcess.hh"
 #include "RootOutput.hh"
+#include "TrackProvenance.hh"
 #include <map>
 #include <set>
 #include <stdexcept>
 #include <string>
+
+// Additive serial diagnostic tables. The containing immutable product supplies
+// the file SHA-256 namespace after finalization, avoiding a self-referential hash.
+class TruthProvenanceOutput {
+public:
+  explicit TruthProvenanceOutput(RootOutput& output) {
+    tracks = &output.Book("truth_tracks", {
+      {"run",0},{"event",0},{"track",0},{"parent",0},{"pdg",0},
+      {"creator_process",std::string{}},{"creation_path",std::string{}},
+      {"creation_x_mm",0.},{"creation_y_mm",0.},{"creation_z_mm",0.},{"creation_time_ns",0.},
+      {"creation_status",std::string{}},{"tracking_status",std::string{}}});
+    primaries = &output.Book("truth_primary_tracks", {
+      {"run",0},{"event",0},{"vertex",0},{"particle",0},{"track",0},{"status",std::string{}}});
+    events = &output.Book("truth_events", {
+      {"run",0},{"event",0},{"status",std::string{}},{"created_count",ULong64_t{0}},
+      {"tracked_count",ULong64_t{0}},{"primary_count",ULong64_t{0}},
+      {"mapped_primary_count",ULong64_t{0}},{"reason",std::string{}}});
+    output.Metadata("truth_provenance_metadata", R"({"schema_version":1,"mode":"on","execution":"serial_full","boundary":"physical_sensitive_element","file_identity":"sha256 of immutable containing product, supplied externally","track_key":["file_sha256","run","event","track"],"primary_key":["file_sha256","run","event","vertex","particle"],"index_origin":{"vertex":0,"particle":0,"track":"positive actual Geant4 ID"},"units":{"creation_position":"mm","creation_time":"ns","pdg":"PDG code"},"creation_status":["recorded","unavailable"],"tracking_status":["tracked","created_not_tracked"],"primary_status":["mapped","unavailable"],"event_status":["complete","aborted","incomplete"],"complete":"all observed creations have positive unique IDs and tracked creation evidence, all generated primaries mapped by actual object identity, parent chains closed and acyclic, event ended without abort","creation_path":"initialized first-tracking touchable using sensitive-path physical naming, boundary births remain ambiguous","unavailable_created_track_limitation":"observed secondary before enqueue without final positive ID contributes to created_count and incomplete reason, never a guessed track row; a fatal exception before any creation callback cannot enumerate unseen tracks","creation_census_scope":"callback-observed G4Track creations only; process-internal zero-energy secondaries with no at-rest process may be discarded before PostUserTrackingAction and are invisible to this census; retained-track ancestry closure is validated separately","counts":"created_count includes ID-unavailable callback-observed creations; tracked_count counts unique tracked creation identities; primary_count counts generated top-level primaries","scope":"passive and sensitive tracks, no candidate species assignment"})");
+  }
+  void Write(const truthprovenance::EventRecord& event) {
+    for (const auto& [track, row] : event.tracks)
+      tracks->Fill({event.run,event.event,track,row.parent,row.pdg,row.creator_process,row.creation_path,
+        row.creation_x_mm,row.creation_y_mm,row.creation_z_mm,row.creation_time_ns,row.creation_status,row.tracking_status});
+    for (const auto& [primary, track] : event.primaries)
+      primaries->Fill({event.run,event.event,primary.first,primary.second,track,
+        std::string(track > 0 ? "mapped" : "unavailable")});
+    events->Fill({event.run,event.event,event.status,ULong64_t{event.created_count},ULong64_t{event.tracked_count},
+      ULong64_t{event.primary_count},ULong64_t{event.mapped_primary_count},event.reason});
+  }
+private:
+  RootTable *tracks = nullptr, *primaries = nullptr, *events = nullptr;
+};
 
 class DetectorHits {
   struct Volume { std::string name; int medium, material, sensitive; };
@@ -25,6 +58,8 @@ class DetectorHits {
   std::map<int, std::set<int>> scintillator_channels;
   RootTable *steps = nullptr, *primaries = nullptr, *cylinder_context = nullptr, *storage_events = nullptr;
   bool compact = false;
+  std::unique_ptr<TruthProvenanceOutput> truth_output;
+  truthprovenance::Recorder truth_recorder;
   ULong64_t stored_entries = 0, event_stored = 0, event_bgo = 0;
   // These are stream counters, never reset at track/event/run boundaries.
   ULong64_t callbacks = 0, passive_callbacks = 0, sensitive_entries = 0, cylinder_rows = 0;
@@ -83,7 +118,8 @@ class DetectorHits {
     row.insert(row.end(), {v.x()/unit, v.y()/unit, v.z()/unit});
   }
 public:
-  DetectorHits(const G4GDMLParser& parser, RootOutput& output, bool compact_storage = false) : compact(compact_storage) {
+  DetectorHits(const G4GDMLParser& parser, RootOutput& output, bool compact_storage = false, bool truth_provenance = false) : compact(compact_storage) {
+    if (truth_provenance) truth_output = std::make_unique<TruthProvenanceOutput>(output);
     for (const auto& [lv, auxiliary] : *parser.GetAuxMap()) {
       std::map<std::string, std::string> values;
       for (const auto& item : auxiliary)
@@ -157,6 +193,24 @@ public:
       // Pinned source revision defining this implementation's reset semantics.
       "\"legacy_source_sha256\":\"e5fb4bb8474ec8f657241b678f1c0661a0a30a7617a8a31136ed64f9141ec660\","
       "\"physical_validation\":false}");
+  }
+
+  ~DetectorHits() {
+    // A propagated exception can bypass EndOfEventAction. Preserve an explicit
+    // unfinished row while the enclosing RootOutput still owns its branch buffers.
+    if (truth_output && truth_recorder.Active()) {
+      try { EndTruth(true); }
+      catch (const std::exception& error) { std::cerr << "ERROR preserving unfinished truth: " << error.what() << '\n'; }
+    }
+  }
+  truthprovenance::Recorder* Truth() { return truth_output ? &truth_recorder : nullptr; }
+  void EndTruth(bool aborted) { if (truth_output) truth_output->Write(truth_recorder.End(aborted)); }
+  std::string TruthPath(const G4VTouchable* touch) const {
+    if (!touch || !touch->GetVolume()) return {};
+    std::string path;
+    for (int depth = touch->GetHistoryDepth(); depth >= 0; --depth)
+      path += Component(touch->GetVolume(depth),touch->GetCopyNumber(depth));
+    return path;
   }
 
   // MT workers use event-local counters; the ordered writer restores stream offsets.

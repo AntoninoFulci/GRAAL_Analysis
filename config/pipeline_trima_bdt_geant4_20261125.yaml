@@ -1,0 +1,77 @@
+# Riutilizzo dei BDT Geant4 verificati il 25 novembre 2026, senza nuovo training.
+# Percorsi assoluti intenzionali: input e bundle risiedono solo su trima.
+# "production" seleziona il dataset completo; non certifica la risposta Geant4.
+# Controllo senza esecuzione, dalla checkout aggiornata su trima:
+# python scripts/run_pipeline.py config/pipeline_trima_bdt_geant4_20261125.yaml --check
+# Eseguire solo in una campagna nuova: non duplicare il confronto diagnostico
+# già prodotto in /data/graal/results_test/bdt-asymmetry-20261125/asymmetry.
+schema_version: 1
+
+campaign:
+  mode: production
+  repo_root: /data/graal/GRAAL_Analysis
+  output_dir: /data/graal/GRAAL_Analysis/results/bdt_geant4_20261125
+
+execution:
+  cpus: 8
+  seed: 42
+  color: auto
+  check_only: false
+
+inputs:
+  selected:
+    uv: /data/graal/GRAAL_Analysis/results/_cache/03_selected/uv
+    vis: /data/graal/GRAAL_Analysis/results/_cache/03_selected/vis
+  bdt:
+    uv: /data/graal/GRAAL_Analysis/results/_cache/bdt_models/geant4/uv
+    vis: /data/graal/GRAAL_Analysis/results/_cache/bdt_models/geant4/vis
+  calibration:
+    root: /data/graal/GRAAL_Analysis/results/trima_uv_vis_ajaka/root/common/flux_calibrated.root
+    qa: /data/graal/GRAAL_Analysis/results/trima_uv_vis_ajaka/root/common/flux_calibrated.qa.json
+
+profiles:
+  uv:
+    enabled: true
+    energy_edges_gev: [1.10, 1.20, 1.30, 1.40, 1.50]
+  vis:
+    enabled: true
+    energy_edges_gev: [0.9313, 1.10]
+
+stages:
+  preanalysis:
+    enabled: false
+  selection:
+    common:
+      enabled: false
+  monte_carlo:
+    common:
+      enabled: false
+  bdt:
+    common:
+      enabled: false
+  reconstruction:
+    common:
+      enabled: true
+      chi2_cut: 10.0
+      missing_mass_window_gev: 0.06
+  calibration:
+    enabled: false
+  flux_study:
+    enabled: false
+  extraction:
+    common:
+      enabled: true
+      estimator: both
+      phi_bins: 12
+      best_binning: true
+      mass_bins: 10
+      by_period: true
+      workers: 4
+      bootstrap_replicas: 0
+      candle_enabled: false
+  plots:
+    common:
+      enabled: false
+  comparison:
+    enabled: true
+    published_reference: /data/graal/GRAAL_Analysis/08_observable_extraction/references/ajaka2008_figure4_digitized.csv

@@ -28,6 +28,7 @@ from observable_extraction.comparison import (
 from calibration.run_quality import DEFAULT_RUN_QUALITY_PATH, load_run_quality
 from observable_extraction.calibration.flux_v2 import load_exposures
 from observable_extraction.core.binning import PHI_EDGES_RAD
+from observable_extraction.core.kinematics import AZIMUTH_POLICIES, validate_azimuth_policy
 from observable_extraction.core.gate_comparison import (
     align_points, compare_contracts, subset_audit, difference_errors,
     selected_cutflow, phi_retention as _phi_retention,
@@ -38,6 +39,7 @@ from reconstruction.runtime.provenance import file_identities
 
 
 def run(args):
+    azimuth_policy = validate_azimuth_policy(getattr(args, "azimuth_policy", "pair_sum"))
     workers = validate_workers(getattr(args, "workers", 1))
     if args.output_dir.exists():
         raise FileExistsError(f"preserve existing study; choose a new output directory: {args.output_dir}")
@@ -71,13 +73,13 @@ def run(args):
     selected_subset = subset_audit(samples["pairing"], samples["bdt"])
     print(f"{args.profile}: common exposures {len(exposures)}, selected "
           f"pairing={len(samples['pairing'])}, BDT={len(samples['bdt'])}", flush=True)
-    points = _extract(samples, exposures, edges, workers=workers)
+    points = _extract(samples, exposures, edges, workers=workers, azimuth_policy=azimuth_policy)
     rows = align_points(points["pairing"], points["bdt"], edges)
     keys = tuple(row["key"] for row in rows if row["status"] == "both_estimable")
     exposed_runs = {exp.run_number for exp in exposures.values()}
     strata = {run: f"{args.profile}:{periods[run]}" for run in exposed_runs}
     diagnostic, replica_values, replica_keys, run_draws = bootstrap_comparison(
-        samples, exposures, strata, keys, edges, args.replicas, args.seed, workers=workers)
+        samples, exposures, strata, keys, edges, args.replicas, args.seed, workers=workers, azimuth_policy=azimuth_policy)
     errors = difference_errors(diagnostic)
     for row in rows:
         row["delta_run_error"] = float(errors[row["key"]]) if row["key"] in errors else None
@@ -88,9 +90,9 @@ def run(args):
             per_period[period] = dict(status="no_exposure", rows=[])
             continue
         selected = {name: events.take(np.isin(events.run_number, members)) for name, events in samples.items()}
-        fitted = _extract(selected, exp, edges, workers=workers)
+        fitted = _extract(selected, exp, edges, workers=workers, azimuth_policy=azimuth_policy)
         per_period[period] = dict(status="diagnostic_only", rows=align_points(fitted["pairing"], fitted["bdt"], edges))
-    report = dict(schema=1, profile=args.profile, command=sys.argv, inputs=input_identities,
+    report = dict(schema=1, profile=args.profile, azimuth_policy=azimuth_policy, command=sys.argv, inputs=input_identities,
                   revision=subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=True).stdout.strip(),
                   source_files=source_before, versions=dict(python=sys.version, numpy=np.__version__, root=ROOT.gROOT.GetVersion()),
                   selection=contract, energy_edges_gev=edges.tolist(), phi_edges_rad=PHI_EDGES_RAD.tolist(),
@@ -102,7 +104,7 @@ def run(args):
                   cutflow=selected_cutflow(samples["pairing"], samples["bdt"], exposures, periods, edges),
                   run_quality=flux_audit["_run_quality"], flux_audit=flux_audit, exposure=exposure_summary(exposures),
                   excluded_runs_without_exposure=sorted(runs - exposed_runs),
-                  phi_counts=_phi_retention(samples, edges), rows=rows,
+                  phi_counts=_phi_retention(samples, edges, azimuth_policy=azimuth_policy), rows=rows,
                   coverage=dict(Counter(row["status"] for row in rows)), periods=per_period, bootstrap=diagnostic,
                   background="identically uncorrected; independent per-selection controls unavailable",
                   efficiency="data retention only; independent signal MC efficiency unavailable",
@@ -126,6 +128,7 @@ def run(args):
 
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--azimuth-policy", choices=AZIMUTH_POLICIES, default="pair_sum")
     parser.add_argument("--pairing", type=Path, required=True)
     parser.add_argument("--bdt", type=Path, required=True)
     parser.add_argument("--flux-file", type=Path, required=True)

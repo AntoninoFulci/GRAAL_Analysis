@@ -52,6 +52,11 @@ class TrainingResult:
     n_val: int
 
 
+def predict_at_threshold(scores: np.ndarray, threshold: float) -> np.ndarray:
+    """Compare at runtime precision, preserving the stored decimal threshold."""
+    return np.asarray(scores, dtype=np.float64) >= threshold
+
+
 def _find_best_threshold(
     y_true: np.ndarray,
     scores: np.ndarray,
@@ -61,7 +66,7 @@ def _find_best_threshold(
     thresholds = np.linspace(0.01, 0.99, 200)
     best_f1, best_thr = -1.0, 0.5
     for thr in thresholds:
-        pred = (scores >= thr).astype(int)
+        pred = predict_at_threshold(scores, thr).astype(int)
         _, _, f1, _ = precision_recall_fscore_support(
             y_true,
             pred,
@@ -143,7 +148,7 @@ def fit_stage1(dataset: Stage1Dataset, config: TrainingConfig) -> TrainingResult
     scores_val = model.predict_proba(X_val)[:, 1]
     auc = roc_auc_score(y_val, scores_val, sample_weight=w_val)
     threshold = _find_best_threshold(y_val, scores_val, sample_weight=w_val)
-    pred_val = (scores_val >= threshold).astype(int)
+    pred_val = predict_at_threshold(scores_val, threshold).astype(int)
     precision, recall, f1, _ = precision_recall_fscore_support(
         y_val,
         pred_val,

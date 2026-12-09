@@ -16,12 +16,12 @@ from graal_common.physics.energy_binning import energy_binning_from_args
 from observable_extraction.extraction import extract_sample
 from observable_extraction.samples import SAMPLES
 from observable_extraction.calibration.flux_v2 import load_exposures
-from observable_extraction.core.binning import phi_edges_rad, phi_bin_divisor, PAIR_NAMES, pair_mass_edges
+from observable_extraction.core.binning import effective_best_binning, phi_edges_rad, phi_bin_divisor, PAIR_NAMES, pair_mass_edges
 from observable_extraction.core.energy_audit import energy_bin_inventory
 from observable_extraction.core.models import SIGMA_FLUX_POLICY
 from observable_extraction.core.periods import exposure_summary, selection_audit
 from observable_extraction.core.background import BackgroundEstimate
-from observable_extraction.core.kinematics import project_all_pairs
+from observable_extraction.core.kinematics import project_all_pairs, validate_azimuth_policy
 from observable_extraction.extraction_background import (
     SIDEBAND_TREE, _estimate_background_fractions,
     _background_asymmetries, _apply_background_correction,
@@ -58,12 +58,13 @@ def _sample_path(args: argparse.Namespace, sample: str) -> Path | None:
 
 
 def _write_result_reports(plots_dir, *, profile_name, energy_edges, nominal_sample, uncertainty,
-                          candle_split=None, candle_width=None, events=None):
+                          candle_split=None, candle_width=None, events=None, azimuth_policy="pair_sum"):
     """Render the extracted results after the ROOT payload has been published."""
     output_points = uncertainty.output_points
     figure_estimator = uncertainty.figure_estimator
     active_rows = profile_energy_rows(profile_name, energy_edges)
     points_by_profile = {profile_name: output_points}
+    plot_policy = {"azimuth_policy": azimuth_policy} if azimuth_policy != "pair_sum" else {}
     if candle_split is not None:
         write_candle_mass_plane_pdf(
             plots_dir / "candle_mass_plane.pdf",
@@ -89,6 +90,7 @@ def _write_result_reports(plots_dir, *, profile_name, energy_edges, nominal_samp
                 points_by_profile,
                 active_rows,
                 estimator=estimator,
+                **plot_policy,
             )
     write_profile_figure4_pdf(
         plots_dir / "figure4_experimental.pdf",
@@ -96,17 +98,20 @@ def _write_result_reports(plots_dir, *, profile_name, energy_edges, nominal_samp
         active_rows,
         sample=nominal_sample,
         estimator=figure_estimator,
+        **plot_policy,
     )
     write_point_comparison_pdf(
         plots_dir / "comparison_reconstruction_samples.pdf",
         [item for item in output_points if item.estimator == figure_estimator],
         group_by="sample",
+        **plot_policy,
     )
     write_profile_estimator_comparison_pdf(
         plots_dir / "comparison_estimators.pdf",
         points_by_profile,
         active_rows,
         sample=nominal_sample,
+        **plot_policy,
     )
     write_profile_fit_diagnostics_pdf(
         plots_dir / "fit_diagnostics.pdf",
@@ -119,6 +124,7 @@ def _write_result_reports(plots_dir, *, profile_name, energy_edges, nominal_samp
         },
         active_rows,
         sample=nominal_sample,
+        **plot_policy,
     )
     write_systematic_summary_pdf(
         plots_dir / "systematic_summary.pdf",
@@ -156,6 +162,9 @@ def validate_candle_options(args: argparse.Namespace) -> None:
 
 def _run_single(args: argparse.Namespace, *, prepared=None, period="pooled", metadata=None,
                 campaign=None) -> RootOutputPayload:
+    azimuth_policy = validate_azimuth_policy(getattr(args, "azimuth_policy", "pair_sum"))
+    if metadata is not None:
+        metadata["azimuth_policy"] = azimuth_policy
     workers = validate_workers(getattr(args, "workers", 1))
     if args.bootstrap_diagnostics_replicas:
         if args.bootstrap_diagnostics_replicas < 2:
@@ -164,10 +173,8 @@ def _run_single(args: argparse.Namespace, *, prepared=None, period="pooled", met
             raise ValueError("diagnostic bootstrap requires an explicit inclusive run universe manifest")
         if args.bootstrap_replicas:
             raise ValueError("choose diagnostic bootstrap or legacy bootstrap, not both")
-    best_binning = getattr(args, "best_binning", False)
-    if best_binning and args.estimator == "likelihood":
-        raise ValueError("--best-binning requires ratio or both; likelihood is unbinned")
-    binning_options = {"workers": workers}
+    best_binning = effective_best_binning(args.estimator, getattr(args, "best_binning", False))
+    binning_options = {"workers": workers, "azimuth_policy": azimuth_policy}
     if best_binning:
         binning_options["best_binning"] = True
     phi_edges = phi_edges_rad(12 if best_binning else args.phi_bins)
@@ -302,6 +309,7 @@ def _run_single(args: argparse.Namespace, *, prepared=None, period="pooled", met
             energy_edges,
             phi_edges,
             workers=workers,
+            azimuth_policy=azimuth_policy,
             **({"selected_phi_bins": _selected_phi_bins(nominal.points, args.nominal_sample)}
                if best_binning else {}),
         )
@@ -346,7 +354,7 @@ def _run_single(args: argparse.Namespace, *, prepared=None, period="pooled", met
         output_points.extend(comparison.points)
     if metadata is not None:
         context = dict(campaign=campaign, period=period, profile=profile.name,
-                       selection="pairing_missing_mass")
+                       selection="pairing_missing_mass", azimuth_policy=azimuth_policy)
         failed = [item for item in output_points if not item.point.diagnostics.converged]
         metadata["failed_fit_keys"] = ordered_point_keys(failed, context)
         metadata["failed_fit_diagnostics"] = [vars(item.point.diagnostics) for item in failed]
@@ -377,12 +385,13 @@ def _run_single(args: argparse.Namespace, *, prepared=None, period="pooled", met
             binning_candidates=tuple(binning_candidates),
             candidate_ratio_objects=nominal.candidate_ratio_objects,
             point_context=dict(campaign=campaign, period=period, profile=profile.name,
-                               selection="pairing_missing_mass"),
+                               selection="pairing_missing_mass", azimuth_policy=azimuth_policy),
             extraction_metadata=metadata,
-            uncertainty_metadata=dict(final_inference="suspended", status="not_estimable"),
+            uncertainty_metadata=dict(final_inference="suspended", status="not_estimable", azimuth_policy=azimuth_policy),
             provenance=(f"profile={profile.name}\nperiod={period}\nstatus=not_estimable\n"
+                        f"azimuth_policy={azimuth_policy}\n"
                         f"energy_edges_gev={json.dumps(grid.edges_gev)}\n"
-                        f"{phi_provenance}{quality_provenance}"
+                        f"{phi_provenance}{quality_provenance}flux_policy={SIGMA_FLUX_POLICY}\n"
                         "phi_bin_correction=ratio_only_rounded\nfinal_inference=suspended"),
         )
         write_root_output(args.output_dir / "beam_asymmetry.root", payload)
@@ -416,6 +425,7 @@ def _run_single(args: argparse.Namespace, *, prepared=None, period="pooled", met
         f"profile={profile.name}",
         f"energy_edges_gev={json.dumps(grid.edges_gev)}",
         f"period={period}",
+        f"azimuth_policy={azimuth_policy}",
         *phi_provenance.rstrip("\n").splitlines(),
         *quality_provenance.rstrip("\n").splitlines(),
         "phi_bin_correction=ratio_only_rounded",
@@ -456,6 +466,7 @@ def _run_single(args: argparse.Namespace, *, prepared=None, period="pooled", met
         uncertainty_metadata=uncertainty_metadata,
         bootstrap_diagnostics=diagnostic,
         extraction_metadata={**(metadata or {}), "energy_bins": energy_inventory,
+                             "azimuth_policy": azimuth_policy,
                              "energy_edges_gev": list(grid.edges_gev),
                              "brem_control": dict(exposure=brem_control_summary, selection=brem_control_audit)},
         energy_edges=energy_edges,
@@ -485,7 +496,7 @@ def _run_single(args: argparse.Namespace, *, prepared=None, period="pooled", met
         comparison_report, comparison_arrays = compare_candle_samples(
             candle_samples, candle_points, exposures, energy_edges, phi_edges, estimator=args.estimator,
             selected_phi_bins=candle_binning.get("selected_phi_bins"), replicas=replicas,
-            seed=args.bootstrap_seed, run_strata=strata, workers=workers)
+            seed=args.bootstrap_seed, run_strata=strata, workers=workers, azimuth_policy=azimuth_policy)
     write_root_output(args.output_dir / "beam_asymmetry.root", payload)
     if candle_split is not None and candle_split.gaussian_model is not None:
         (args.output_dir / "candle_comparison.json").write_text(json.dumps(comparison_report, indent=2, allow_nan=False) + "\n")
@@ -495,6 +506,7 @@ def _run_single(args: argparse.Namespace, *, prepared=None, period="pooled", met
     _write_result_reports(
         plots_dir, profile_name=profile.name, energy_edges=grid.edges_gev,
         nominal_sample=args.nominal_sample, uncertainty=uncertainty,
+        azimuth_policy=azimuth_policy,
         candle_split=candle_split, candle_width=candle_width, events=events,
     )
     if background_leakage is not None:
@@ -516,6 +528,7 @@ def _run_single(args: argparse.Namespace, *, prepared=None, period="pooled", met
             brem_events.proton,
             brem_events.eta,
             brem_events.pi0,
+            azimuth_policy=azimuth_policy,
         )
         brem_phi = {pair: brem_projections[pair][1] for pair in PAIR_NAMES}
     write_false_asymmetry_controls_pdf(
@@ -523,6 +536,7 @@ def _run_single(args: argparse.Namespace, *, prepared=None, period="pooled", met
         brem_phi,
         phi_edges=phi_edges,
         exposure_summary=brem_control_summary,
+        **({"azimuth_policy": azimuth_policy} if azimuth_policy != "pair_sum" else {}),
     )
     write_photon_multiplicity_pdf(
         plots_dir / "photon_multiplicity.pdf",
@@ -570,6 +584,7 @@ def _validate_energy_inputs(args):
 
 def run_single(args: argparse.Namespace) -> int:
     """Validate the standalone request, then publish its extraction."""
+    validate_azimuth_policy(getattr(args, "azimuth_policy", "pair_sum"))
     validate_workers(getattr(args, "workers", 1))
     validate_candle_options(args)
     _validate_energy_inputs(args)

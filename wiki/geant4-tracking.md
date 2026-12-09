@@ -33,7 +33,7 @@ Il launcher `03_mc_simulation/geant4/newplan.py` scrive **solo ROOT per configur
 
 Log e report testuali sono evidenza tecnica. Non vengono creati CSV, JSON o NPZ sostitutivi dei dati scientifici. Step completi, primarie e truth rimangono nel ROOT di trasporto immutabile referenziato; non sono duplicati come stime ricostruite.
 
-Ogni evento di input resta presente, anche senza ingressi o tracce. Oltre a conteggi grezzi/ridotti, candidati e CLTOT, gli alberi conservano i collegamenti ingresso→filo e traccia→fili. Una vista inferita non riceve collegamenti fittizi. Sono espliciti gli eventi fuori dominio: più di 20 ingressi/fili in una vista, prodotto delle molteplicità ridotte oltre 256, indirizzi invalidi, overflow superiore X/Y non definito nel sorgente, aritmetica non finita e collisioni di coordinate che lascerebbero output Fortran non inizializzati. Non producono tracce valide.
+Ogni evento di input resta presente, anche senza ingressi o tracce. Oltre a conteggi grezzi/ridotti, candidati e CLTOT, gli alberi conservano i collegamenti ingresso→filo e traccia→fili. Una vista inferita non riceve collegamenti fittizi. Quando il prodotto delle quattro molteplicità ridotte supera 256, ANAPLN4 restituisce zero tracce con CLTOT 10. Il ledger conserva il numero di combinazioni e permette la ricostruzione con i muri. Restano fuori dominio più di 20 ingressi/fili in una vista, indirizzi invalidi, overflow superiore X/Y non definito nel sorgente, aritmetica non finita e collisioni di coordinate che lascerebbero output Fortran non inizializzati.
 
 Il clamp superiore U/V è riprodotto per diagnostica, compresa la deduplicazione originale precedente al clamp; per scelta di dominio questi eventi sono comunque esclusi dalla pubblicazione di tracce valide. L'adattatore controlla schema e tipi ROOT, inventario dei quattro piani, identità/ordine/conteggi degli eventi, bilancio energetico e stabilità degli hash prima della pubblicazione. Non sovrascrive output esistenti. Il controllo delle Z osservate negli slab dimostra compatibilità per gli ingressi presenti, non certifica tutta la geometria né i piani senza ingressi.
 
@@ -46,6 +46,24 @@ python3 -m mc_simulation.geant4.newplan \
   --output results_test/newplan-check/output \
   --executable BUILD_DIR/graal_newplan
 ```
+
+## Limiti di associazione verificati il 23 novembre 2026
+
+Per ogni filo, OLD_CYL confronta i cluster di entrambi i catodi e sceglie la coppia con il minimo |Δz|. Il port conserva gli indici di tutti i candidati ammessi. Nel Fortran originale solo i due vettori temporanei degli indici sono dimensionati a cinque, mentre le liste di coordinate accettano fino a venti cluster. Il confronto con il Fortran compilato copre il suo dominio definito. Una fixture indipendente verifica che un sesto candidato possa dare il miglior accordo su ciascun catodo. [ASSOCIATION_CYLINDRES](../docs/reference/fortran/prog/prean/src/association_cylindres.F)
+
+Sui digit dei nove canali, il Fortran con controllo dei limiti si interrompe al sesto indice temporaneo in tutti i 131 eventi interessati. Allargando soltanto i due vettori in una copia di prova, il confronto con il C++ riscontra 21.658 campi interi o binary32 identici e 1.143 campi geometrici entro le tolleranze dell’oracolo. Per tutti i 116 eventi planari con oltre 256 combinazioni, il Fortran originale e il C++ concordano sulle quattro molteplicità ridotte, zero tracce e CLTOT 10. [Confronto dei catodi](../results_test/barrel-genealogia-20261123/tracking/verifica_catodi.json) · [Confronto planare](../results_test/barrel-genealogia-20261123/tracking/verifica_planari.json)
+
+Alla sesta associazione accettata la routine azzera le associazioni della camera. Una sola camera vuota basta perché ASSOCIATION_CHAMBRES restituisca zero tracce. Per gli stati esattamente 100 e 200, con ingressi e risposta utilizzabili, il centrale prosegue con BGO e barrel. Il ledger conserva lo stato numerico e la tabella per camera. I metadati dei nuovi file cilindrici registrano `association_limit_empty=true`. Il lettore centrale riconosce anche la precedente etichetta `unsupported_tracking` quando i campi numerici identificano esattamente questo esito. [ASSOCIATION_CHAMBRES](../docs/reference/fortran/prog/prean/src/association_chambres.F) · [Chiamate PREAN](../docs/reference/fortran/prog/prean/src/analysis.F)
+
+Negli h70 UV delle run 1321 e 1324, rispettivamente 12.475 e 13.688 eventi hanno `Cltot1=10`. Tutti hanno zero tracce planari e 9.442 e 10.413 conservano oggetti forward. Il codice 10 copre anche il superamento del limite per vista e h70 omette le quattro molteplicità ridotte. Gli eventi con `Status_traces_cyl` esattamente 100 o 200 sono 41.349 e 44.527. Tutti conservano oggetti centrali senza collegamento cilindrico e 37.570 e 40.483 hanno almeno una coppia BGO+barrel. Le liste temporanee dei catodi restano interne al tracker. [Conteggi completi](../results_test/barrel-genealogia-20261123/tracking/h70.json) · [Lettura dei due h70](../results_test/barrel-genealogia-20261123/tracking/h70.py)
+
+## Riallineamento su trima del 2 dicembre 2026
+
+Le correzioni dei limiti documentate sopra e il consumo centrale BGO/barrel sono ora presenti anche nel checkout principale remoto. Cinque sorgenti sono stati trasferiti con controllo dell'hash precedente e backup; tre adattatori ROOT-only ricompilati insieme. Il runtime `/data/graal/runtime/geant4-tracking-20261202/env.sh` espone NEW_PLAN, cilindri e centrale compatibili. Il nuovo produttore cilindrico non va combinato con il vecchio centrale, che rifiuta i nuovi esiti validi 100/200.
+
+Verifiche: 257 test nativi passati, 15 test kernel/oracolo locali e sei regressioni sull'installazione definitiva. Su 5.000 origini UV già trasportate, la comparazione conserva esattamente digit, cluster misurati, draw casuali e decisioni trigger. Recupera 62 origini cilindriche e 75 esiti planari validi vuoti; il centrale recupera 1.106 origini includendo BGO+barrel senza cilindri. Le 947 righe h70 precedenti restano identiche; 203 origini aggiunte, nessuna persa. Sono conteggi diagnostici, non efficienze fisiche.
+
+Il replay usa H13/H14 unit in entrambi i rami e conserva la vecchia politica verticale/forward remota. Restano 3.848 origini con forward non disponibile: il successivo riallineamento V14/RUSSWALL e UV/VIS, seguito dal replay fino alla selezione finale, resta necessario. [Prove, runtime e limiti](../results_test/geant4-tracking-alignment-20261202/report.md).
 
 ## Verifiche del 9 novembre 2026
 

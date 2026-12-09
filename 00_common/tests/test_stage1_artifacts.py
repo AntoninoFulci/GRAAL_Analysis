@@ -168,3 +168,13 @@ if loaded:
     )
 
     assert result.returncode == 0, result.stderr
+
+
+def test_geant4_bundle_requires_dataset_and_split_identities():
+    import json
+    from dataclasses import replace
+    provenance = Stage1Provenance.from_json(PROVENANCE_JSON)
+    detector = dict(schema=1, backend='geant4', input_manifest_sha256='a' * 64,
+                    selection_stage='h85_pre_stage1', response_status='diagnostic_uncertified', channels=['eta_pi0', 'pi0pi0'])
+    with pytest.raises(ValueError, match='dataset.*split'):
+        replace(provenance, detector_training=detector).to_json()

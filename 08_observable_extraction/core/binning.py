@@ -27,6 +27,11 @@ _PAIR_MASS_RANGES_GEV = {
 }
 
 
+def effective_best_binning(estimator: str, requested: bool) -> bool:
+    """Adaptive phi binning applies only when a ratio estimator is requested."""
+    return bool(requested and estimator in {"ratio", "both"})
+
+
 def phi_edges_rad(bins: int = 12) -> np.ndarray:
     """Build full-circle bins centered on zero and the cardinal directions."""
     if isinstance(bins, bool) or not isinstance(bins, int) or bins not in PHI_BIN_CHOICES:

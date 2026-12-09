@@ -23,13 +23,15 @@ def test_responsibility_packages_are_importable():
 def test_stage1_runtime_bundle_has_dedicated_artifact_directory():
     from pathlib import Path
 
-    from reconstruction.runtime.stage1_gate import DEFAULT_MODEL_DIR
+    from reconstruction.runtime.stage1_gate import resolve_model_dir
 
-    expected = Path(__file__).parents[1] / "04_bdt_training" / "artifacts" / "stage1"
-    assert DEFAULT_MODEL_DIR == expected
-    assert (DEFAULT_MODEL_DIR / "bdt_stage1.json").is_file()
-    assert (DEFAULT_MODEL_DIR / "stage1_threshold.txt").is_file()
-    assert (DEFAULT_MODEL_DIR / "stage1_provenance.json").is_file()
+    root = Path(__file__).parents[1] / "results/_cache/bdt_models"
+    for variant in ("geant4", "phase-space"):
+        for profile in ("uv", "vis"):
+            bundle = resolve_model_dir(profile, variant)
+            assert bundle == root / variant.replace("-", "_") / profile
+            for name in ("bdt_stage1.json", "stage1_threshold.txt", "stage1_provenance.json"):
+                assert (bundle / name).is_file()
 
 
 def test_retired_theory_keeps_references_and_experimental_extraction():

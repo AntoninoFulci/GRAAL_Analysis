@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline, uncalibrated period09 BGO/barrel diagnostic; never an efficiency chain."""
 import argparse
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -12,7 +13,8 @@ import uproot
 from mc_simulation.geant4.legacy_response import write_response_config
 
 MODULE = Path(__file__).resolve().parent
-DEFAULT_DATA = MODULE.parents[1] / "docs/reference/fortran/prog/data"
+RUN_MANIFEST = MODULE.parents[1] / "config/support/run_manifest.csv"
+from mc_simulation.geant4.response_data import DEFAULT_DATA, verify_sources
 
 
 def sha256(path):
@@ -28,16 +30,31 @@ def _write_provenance(path, provenance):
         root["metadata"] = json.dumps(provenance, sort_keys=True)
 
 
-def digitize(input_root, historical_run, legacy_data, output, executable, seed):
+def digitize(input_root, historical_run, response_data, output, executable, seed, *,
+             transfer_acquisition_period=None, transfer_acquisition_run=None):
     """No rebuild or input mutation. Publish digits only after SHA256 rechecks."""
     input_root, executable = Path(input_root).resolve(strict=True), Path(executable).resolve(strict=True)
     if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed < 2**64:
         raise ValueError("seed must be an integer in [0,2**64)")
+    transfer = None
+    if transfer_acquisition_period is not None or transfer_acquisition_run is not None:
+        if (not isinstance(transfer_acquisition_period, str) or type(transfer_acquisition_run) is not int
+                or historical_run not in (1321, 1324) or type(historical_run) is not int):
+            raise ValueError("Explicit proton transfer requires period, run and supported response source")
+        manifest_hash = sha256(RUN_MANIFEST)
+        with RUN_MANIFEST.open(newline='') as stream:
+            rows = [row for row in csv.DictReader(stream) if row['run_number'] == str(transfer_acquisition_run)]
+        if (len(rows) != 1 or rows[0]['target'] != 'P'
+                or rows[0]['source_period'] != transfer_acquisition_period):
+            raise ValueError("Transfer acquisition must match a catalog proton run and period")
+        transfer = dict(acquisition_period=transfer_acquisition_period, acquisition_run=transfer_acquisition_run,
+                        target='P', response_period='1998_uv', response_run=historical_run,
+                        run_manifest_path=str(RUN_MANIFEST), run_manifest_sha256=manifest_hash)
     output = Path(output).resolve()
     # Atomic directory creation provides the launcher-wide no-overwrite boundary.
     output.mkdir(parents=False, exist_ok=False)
     config = output / "response_config.root"
-    sources = [MODULE / "digitize.py", MODULE / "legacy_response.py", MODULE / "src/digitize.cc",
+    sources = [MODULE / "digitize.py", MODULE / "response_data.py", MODULE / "legacy_response.py", MODULE / "src/digitize.cc",
                MODULE / "src/LegacyDigitization.hh", MODULE / "src/RootOutput.hh", MODULE / "src/RootInput.hh", MODULE / "src/TransportStorage.hh"]
     provenance = {
         "input_path": str(input_root), "input_sha256": sha256(input_root),
@@ -46,11 +63,17 @@ def digitize(input_root, historical_run, legacy_data, output, executable, seed):
         "seed": seed, "mode": "legacy09_diagnostic", "physics_validation": False,
         "hash_policy": "actual files; source hashes identify present sources, binary hash identifies executed build",
     }
-    write_response_config(legacy_data, historical_run, config)
+    if transfer is not None:
+        provenance["response_transfer"] = transfer
+    applied_config = write_response_config(response_data, historical_run, config)
+    provenance['configuration_source_sha256'] = {row['path']: row['sha256'] for row in applied_config['sources']}
     with uproot.update(config) as root:
         root["launcher_provenance"] = json.dumps(provenance, sort_keys=True)
+        if transfer is not None:
+            root["response_transfer"] = json.dumps(transfer, sort_keys=True)
     config_digest = sha256(config)
     staging = output / "digits.pending"
+    verify_sources(applied_config)
     result = subprocess.run([str(executable), str(input_root), str(config), str(staging), str(seed)],
                             capture_output=True, text=True, check=False)
     # Retain stdout/stderr as diagnostic evidence, never a substitute success file.
@@ -59,6 +82,8 @@ def digitize(input_root, historical_run, legacy_data, output, executable, seed):
     try:
         if result.returncode:
             raise RuntimeError(f"Native diagnostic failed ({result.returncode}): {result.stderr[-4000:]}")
+        if transfer is not None and sha256(RUN_MANIFEST) != transfer["run_manifest_sha256"]:
+            raise RuntimeError("Run manifest changed during digitization; response invalidated")
         if sha256(input_root) != provenance["input_sha256"] or sha256(config) != config_digest:
             raise RuntimeError("Input/config changed during digitization; response invalidated")
         if sha256(executable) != provenance["executable_sha256"] or any(
@@ -75,8 +100,11 @@ def digitize(input_root, historical_run, legacy_data, output, executable, seed):
         # The manifest is ROOT launcher success evidence. Publish the directory
         # only after every checked write and recheck, so failures stay pending.
         _write_provenance(staging / "provenance.root", provenance)
+        if transfer is not None and sha256(RUN_MANIFEST) != transfer["run_manifest_sha256"]:
+            raise RuntimeError("Run manifest changed during digitization; response invalidated")
         if sha256(input_root) != provenance["input_sha256"] or sha256(config) != config_digest:
             raise RuntimeError("Input/config changed before publication; response invalidated")
+        verify_sources(applied_config)
         staging.rename(output / "digits")
     except BaseException:
         if response.exists():
@@ -90,13 +118,17 @@ def main(argv=None):
     parser.add_argument("--mode", choices=["legacy09_diagnostic"], required=True)
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--historical-run", type=int, choices=[1321, 1324], required=True)
-    parser.add_argument("--legacy-data", type=Path, default=DEFAULT_DATA)
+    parser.add_argument("--response-data", "--legacy-data", dest="response_data", type=Path, default=DEFAULT_DATA)
     parser.add_argument("--output", type=Path, required=True, help="new directory; response is digits/response.root")
     parser.add_argument("--executable", type=Path, required=True)
     parser.add_argument("--seed", type=int, required=True)
+    parser.add_argument("--transfer-acquisition-period")
+    parser.add_argument("--transfer-acquisition-run", type=int)
     args = parser.parse_args(argv)
     try:
-        path = digitize(args.input, args.historical_run, args.legacy_data, args.output, args.executable, args.seed)
+        path = digitize(args.input, args.historical_run, args.response_data, args.output, args.executable, args.seed,
+                        transfer_acquisition_period=args.transfer_acquisition_period,
+                        transfer_acquisition_run=args.transfer_acquisition_run)
     except (OSError, ValueError, RuntimeError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1

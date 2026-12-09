@@ -163,7 +163,7 @@ def test_standalone_workflow_writes_corrected_ratio_and_raw_azimuth_curve(
             "--flux-file", str(tmp_path / "flux_calibrated.root"),
             "--run-manifest", str(tmp_path / "run_manifest.csv"),
             "--profile", "vis",
-            "--phi-bins", str(phi_bins),
+            "--no-best-binning", "--phi-bins", str(phi_bins),
             "--output-dir", str(output),
         ]
     )

@@ -119,7 +119,14 @@ def fit_conditional_sigma(
     run_number: np.ndarray,
     xstrip: np.ndarray,
     exposures: Mapping[tuple[int, int], FluxExposure],
+    *,
+    acceptance_log_ratio: np.ndarray | None = None,
 ) -> LikelihoodFitResult:
+    """Fit Sigma, with profile intervals conditional on any fixed V/H log offset.
+
+    The optional event offset adds to log(vertical_rate / horizontal_rate).
+    It does not relax the positivity domain of either base physics rate.
+    """
     phi = np.asarray(phi, dtype=np.float64)
     polarization = np.asarray(polarization, dtype=np.int64)
     run_number = np.asarray(run_number, dtype=np.int64)
@@ -132,6 +139,15 @@ def fit_conditional_sigma(
         raise ValueError("likelihood requires finite events")
     if not np.all(np.isin(polarization, (1, 2))):
         raise ValueError("polarization states must be 1 or 2")
+    if acceptance_log_ratio is not None:
+        acceptance_log_ratio = np.asarray(acceptance_log_ratio, dtype=np.float64)
+        if acceptance_log_ratio.shape != phi.shape or np.any(
+            ~np.isfinite(acceptance_log_ratio)
+        ):
+            raise ValueError("acceptance_log_ratio must be finite and match one-dimensional events")
+        # Retain exactly the legacy arithmetic, including optimizer results, at zero.
+        if not np.any(acceptance_log_ratio):
+            acceptance_log_ratio = None
 
     flux_v, flux_h, pol_v, pol_h = _event_exposure_arrays(
         run_number, xstrip, exposures
@@ -143,6 +159,15 @@ def fit_conditional_sigma(
         horizontal_rate = flux_h * (1.0 - pol_h * sigma * cosine)
         if np.any(vertical_rate <= 0.0) or np.any(horizontal_rate <= 0.0):
             return float("inf")
+        if acceptance_log_ratio is not None:
+            log_ratio = (
+                np.log(vertical_rate) - np.log(horizontal_rate)
+                + acceptance_log_ratio
+            )
+            # Direct log Bernoulli losses avoid exp(offset) and rounded p=0/1.
+            return float(np.sum(np.logaddexp(
+                0.0, np.where(polarization == 1, -log_ratio, log_ratio)
+            )))
         probability = vertical_rate / (vertical_rate + horizontal_rate)
         if np.any(probability <= 0.0) or np.any(probability >= 1.0):
             return float("inf")

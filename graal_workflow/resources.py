@@ -50,7 +50,10 @@ def configure_resources(stages: PipelinePlan, *, cpus: int, seed: int, extractio
             argv += ('--workers', str(cpus), '--seed-policy', 'channel-v1', '--loss-seed', str(seed))
         elif kind == 'extract':
             argv += ('--workers', str(extraction_workers))
-        elif kind in ('reconstruct_chi2', 'reconstruct_bdt', 'flux_study', 'plots'):
+        elif kind == 'reconstruct_bdt':
+            method = argv[argv.index('--pairing-method') + 1] if '--pairing-method' in argv else 'stage2'
+            argv += ('--workers', str(cpus if method == 'chi2' and '--stage2-model-dir' not in argv else 1))
+        elif kind in ('reconstruct_chi2', 'flux_study', 'plots'):
             argv += ('--workers', str(cpus))
         return replace(stage, argv=argv)
 

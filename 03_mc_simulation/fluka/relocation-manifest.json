@@ -1,0 +1,104 @@
+{
+  "date": "2026-11-20",
+  "purpose": "Organize validated FLUKA components; no geometry, physics or scoring changes",
+  "records": [
+    {
+      "operation": "move",
+      "from": "results_test/fluka_native_20261120/geometry-uv/converter_input.gdml",
+      "to": "03_mc_simulation/fluka/inputs/uv/converter_input.gdml",
+      "sha256_before": "00b5a7efc883ccc627b50041a0bf58281e357967fb595ae37448d3a50cd5fa42",
+      "sha256_after": "00b5a7efc883ccc627b50041a0bf58281e357967fb595ae37448d3a50cd5fa42"
+    },
+    {
+      "operation": "move",
+      "from": "results_test/fluka_native_20261120/geometry-uv/geant4_materials.json",
+      "to": "03_mc_simulation/fluka/inputs/uv/geant4_materials.json",
+      "sha256_before": "21155c14a9c9476a3c0b83f862d64c40f819966ab212c47445c4cfc61b3c1ac7",
+      "sha256_after": "21155c14a9c9476a3c0b83f862d64c40f819966ab212c47445c4cfc61b3c1ac7"
+    },
+    {
+      "operation": "move",
+      "from": "results_test/fluka_native_20261120/geometry-uv/geometry.inp",
+      "to": "03_mc_simulation/fluka/inputs/uv/geometry.inp",
+      "sha256_before": "ac40f1a7b693d48a0772d9aacebcbc195c8fce82c15b57f163b41568334757c9",
+      "sha256_after": "ac40f1a7b693d48a0772d9aacebcbc195c8fce82c15b57f163b41568334757c9"
+    },
+    {
+      "operation": "move",
+      "from": "results_test/fluka_native_20261120/geometry-uv/geometry.json",
+      "to": "03_mc_simulation/fluka/inputs/uv/geometry.json",
+      "sha256_before": "a14c8e0098171943861c5c44351a8e9221060955699c0b3582856daa790c2ab9",
+      "sha256_after": "a14c8e0098171943861c5c44351a8e9221060955699c0b3582856daa790c2ab9"
+    },
+    {
+      "operation": "move",
+      "from": "results_test/fluka_native_20261120/geometry-uv/region_map.csv",
+      "to": "03_mc_simulation/fluka/inputs/uv/region_map.csv",
+      "sha256_before": "e77892501dd9202d4774059400db3666379b77d16ef607726e7fc1791b09727f",
+      "sha256_after": "e77892501dd9202d4774059400db3666379b77d16ef607726e7fc1791b09727f"
+    },
+    {
+      "operation": "move",
+      "from": "results_test/fluka_native_20261120/geometry-vis/converter_input.gdml",
+      "to": "03_mc_simulation/fluka/inputs/vis/converter_input.gdml",
+      "sha256_before": "1d62b682230e7c8b009b49e486c5d6c4a998da108312ce89f761beabc56cb643",
+      "sha256_after": "1d62b682230e7c8b009b49e486c5d6c4a998da108312ce89f761beabc56cb643"
+    },
+    {
+      "operation": "move",
+      "from": "results_test/fluka_native_20261120/geometry-vis/geant4_materials.json",
+      "to": "03_mc_simulation/fluka/inputs/vis/geant4_materials.json",
+      "sha256_before": "21155c14a9c9476a3c0b83f862d64c40f819966ab212c47445c4cfc61b3c1ac7",
+      "sha256_after": "21155c14a9c9476a3c0b83f862d64c40f819966ab212c47445c4cfc61b3c1ac7"
+    },
+    {
+      "operation": "move",
+      "from": "results_test/fluka_native_20261120/geometry-vis/geometry.inp",
+      "to": "03_mc_simulation/fluka/inputs/vis/geometry.inp",
+      "sha256_before": "d280db2e8c4ef8b70f4450dad40cbb17ce855d19fc2a38e5f4e13ab29203f141",
+      "sha256_after": "d280db2e8c4ef8b70f4450dad40cbb17ce855d19fc2a38e5f4e13ab29203f141"
+    },
+    {
+      "operation": "move",
+      "from": "results_test/fluka_native_20261120/geometry-vis/geometry.json",
+      "to": "03_mc_simulation/fluka/inputs/vis/geometry.json",
+      "sha256_before": "6605f1e6bc56597d72113f4a667558ad8ad647973ca2c99b818aeb9742931789",
+      "sha256_after": "6605f1e6bc56597d72113f4a667558ad8ad647973ca2c99b818aeb9742931789"
+    },
+    {
+      "operation": "move",
+      "from": "results_test/fluka_native_20261120/geometry-vis/region_map.csv",
+      "to": "03_mc_simulation/fluka/inputs/vis/region_map.csv",
+      "sha256_before": "e77892501dd9202d4774059400db3666379b77d16ef607726e7fc1791b09727f",
+      "sha256_after": "e77892501dd9202d4774059400db3666379b77d16ef607726e7fc1791b09727f"
+    },
+    {
+      "operation": "move_and_adjust_import_path",
+      "from": "tests/test_fluka_geometry.py",
+      "to": "03_mc_simulation/fluka/tests/test_fluka_geometry.py",
+      "sha256_before": "c96b0a9ef45a9747e8b0a62988209b6f7f4a222061d6d662bb20d91c4e8a05f8",
+      "sha256_after": "774e060124b7b477f6378bc2441295846a194bb02614788aede70732bf0db44b"
+    },
+    {
+      "operation": "promote_copy_preserve_historical_source",
+      "from": "results_test/stage1-fluka-20261119/source/headless.py",
+      "to": "03_mc_simulation/fluka/geometry/headless.py",
+      "sha256_before": "bc2cfd17acaaf5b63946c13bf55bd7af79948910186938a325c39f3631c9b0ae",
+      "sha256_after": "bc2cfd17acaaf5b63946c13bf55bd7af79948910186938a325c39f3631c9b0ae"
+    },
+    {
+      "operation": "promote_copy_preserve_historical_source",
+      "from": "results_test/stage1-fluka-20261119/source/probes/flukaprobe.f",
+      "to": "03_mc_simulation/fluka/validation/flukaprobe.f",
+      "sha256_before": "38b16225cfe0c3fa04bf6fc5c4175440315142245fcc9fb8b1969dc14bab310f",
+      "sha256_after": "38b16225cfe0c3fa04bf6fc5c4175440315142245fcc9fb8b1969dc14bab310f"
+    }
+  ],
+  "links": {
+    "results_test/fluka_native_20261120/geometry-uv": "../../03_mc_simulation/fluka/inputs/uv",
+    "results_test/fluka_native_20261120/geometry-vis": "../../03_mc_simulation/fluka/inputs/vis",
+    "tests/test_fluka_geometry.py": "../03_mc_simulation/fluka/tests/test_fluka_geometry.py",
+    "03_mc_simulation/fluka/validation/2026-11-20": "../../../results_test/fluka_native_20261120"
+  },
+  "evidence": "results_test/fluka_native_20261120/final-manifest.json"
+}

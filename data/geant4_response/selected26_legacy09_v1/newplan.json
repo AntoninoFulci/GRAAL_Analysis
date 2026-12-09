@@ -1,0 +1,52 @@
+{
+  "data": {
+    "angle_deg": -45.0,
+    "baseline": [
+      "GRAAL_26",
+      "GRAAL_NEW_PLAN",
+      "GRAAL_OLD_CYL"
+    ],
+    "efficiency_0": 1.0,
+    "efficiency_1": 1.0,
+    "efficiency_2": 1.0,
+    "efficiency_3": 1.0,
+    "efficiency_policy": "fixed_accept_unit_efficiency; no stochastic stream",
+    "geometry_certification": "selected_configuration_only; input geometry not independently certified",
+    "mode": "selected26_newplan_diagnostic",
+    "nf1": 320,
+    "nf2": 384,
+    "physical_validation": false,
+    "physics_validation": false,
+    "precision": "F15.3/I5 source fields; native kernels REAL binary32",
+    "records": {
+      "angle_deg": 114,
+      "efficiency_0": 118,
+      "efficiency_1": 119,
+      "efficiency_2": 120,
+      "efficiency_3": 121,
+      "nf1": 92,
+      "nf2": 93,
+      "xp1_cm": 84,
+      "xp2_cm": 85,
+      "zp1_cm": 86,
+      "zp2_cm": 87
+    },
+    "schema": 1,
+    "units": {
+      "angle": "degree",
+      "length": "cm"
+    },
+    "xp1_cm": 48.0,
+    "xp2_cm": 57.6,
+    "zp1_cm": 94.4,
+    "zp2_cm": 134.4
+  },
+  "profile": "newplan",
+  "reference_sources": [
+    {
+      "path": "docs/reference/fortran/prog/data/base/data26.base",
+      "sha256": "246a8f1af1c6794f414c79a0d4759c13c3d9e68b661cdc322945288648bb3530"
+    }
+  ],
+  "schema": 1
+}

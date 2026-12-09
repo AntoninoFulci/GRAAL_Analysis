@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 import uproot
 
-from mc_simulation.geant4.legacy_response import read_selected26_newplan, write_newplan_config
+from mc_simulation.geant4.tests.reference_import.legacy_response import read_selected26_newplan, write_newplan_config
 
 DATA = Path(__file__).resolve().parents[1] / "docs/reference/fortran/prog/data"
 

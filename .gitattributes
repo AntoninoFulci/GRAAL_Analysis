@@ -3,3 +3,6 @@
 
 # Published calibration tables are checksum-bound scientific products.
 config/support/target_conditions_2026-11-06_edges/*.csv -text
+
+# FLUKA region maps are immutable, checksum-bound geometry inputs.
+03_mc_simulation/fluka/inputs/*/region_map.csv -text

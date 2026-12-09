@@ -25,7 +25,7 @@ inline Geometry geometry26() { return {48.f,57.6f,94.4f,134.4f,320,384,-45.f}; }
 enum Status : std::uint32_t {
   Ok=0, InvalidGeometry=1u<<0, InvalidCrossing=1u<<1,
   InvalidEfficiency=1u<<2, RawOverflow=1u<<3, InvalidWire=1u<<4,
-  UndefinedXYUpper=1u<<5, CombinationOverflow=1u<<6,
+  UndefinedXYUpper=1u<<5, CombinationOverflow=1u<<6, // Historical output bit.
   CoordinateCollision=1u<<7, NonFiniteArithmetic=1u<<8,
   // U/V clamp is defined, but deduplication occurs BEFORE this clamp.
   UVUpperClamped=1u<<9
@@ -226,7 +226,8 @@ inline Reconstruction reconstruct(const WireLists& wires,const Geometry& g) {
     }
   }
   out.candidate_count=product;
-  if(product>256) {out.status|=CombinationOverflow; out.cltot=10; return out;}
+  // ANAPLN4 skips the fit and supplies defined zero tracks to the walls.
+  if(product>256) {out.cltot=10; return out;}
   if(out.status!=Ok) {out.cltot=-999;return out;}
   if(maximum==0) return out;
   const detail::Rotation rotate(g.angle_deg);

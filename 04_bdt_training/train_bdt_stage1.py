@@ -22,6 +22,10 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
+
+import numpy as np
 from pathlib import Path
 
 from graal_common.physics.channels import TAGGER_FWHM_GEV, TAGGER_SIGMA_GEV
@@ -41,6 +45,7 @@ from bdt_training.training.stage1_training import (
     TrainingConfig,
     _find_best_threshold,
     fit_stage1,
+    predict_at_threshold,
     xgb,
 )
 
@@ -104,21 +109,31 @@ def train(
     artifacts = Stage1ArtifactPaths.from_directory(out)
 
     result.model.save_model(str(artifacts.model))
-    artifacts.threshold.write_text(f"{result.threshold:.6f}\n")
+    artifacts.threshold.write_text(f"{result.threshold:.17g}\n")
 
     # Travels with the model so the gate can build its features around the same
     # mesons, and refuse when asked to gate something else. A .json booster on
     # its own does not remember what it was taught to look for.
+    detector = dataset.metadata.detector_training
+    if detector is not None:
+        if dataset.rows is None or dataset.rows.split is None:
+            raise ValueError("Geant4 training requires stored grouped splits")
+        with open(features_path, "rb") as source:
+            dataset_hash = hashlib.file_digest(source, "sha256").hexdigest()
+        groups = sorted(zip(dataset.split_origins.tolist(), dataset.split_assignment.tolist(), dataset.split_channels.tolist()))
+        split_hash = hashlib.sha256(json.dumps(groups, separators=(",", ":")).encode()).hexdigest()
+        detector = {**detector, "dataset_sha256": dataset_hash, "split_sha256": split_hash}
     provenance = Stage1Provenance(
         signal_channel=signal_channel,
         hypothesis=hypothesis,
         signal_prior=signal_prior,
         beam_reweighted=beam_reweighted,
-        phase_space_sampling="accept-reject-unweighted",
-        tagger_resolution_fwhm_gev=TAGGER_FWHM_GEV,
-        tagger_resolution_sigma_gev=TAGGER_SIGMA_GEV,
-        detector_covariance_status="legacy-uncalibrated",
+        phase_space_sampling="observed-geant4-export" if detector else "accept-reject-unweighted",
+        tagger_resolution_fwhm_gev=None if detector else TAGGER_FWHM_GEV,
+        tagger_resolution_sigma_gev=None if detector else TAGGER_SIGMA_GEV,
+        detector_covariance_status="geant4-diagnostic-uncertified" if detector else "legacy-uncalibrated",
         feature_names=result.feature_metadata.feature_names,
+        detector_training=detector,
         beam_profile=dataset.metadata.beam_profile,
         energy_min_gev=dataset.metadata.energy_min_gev,
         energy_max_gev=dataset.metadata.energy_max_gev,
@@ -126,6 +141,16 @@ def train(
     artifacts.provenance.write_text(provenance.to_json())
 
     metrics_text = format_metrics_text(result)
+    if detector is not None:
+        from sklearn.metrics import precision_recall_fscore_support
+        test = dataset.rows.split == 2
+        if np.any(test & (dataset.w > 0)):
+            scores = result.model.predict_proba(dataset.X[test].astype(np.float32))[:, 1]
+            p, r, f, _ = precision_recall_fscore_support(dataset.y[test], predict_at_threshold(scores, result.threshold),
+                sample_weight=dataset.w[test], average="binary", zero_division=0)
+            metrics_text += f"\nHeld-out frozen-threshold precision: {p:.8g}\nHeld-out frozen-threshold recall: {r:.8g}\nHeld-out frozen-threshold F1: {f:.8g}\n"
+        else:
+            metrics_text += "\nHeld-out frozen-threshold metrics: unavailable (no positive-weight test rows)\n"
     artifacts.metrics.write_text(metrics_text)
     print(metrics_text)
 

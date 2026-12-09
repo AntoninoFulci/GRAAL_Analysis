@@ -15,7 +15,7 @@ DATA = ROOT / "docs/reference/fortran/prog/data"
 
 @pytest.fixture
 def api():
-    path = ROOT / "03_mc_simulation/geant4/legacy_response.py"
+    path = ROOT / "03_mc_simulation/geant4/tests/reference_import/legacy_response.py"
     spec = importlib.util.spec_from_file_location("legacy_response", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

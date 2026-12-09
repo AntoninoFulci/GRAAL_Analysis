@@ -76,6 +76,22 @@ def test_figure4_layout_has_four_energy_rows_and_three_pair_columns():
     figure.clf()
 
 
+def test_comparison_hides_systematic_bands_by_default_without_changing_data():
+    points = _points()
+    for show_systematics in (None, True):
+        kwargs = {} if show_systematics is None else {"show_systematics": True}
+        figure, axes = build_profile_figure4_comparison(
+            {"uv": points}, (), profile_energy_rows("uv"), **kwargs,
+        )
+        axis = axes[0, 0]
+        assert len(axis.patches) == (1 if show_systematics else 0)
+        np.testing.assert_allclose(axis.containers[0].lines[0].get_ydata(orig=False), [-0.1])
+        np.testing.assert_allclose(axis.containers[0].lines[2][0].get_segments()[0][:, 1], [-0.15, -0.04])
+        assert ("Shaded:" in figure._suptitle.get_text()) is bool(show_systematics)
+        assert points[0].systematic_total == 0.03
+        plt.close(figure)
+
+
 def test_figure4_writer_creates_pdf(tmp_path):
     output = tmp_path / "figure4_experimental.pdf"
 
@@ -228,7 +244,7 @@ def test_figure4_comparison_legend_does_not_cover_column_titles():
 def test_figure4_separates_asymmetric_bars_from_systematic_band():
     item = replace(_points()[0], systematic_total=.23, background_fraction=0.,
                    point=replace(_points()[0].point, sigma=.2, stat_low=.03, stat_high=.07))
-    figure, axes = build_figure4([item])
+    figure, axes = build_figure4([item], show_systematics=True)
     axis = axes[0, 0]
     segment = axis.containers[0].lines[2][0].get_segments()[0]
     np.testing.assert_allclose(segment[:, 1], [.17, .27])
@@ -311,7 +327,7 @@ def test_overlay_matches_intervals_preserves_errors_and_shifts_ajaka(vis_low, ex
     figure, axes = build_profile_figure4_comparison(
         {'uv': uv, 'vis': [vis]}, published,
         profile_energy_rows('vis', [vis_low, 1.1]) + uv_rows,
-        overlay_profiles=True)
+        overlay_profiles=True, show_systematics=True)
     try:
         assert axes.shape == (expected_rows, 3)
         low_axis = axes[0 if vis_low == .930 else 1, 0]

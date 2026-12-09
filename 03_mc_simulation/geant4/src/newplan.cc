@@ -29,8 +29,12 @@ int main(int argc,char** argv) {
     && cm.at("physical_validation")==false && cm.at("physics_validation")==false
     && cm.at("baseline")==Json({"GRAAL_26","GRAAL_NEW_PLAN","GRAAL_OLD_CYL"}),"Wrong selected26 config schema/mode/baseline");
   Require(cm.at("units").at("length")=="cm" && cm.at("units").at("angle")=="degree","Wrong selected26 units");
-  Require(cm.at("sources").size()==1 && cm.at("sources").at(0).at("path")=="base/data26.base","Wrong selected26 source identity");
-  const auto source_hash=cm.at("sources").at(0).at("sha256").get<std::string>();
+  // Original hashes identify the converted table; never open archived files.
+  const bool modern_config=cm.contains("configuration_bundle");
+  const auto& references=cm.at(modern_config ? "reference_sources" : "sources");
+  const std::string database=modern_config ? "docs/reference/fortran/prog/data/base/data26.base" : "base/data26.base";
+  Require(references.size()==1 && references.at(0).at("path")==database,"Wrong selected26 source identity");
+  const auto source_hash=references.at(0).at("sha256").get<std::string>();
   Require(source_hash.size()==64 && source_hash.find_first_not_of("0123456789abcdef")==std::string::npos,"Invalid selected26 source hash");
   TTreeReader cr(&Tree(*cf,"scalars")); Require(cr.GetTree()->GetEntries()==1,"Config scalars must have one row");
 #define REAL_FIELD(name) Number<double> c_##name(cr,#name,"Double_t")

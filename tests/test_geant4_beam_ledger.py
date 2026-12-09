@@ -185,3 +185,80 @@ def test_optional_launcher_manifest_is_hashed_and_requires_truth_identity(tmp_pa
     assert not (tmp_path/'invalid.root').exists()
     with pytest.raises(ValueError,match='SHA256'):
         read_beam_ledger(result,transport_root=transport)
+
+
+@pytest.mark.parametrize('version', [1, 2])
+def test_fluka_provenance_accepts_exact_supported_versions(version):
+    from mc_simulation.geant4.beam_ledger import _verify_fluka_provenance
+    scorer = f'graal_fluka_scoring_v{version}'
+    bridge = dict(schema_version=version, native_scoring_schema=scorer)
+    if version == 2:
+        bridge.update(track_parent='native_direct_parent', native_tables='fluka_native_tracks,fluka_native_callbacks',
+                      timing_status={'0':'unknown_start_callback_time_compatibility', '1':'native_point',
+                                     '2':'inferred_previous_endpoint', '3':'inferred_native_birth'},
+                      secondary_weights='native WTRACK retained; unit analog callbacks required')
+    _verify_fluka_provenance(dict(transport_engine='FLUKA', physics_validation=False,
+                                  fluka_scoring=scorer), bridge)
+
+
+@pytest.mark.parametrize('mutation', [
+    {'schema_version': 1}, {'schema_version': True}, {'schema_version': 3},
+    {'native_scoring_schema': 'graal_fluka_scoring_v1'}, {'track_parent': 'unavailable'},
+    {'timing_status': {}}, {'secondary_weights': 'unchecked'},
+])
+def test_fluka_v2_malformed_provenance_rejected(mutation):
+    from mc_simulation.geant4.beam_ledger import _verify_fluka_provenance
+    bridge = dict(schema_version=2, native_scoring_schema='graal_fluka_scoring_v2',
+                  track_parent='native_direct_parent', native_tables='fluka_native_tracks,fluka_native_callbacks',
+                  timing_status={'0':'unknown_start_callback_time_compatibility', '1':'native_point',
+                                 '2':'inferred_previous_endpoint', '3':'inferred_native_birth'},
+                  secondary_weights='native WTRACK retained; unit analog callbacks required')
+    bridge.update(mutation)
+    with pytest.raises(ValueError, match='FLUKA replay provenance'):
+        _verify_fluka_provenance(dict(transport_engine='FLUKA', physics_validation=False,
+                                      fluka_scoring='graal_fluka_scoring_v2'), bridge)
+
+
+@pytest.mark.parametrize('native_scorer', ['graal_fluka_scoring_v1', 'graal_fluka_scoring_v2', None])
+def test_fluka_v1_binding_checks_immutable_native_scorer(tmp_path, native_scorer):
+    reference, truth, _ = build_replay_inputs(tmp_path/'input', count=1, source_count=1)
+    vertex_types = dict(run='int32', event='int32', x_mm='float64', y_mm='float64', z_mm='float64')
+    with uproot.update(reference) as root:
+        tree = root.mktree('vertices', vertex_types)
+        tree.extend({name: np.array([0], dtype=dtype) for name, dtype in vertex_types.items()})
+    with uproot.open(reference) as root:
+        summary = json.loads(str(root['summary']))
+        actual = root['primaries'].arrays(library='np')
+    for name in ('x_mm', 'y_mm', 'z_mm', 'time_ns'):
+        actual[name] = np.zeros(len(actual['event']), dtype='float64')
+    actual_types = {name: str(column.dtype) for name, column in actual.items()}
+    actual_rows = [{name: column[i].item() for name, column in actual.items()}
+                   for i in range(len(actual['event']))]
+    dump, mapping = tmp_path/'native.root', tmp_path/'map.csv'
+    with uproot.recreate(dump) as root:
+        if native_scorer is not None:
+            root['GraalScoring'] = native_scorer
+    mapping.write_text('immutable fixture map\n')
+    inputs = {name: str(path.resolve()) for name, path in
+              dict(dump=dump, region_map=mapping, truth=truth, vertex_reference=reference).items()}
+    hashes = {name+'_sha256': sha256(Path(path)) for name, path in inputs.items()}
+    bridge = dict(schema_version=1, native_scoring_schema='graal_fluka_scoring_v1', inputs=inputs, **hashes)
+    summary.update(source_mode='fluka_correlated_replay', transport_engine='FLUKA', physics_validation=False,
+                   fluka_scoring='graal_fluka_scoring_v1', **hashes)
+    transport = tmp_path/'fluka.root'
+    write_product(transport, {
+        'events': (dict(run='int32', event='int32', aborted='int32'), [dict(run=0,event=0,aborted=0)]),
+        'primaries': (actual_types, actual_rows),
+        'vertices': (vertex_types, [dict(run=0,event=0,x_mm=0.,y_mm=0.,z_mm=0.)]),
+        'origin_map': (dict(run='int32',event='int32',ncase='int32',origin='int64'),
+                       [dict(run=0,event=0,ncase=1,origin=0)]),
+    }, dict(summary=summary, fluka_bridge_metadata=bridge))
+    output = tmp_path/'beam.root'
+    if native_scorer == 'graal_fluka_scoring_v1':
+        bind_beam_ledger(transport, truth, output)
+        values, _, watched = read_beam_ledger(output, transport_root=transport)
+        assert values['event'].tolist() == [0] and dump.resolve() in watched
+    else:
+        with pytest.raises(ValueError, match='native dump.*provenance'):
+            bind_beam_ledger(transport, truth, output)
+        assert not output.exists()

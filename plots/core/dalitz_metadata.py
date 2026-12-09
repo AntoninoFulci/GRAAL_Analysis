@@ -21,7 +21,7 @@ def read_provenance(source, tree) -> dict:
 
 
 def compare_selections(chi2: dict | None, bdt: dict | None) -> str:
-    """Reject different raw selection contracts."""
+    """Validate shared cuts and sources, declaring any Stage-2 pairing difference."""
     if not chi2 or not bdt:
         return 'unknown_incomplete_comparison_provenance'
     for field in ('input_tree', 'channel'):
@@ -29,7 +29,13 @@ def compare_selections(chi2: dict | None, bdt: dict | None) -> str:
             raise ValueError(f'Dalitz selection mismatch: {field}')
     if not all(isinstance(record.get('selection'), dict) for record in (chi2, bdt)):
         return 'unknown_incomplete_comparison_provenance'
-    selections = [{k: v for k, v in record['selection'].items() if k != 'bdt_threshold'}
+    stage2_comparison = (
+        'pairing' not in chi2['selection']
+        and bdt['selection'].get('pairing', {}).get('algorithm') == 'stage2_candidate_bdt'
+        and chi2['selection'].get('photons') == 'first_four_of_at_least_four'
+        and bdt['selection'].get('photons') == 'exactly_four_after_stage1')
+    differences = {'bdt_threshold'} | ({'pairing', 'photons'} if stage2_comparison else set())
+    selections = [{k: v for k, v in record['selection'].items() if k not in differences}
                   for record in (chi2, bdt)]
     if selections[0] != selections[1] or chi2.get('channel') != bdt.get('channel'):
         raise ValueError('Dalitz selection mismatch between chi2 and BDT inputs')
@@ -44,7 +50,8 @@ def compare_selections(chi2: dict | None, bdt: dict | None) -> str:
            or not required_cuts.issubset(record['selection'])
            for record in (chi2, bdt)):
         return 'unknown_incomplete_comparison_provenance'
-    return 'matched_except_bdt_gate'
+    return ('matched_except_bdt_gate_pairing_and_photon_multiplicity' if stage2_comparison
+            else 'matched_except_bdt_gate')
 
 
 def _range(values):

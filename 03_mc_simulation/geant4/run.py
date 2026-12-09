@@ -208,11 +208,16 @@ def main():
     parser.add_argument("--threads", default="auto", metavar="auto|serial|N",
                         help="ROOT replay: all available CPUs by default; serial preserves historical RNG")
     parser.add_argument("--truth-dir", type=Path, help="Export directory from export_truth.py (replay only)")
+    parser.add_argument("--atomic-cuts", choices=("reference", "apply"),
+                        help="Atomic deexcitation in replay: apply production cuts (hydrogen default) "
+                             "or use historical reference physics (deuterium default)")
     parser.add_argument("--period", help="Apply published target and observed XY conditions for this period")
     parser.add_argument("--conditions", type=Path, default=ROOT / "config/support/target_conditions_current",
                         help="Published target conditions directory")
     parser.add_argument("--seed", type=int, help="Reproducible seed with --period; default draws and records OS entropy")
     args = parser.parse_args()
+    if args.atomic_cuts is not None and args.mode != "replay":
+        parser.error("--atomic-cuts requires replay")
     if args.macro and args.mode != "smoke":
         parser.error("--macro requires smoke mode")
     if (args.mode == "replay") != bool(args.truth_dir):
@@ -283,6 +288,9 @@ def main():
             record["storage_mode"] = args.storage
             record["execution_mode"] = "multithreaded" if threads else "serial"
             record["threads"] = threads or 1
+        if args.mode == "replay":
+            # Period replay requires hydrogen. Periodless HEPEvt uses the frozen deuterium target.
+            record["atomic_cuts"] = args.atomic_cuts or ("apply" if period else "reference")
         # Persist entropy before invoking any producer, including failed/interrupted builds.
         (work / "run.json").write_text(json.dumps(record, indent=2) + "\n")
         try:
@@ -330,9 +338,14 @@ def main():
                 input_path = work / "truth" / ("truth.root" if root_replay else "primaries.dat")
                 execute([binary("graal_g4"), geometry, "--root-events" if root_replay else "--hepevt",
                          input_path, work / "events", *condition_args,
-                         *(["--threads", threads] if threads else []), "--storage", args.storage], "transport")
+                         *(["--threads", threads] if threads else []), "--storage", args.storage,
+                         "--atomic-cuts", record["atomic_cuts"]], "transport")
                 from root_output import read_json
                 summary = read_json(work / "events/transport.root")
+                if (summary.get("deexcitation_ignore_cut") is not (record["atomic_cuts"] == "reference")
+                        or summary.get("fluorescence_enabled") is not True
+                        or summary.get("auger_enabled") is not True):
+                    raise ValueError("Transport atomic deexcitation differs from launcher")
                 if threads and (summary.get("execution_mode") != "multithreaded" or summary.get("threads") != threads):
                     raise ValueError("Transport thread configuration differs from launcher")
                 validate_replay_completion(truth, input_path, summary)

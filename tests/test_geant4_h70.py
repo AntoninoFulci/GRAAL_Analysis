@@ -32,7 +32,7 @@ def write_product(path, tables, metadata):
             f[name] = json.dumps(value)
 
 
-def build_measured_inputs(tmp_path, *, events=None, tagger=True, acquisition_run=1321, period='1998_uv', transport_root=None):
+def build_measured_inputs(tmp_path, *, events=None, tagger=True, acquisition_run=1321, period='1998_uv', transport_root=None, response_run=None, response_period=None):
     """Return export_h70 kwargs for synthetic measured native products.
 
     events entries accept central, matches, forward, tags lists, central_available,
@@ -49,8 +49,10 @@ def build_measured_inputs(tmp_path, *, events=None, tagger=True, acquisition_run
     summary=dict(status='diagnostic_transport_only',period=period,output_format='ROOT_TTree',hit_schema_version=2,aborted=0,events=len(events),attempted_events=len(events),all_callbacks=0,detector_steps=0,passive_callbacks=0)
     if transport_root is None:
         write_product(transport,{'events':(dict(keys,aborted='int32',steps='uint64',hit_steps='uint64',total_edep_MeV='float64',bgo_edep_MeV='float64'),src)},dict(summary=summary))
+    response_run = acquisition_run if response_run is None else response_run
+    response_period = period if response_period is None else response_period
     response=base/'response.root'
-    response_meta=dict(historical_run=acquisition_run,period=period,input_path=str(transport.resolve()))
+    response_meta=dict(historical_run=response_run,period=response_period,input_path=str(transport.resolve()))
     response_launcher=dict(input_path=str(transport.resolve()),input_sha256=sha256(transport))
     write_product(response,{},dict(metadata=response_meta,launcher_provenance=response_launcher))
     code={str(Path(__file__).resolve()):sha256(__file__)}
@@ -62,8 +64,8 @@ def build_measured_inputs(tmp_path, *, events=None, tagger=True, acquisition_run
         config=folder/('config.root' if kind in ('trigger','tagger') else 'configuration.root')
         mode=f'selected26_{kind}_reconstruction_diagnostic'
         cfg=dict(mode=mode, schema=1)
-        if kind=='forward': cfg['reconstruction']=dict(source_run=acquisition_run)
-        if kind=='trigger': cfg=dict(mode='either',threshold_GeV=.1,historical_run=acquisition_run)
+        if kind=='forward': cfg['reconstruction']=dict(source_run=response_run)
+        if kind=='trigger': cfg=dict(mode='either',threshold_GeV=.1,historical_run=response_run)
         write_product(config,{},dict(metadata=cfg))
         proof=dict(mode=mode,physical_validation=False,physics_validation=False,code_sha256=code,
                    transport_path=str(transport.resolve()),transport_sha256=sha256(transport),configuration=cfg)
@@ -84,20 +86,25 @@ def build_measured_inputs(tmp_path, *, events=None, tagger=True, acquisition_run
             objects=dict(metadata=meta,config_metadata=cfg,summary=sm,response_metadata=response_meta,response_launcher_provenance=response_launcher)
         elif kind=='forward':
             schema=dict(ekeys,status='string',**{k:'int32' for k in 'planar_available wall_response_available shower_response_available wall_response_status shower_response_status wall_reconstruction_status shower_reconstruction_status association_status'.split()},**{k:'uint64' for k in ('particles','matches','wall_clusters','shower_clusters','planar_tracks')})
-            particles=[]; matches=[]; counts=[]
+            particles=[]; matches=[]; counts=[]; shower_status=[]
             for i,e in enumerate(events):
                 pp=e.get('forward',[]); mm=e.get('matches',[])
                 rows.append(dict(identity(i),source_entry=i,status='diagnostic_wall_rejected' if e.get('wall_rejected') else 'diagnostic_particles' if pp else 'diagnostic_no_particle',planar_available=1,wall_response_available=1,shower_response_available=1,wall_response_status=0,shower_response_status=0,wall_reconstruction_status=0,shower_reconstruction_status=0,association_status=0,particles=len(pp),matches=len(mm),wall_clusters=len(mm),shower_clusters=len(mm),planar_tracks=len(mm)))
+                reason = e.get('undefined_shower', '')
+                if reason:
+                    rows[-1].update(shower_reconstruction_status=3, shower_clusters=0)
+                shower_status.append(dict(identity(i), stage='shower', status=3 if reason else 0, reason=reason))
                 counts.append(dict(identity(i),strange=e.get('strange',0),wall_multiplicity_rejected=int(e.get('wall_rejected',False))))
                 for j,m in enumerate(mm):
                     mask=m['mask']; matches.append(dict(identity(i),match_index=j,planar=j+1 if mask&4 else 0,wall=j+1 if mask&2 else 0,shower=j+1 if mask&1 else 0,**m))
                 for j,p in enumerate(pp): particles.append(dict(identity(i),particle_index=j,**p))
             tables['forward_events']=(schema,rows)
+            tables['forward_status']=(dict(keys,stage='string',status='int32',reason='string'),shower_status)
             tables['forward_particles']=(dict(keys,particle_index='uint64',source_match_index='int32',**{k:'float64' for k in ('theta_deg','phi_deg','tof_ns','de_MeV')}),particles)
             tables['forward_matches']=(dict(keys,match_index='uint64',**{k:'int32' for k in ('mask','planar','wall','shower')}),matches)
             tables['forward_source_counts']=(dict(keys,strange='int32',wall_multiplicity_rejected='int32'),counts)
             sm.update(status='selected26_forward_diagnostic_complete',particles=len(particles),unsupported_events=0)
-            proof.update(source_run=acquisition_run,input_path=str(transport.resolve()),input_sha256=sha256(transport),tracking_path=str(transport.resolve()),tracking_sha256=sha256(transport),config_path=str(config.resolve()),config_sha256=sha256(config),executable_sha256='0'*64)
+            proof.update(source_run=response_run,input_path=str(transport.resolve()),input_sha256=sha256(transport),tracking_path=str(transport.resolve()),tracking_sha256=sha256(transport),config_path=str(config.resolve()),config_sha256=sha256(config),executable_sha256='0'*64)
             objects=dict(metadata=proof.copy(),config_metadata=cfg,summary=sm,launcher_provenance=proof.copy())
         elif kind=='tagger':
             clusters=[]
@@ -107,17 +114,17 @@ def build_measured_inputs(tmp_path, *, events=None, tagger=True, acquisition_run
                 for j,t in enumerate(tags): clusters.append(dict(identity(i),cluster_index=j,xstrip=t.get('xstrip',t.get('strip')),energy_GeV=t['energy_GeV'],multiplicity=1))
             tables['tagger_events']=(dict(ekeys,available='int32',nclusters='int32',status='int32'),rows)
             tables['tagger_clusters']=(dict(keys,cluster_index='int32',xstrip='float64',energy_GeV='float64',multiplicity='int32'),clusters)
-            proof.update(mode='legacy09_simulated_tagger_diagnostic',acquisition_run=acquisition_run,input_sha256={str(transport.resolve()):sha256(transport),str(config.resolve()):sha256(config)})
+            proof.update(mode='legacy09_simulated_tagger_diagnostic',acquisition_run=response_run,input_sha256={str(transport.resolve()):sha256(transport),str(config.resolve()):sha256(config)})
             sm=dict(status='legacy09_simulated_tagger_diagnostic_complete',events=len(events),available_events=sum(r['available'] for r in rows),clusters=len(clusters),physics_validation=False)
             objects=dict(metadata=proof.copy(),summary=sm)
             proof['summary']=sm
         else:
             for i,e in enumerate(events):
                 accepted=e.get('accepted',1)
-                rows.append(dict(identity(i),source_entry=i,accepted=accepted,bgo=1 if accepted==1 else 0 if accepted==0 else -1,three_particle=0 if accepted==0 else -1,itrig=0 if accepted==0 else -1,known_bits=9 if accepted==0 else 1 if accepted==1 else 0,bit_values=1 if accepted==1 else 0,historical_run=acquisition_run))
+                rows.append(dict(identity(i),source_entry=i,accepted=accepted,bgo=1 if accepted==1 else 0 if accepted==0 else -1,three_particle=0 if accepted==0 else -1,itrig=0 if accepted==0 else -1,known_bits=9 if accepted==0 else 1 if accepted==1 else 0,bit_values=1 if accepted==1 else 0,historical_run=response_run))
             tables['trigger_events']=(dict(keys,source_entry='int64',**{k:'int32' for k in ('accepted','bgo','three_particle','itrig','known_bits','bit_values','historical_run')}),rows)
             sm.update(status='trigger_diagnostic_complete',accepted=sum(r['accepted']==1 for r in rows),rejected=sum(r['accepted']==0 for r in rows),unavailable=sum(r['accepted']==-1 for r in rows))
-            proof.update(mode='either',historical_run=acquisition_run,summary=sm,config_sha256=sha256(config),input_path=str(response.resolve()),input_sha256=sha256(response))
+            proof.update(mode='either',historical_run=response_run,summary=sm,config_sha256=sha256(config),input_path=str(response.resolve()),input_sha256=sha256(response))
             objects=dict(metadata={k:v for k,v in proof.items() if k!='config_sha256'},summary=sm)
         write_product(path,tables,objects)
         if kind in ('central','forward'): proof['summary']=sm
@@ -126,6 +133,26 @@ def build_measured_inputs(tmp_path, *, events=None, tagger=True, acquisition_run
     return dict(input_root=transport,**paths,period=period,acquisition_run=acquisition_run,polarization=1)
 
 from mc_simulation.geant4.h70 import export_h70
+
+
+@pytest.mark.parametrize('mask,reason,admit', [(6,'RUSSWALL.alignment',True),
+                                              (4,'RUSSWALL.alignment',False),
+                                              (6,'RUSSWALL.EOWLIM',False)])
+def test_h70_planar_orsay_after_undefined_alignment(tmp_path, mask, reason, admit):
+    event = dict(undefined_shower=reason, matches=[dict(mask=mask)],
+                 forward=[dict(source_match_index=1, theta_deg=10., phi_deg=30., tof_ns=12., de_MeV=5.)])
+    kwargs = build_measured_inputs(tmp_path/'inputs', events=[event])
+    output = tmp_path/'published'
+    if not admit:
+        with pytest.raises(ValueError, match='Camera-Orsay recovery'):
+            export_h70(**kwargs, output=output)
+        return
+    path = export_h70(**kwargs, output=output)
+    with uproot.open(path) as f:
+        assert f['h70']['Iass_trf'].array().to_list() == [[6]]
+    with uproot.open(output/'ledger.root') as f:
+        assert f['h70_events']['forward_shower_reconstruction_status'].array().to_list() == [3]
+        assert f['h70_events']['h70_entry'].array().to_list() == [0]
 
 
 def test_measured_bridge_preserves_native_schema_and_partial_acceptance(tmp_path):
@@ -137,6 +164,7 @@ def test_measured_bridge_preserves_native_schema_and_partial_acceptance(tmp_path
         assert tree['Idrun'].array(library='np').dtype==np.dtype('uint32')
         assert tree['Index_trf'].array(library='np')[0].tolist()==[1]
         assert tree['Eclusc_track'].array(library='np')[0][0]==pytest.approx(.2)
+        assert 'Thet_bgo_track' not in tree and 'Phi_bgo_track' not in tree
         assert tree['Eg_tag_strip'].member('fLeaves')[0].member('fLeafCount').member('fName')=='Ncstrip'
     with uproot.open(result.parents[2]/'ledger.root') as f:
         a=f['h70_events'].arrays(library='np')
@@ -195,6 +223,36 @@ def rewrite_table(path, table, mutate, *, resign=True):
         with uproot.open(proofpath) as f: proof=json.loads(str(f['metadata']))
         proof['response_sha256' if Path(path).stem=='forward' else 'result_sha256']=sha256(path)
         write_product(proofpath,{},dict(metadata=proof))
+
+
+@pytest.mark.parametrize('include_phi', [True,False])
+def test_optional_bgo_angles_preserve_cluster_direction_for_type14(tmp_path, include_phi):
+    events = [dict(central=[
+        dict(type=14, cylinder=1, bgo_energy_GeV=.2, dedx_MeV=3., theta_deg=54., phi_deg=15.),
+        dict(type=3, bgo=0, barrel=2, bgo_energy_GeV=-1., dedx_MeV=1., theta_deg=-1., phi_deg=12.),
+    ]), dict(central=[])]
+    inputs = build_measured_inputs(tmp_path/'inputs', events=events)
+
+    def add_cluster_angles(schema, rows):
+        schema['bgo_theta_deg'] = 'float64'
+        rows[0]['bgo_theta_deg'], rows[1]['bgo_theta_deg'] = 60.25, -1.
+        if include_phi:
+            schema['bgo_phi_deg'] = 'float64'
+            rows[0]['bgo_phi_deg'], rows[1]['bgo_phi_deg'] = 22.5, -1.
+
+    rewrite_table(inputs['central_root'], 'central_associations', add_cluster_angles)
+    result = export_h70(**inputs, output=tmp_path/'out')
+    with uproot.open(result) as f:
+        tree = f['h70']
+        assert tree['Thet_centr_track'].array().to_list() == [[54.,-1.],[]]
+        assert tree['Phi_centr_track'].array().to_list() == [[15.,12.],[]]
+        if not include_phi:
+            assert 'Thet_bgo_track' not in tree and 'Phi_bgo_track' not in tree
+            return
+        for name, expected in [('Thet_bgo_track',60.25), ('Phi_bgo_track',22.5)]:
+            assert tree[name].typename == 'float[]'
+            assert tree[name].member('fLeaves')[0].member('fLeafCount').member('fName') == 'Nass_3'
+            assert tree[name].array().to_list() == [[expected,-1.],[]]
 
 
 @pytest.mark.parametrize('product,table,mutator,match',[
@@ -398,3 +456,64 @@ def test_identical_ledger_at_different_path_cannot_replace_tagger_input(tmp_path
     with pytest.raises(ValueError,match='exact beam ledger used by tagger'):
         export_h70(**kwargs,output=tmp_path/'published')
     assert not (tmp_path/'published').exists()
+
+
+def test_explicit_response_source_preserves_vis_acquisition(tmp_path):
+    kwargs = build_measured_inputs(tmp_path, period='1999_vis', acquisition_run=1964,
+                                   response_run=1321, response_period='1998_uv')
+    with pytest.raises(ValueError, match='Central response acquisition run mismatch'):
+        export_h70(**kwargs, output=tmp_path/'default')
+    result = export_h70(**kwargs, output=tmp_path/'explicit', response_source_run=1321)
+    with uproot.open(result.parents[2]/'provenance.root') as f:
+        cfg = json.loads(str(f['metadata']))['configuration']
+    assert (cfg['period'], cfg['acquisition_run']) == ('1999_vis', 1964)
+    assert cfg['response_source']['run'] == 1321
+    assert cfg['response_source']['period'] == '1998_uv'
+
+
+def test_invalid_explicit_response_source_rejected(tmp_path):
+    kwargs = build_measured_inputs(tmp_path)
+    with pytest.raises(ValueError):
+        export_h70(**kwargs, output=tmp_path/'invalid', response_source_run=99999999)
+
+
+@pytest.mark.parametrize('component, expected', [('forward_root', 'Forward acquisition source_run mismatch'),
+                                                   ('tagger_root', 'Tagger acquisition run mismatch')])
+def test_explicit_source_rejects_mixed_producer(tmp_path, component, expected):
+    kwargs = build_measured_inputs(tmp_path/'primary', period='1999_vis', acquisition_run=1964,
+                                   response_run=1321, response_period='1998_uv')
+    other = build_measured_inputs(tmp_path/'other', period='1999_vis', acquisition_run=1964,
+                                  response_run=1324, response_period='1998_uv', transport_root=kwargs['input_root'])
+    kwargs[component] = other[component]
+    with pytest.raises(ValueError, match=expected):
+        export_h70(**kwargs, output=tmp_path/'mixed', response_source_run=1321)
+
+
+def test_explicit_source_rejects_wrong_trigger_ledger(tmp_path):
+    kwargs = build_measured_inputs(tmp_path, period='1999_vis', acquisition_run=1964,
+                                   response_run=1321, response_period='1998_uv')
+    rewrite_table(kwargs['trigger_root'], 'trigger_events', lambda schema, rows: rows[0].update(historical_run=1324))
+    with pytest.raises(ValueError, match='Trigger ledger acquisition run mismatch'):
+        export_h70(**kwargs, output=tmp_path/'mixed', response_source_run=1321)
+
+
+def test_explicit_source_does_not_override_transport_period(tmp_path):
+    kwargs = build_measured_inputs(tmp_path, response_run=1321, response_period='1998_uv')
+    kwargs.update(period='1999_vis', acquisition_run=1964)
+    with pytest.raises(ValueError, match='Transport acquisition period mismatch'):
+        export_h70(**kwargs, output=tmp_path/'mixed', response_source_run=1321)
+
+
+def test_explicit_source_does_not_override_acquisition_mapping(tmp_path):
+    kwargs = build_measured_inputs(tmp_path, period='1999_vis', acquisition_run=1964,
+                                   response_run=1321, response_period='1998_uv')
+    kwargs['acquisition_run'] = 1321
+    with pytest.raises(ValueError, match='Acquisition run does not match'):
+        export_h70(**kwargs, output=tmp_path/'bad_acquisition', response_source_run=1321)
+
+
+def test_explicit_source_rejects_wrong_central_response(tmp_path):
+    kwargs = build_measured_inputs(tmp_path, period='1999_vis', acquisition_run=1964,
+                                   response_run=1324, response_period='1998_uv')
+    with pytest.raises(ValueError, match='Central response acquisition run mismatch'):
+        export_h70(**kwargs, output=tmp_path/'bad_central', response_source_run=1321)

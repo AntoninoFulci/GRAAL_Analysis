@@ -1,6 +1,7 @@
 #ifndef PreAnalysis_h
 #define PreAnalysis_h
 
+#include "PidBoundary.h"
 #include <TROOT.h>
 #include <TChain.h>
 #include <TFile.h>
@@ -386,7 +387,12 @@ public :
    virtual Int_t    GetEntry(Long64_t entry);
    virtual Long64_t LoadTree(Long64_t entry);
    virtual void     Init(TChain *tree);
-   virtual void     Loop(std::string output_file = "PreAnalysis.root");
+   virtual void     Loop(std::string output_file = "PreAnalysis.root",
+                         const std::string& forward_pid_policy = "auto",
+                         const std::string& mc_cut_directory = "",
+                         const std::string& central_pid_policy = "auto",
+                         const graal::pid::Adapter* central_ml = nullptr,
+                         const graal::pid::Adapter* forward_ml = nullptr);
    virtual bool     Notify();
    virtual void     Show(Long64_t entry = -1);
    virtual void     EnableOnly(TChain *tree, const std::vector<std::string>& branchNames);

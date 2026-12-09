@@ -1,0 +1,15 @@
+# Set output_dir before executing this macro; the directory must already exist.
+# Example: /control/alias output_dir /absolute/path/to/output
+/vis/viewer/set/projection orthogonal
+/vis/viewer/set/viewpointThetaPhi 0 0 deg
+/vis/viewer/refresh
+/vis/ogl/export {output_dir}/geometria_xy.png
+/vis/viewer/set/viewpointThetaPhi 90 90 deg
+/vis/viewer/refresh
+/vis/ogl/export {output_dir}/geometria_xz.png
+/vis/viewer/set/viewpointThetaPhi 90 0 deg
+/vis/viewer/refresh
+/vis/ogl/export {output_dir}/geometria_yz.png
+/vis/viewer/set/viewpointThetaPhi 70 25 deg
+/vis/viewer/refresh
+/vis/ogl/export {output_dir}/geometria_3d.png

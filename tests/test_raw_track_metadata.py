@@ -307,3 +307,96 @@ def test_raw_h70_round_trip(tmp_path, capfd, only_untagged, preanalysis_macro):
             assert seen
         finally:
             f.Close()
+
+
+def write_pid_inventory_fixture(path, *, central_count=2, forward_indices=(0, 3)):
+    """Independent vector lengths deliberately disagree with the declared counts."""
+    f = ROOT.TFile(str(path), "RECREATE")
+    t = ROOT.TTree("h70", "synthetic inventory")
+    scalars = {n: array("i", [v]) for n, v in
+               (("Idrun", 1321), ("Nass_3", central_count), ("Nparf", 2), ("N_traf", 1))}
+    for name, value in scalars.items():
+        t.Branch(name, value, f"{name}/I")
+    vectors = {}
+    for name, values in {"Itipo_track": [13, 14], "Index_trf": list(forward_indices),
+                         "Iass_trf": [5]}.items():
+        vectors[name] = ROOT.std.vector("int")(values)
+    for name, values in {"Eclusc_track": [0., float("nan")],
+                         "Dedx_track": [1.], "T_bar_track": [2., 3.],
+                         "Thet_centr_track": [4., 5.], "Phi_centr_track": [6., 7.],
+                         "De_trf": [0., 1.], "Tof_trf": [float("inf"), 2.],
+                         "Theta_trf": [3., 4.]}.items():
+        vectors[name] = ROOT.std.vector("float")(values)
+    for name, value in vectors.items():
+        t.Branch(name, value)
+    t.Fill()
+    scalars["Idrun"][0] = 1324
+    t.Fill()
+    t.Write()
+    f.Close()
+
+
+def test_pid_inventory_distinguishes_absent_nonfinite_zero_and_mismatch(tmp_path):
+    # Dropping the opt-in aggregation, treating zero as absent or trusting counts
+    # beyond actual lengths must break these hand-counted expectations.
+    from scripts.audit_raw_tracks import audit
+    source = tmp_path / "pid.root"
+    write_pid_inventory_fixture(source)
+    assert "pid_signals" not in audit(source, entries=1)["trees"]["h70"]
+    info = audit(source, entries=2, pid_signals=True)["trees"]["h70"]["pid_signals"]
+    assert info["entry_stop"] == 2
+    assert info["runs"] == {"1321": 1, "1324": 1}
+    assert info["central"]["type_or_association"] == {"13": 2, "14": 2}
+    assert info["forward"]["type_or_association"] == {"5": 2}
+    assert info["forward"]["invalid_associations"] == 2
+    energy = info["central"]["signals"]["energy"]
+    assert energy["present"] is True
+    assert (energy["finite"], energy["nonfinite"], energy["zero"]) == (2, 2, 2)
+    assert info["central"]["signals"]["dedx"]["count_length_mismatches"] == 2
+    assert info["forward"]["signals"]["phi"]["present"] is False
+    assert info["forward"]["signals"]["phi"]["nonfinite"] == 0
+    assert info["forward"]["signals"]["tof"]["nonfinite"] == 2
+    assert "energy" not in info["forward"]["signals"]
+    assert audit(source, entries=1, pid_signals=True)["trees"]["h70"]["pid_signals"]["runs"] == {"1321": 1}
+
+
+def test_pid_inventory_cli_and_invalid_bound(tmp_path):
+    import json
+    import subprocess
+    import sys
+    from scripts.audit_raw_tracks import audit
+    source = tmp_path / "pid.root"
+    write_pid_inventory_fixture(source)
+    with pytest.raises(ValueError, match="positive"):
+        audit(source, entries=0, pid_signals=True)
+    output = tmp_path / "inventory.json"
+    script = Path(__file__).resolve().parents[1] / "scripts/audit_raw_tracks.py"
+    command = [sys.executable, str(script), str(source), "--pid-signals", "--entries", "1", "--output", str(output)]
+    result = subprocess.run(command, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(output.read_text())["files"][0]["trees"]["h70"]["pid_signals"]["entry_stop"] == 1
+    assert subprocess.run(command, capture_output=True).returncode != 0
+
+
+@pytest.mark.parametrize("count", [-1, 292])
+def test_pid_inventory_invalid_counts_are_diagnostic_without_signal_reads(tmp_path, count):
+    from scripts.audit_raw_tracks import audit
+    source = tmp_path / "bad_count.root"
+    write_pid_inventory_fixture(source, central_count=count)
+    central = audit(source, entries=2, pid_signals=True)["trees"]["h70"]["pid_signals"]["central"]
+    assert central["invalid_counts"] == 2
+    assert central["type_or_association"] == {}
+    assert central["signals"]["energy"]["finite"] == 0
+    assert central["signals"]["energy"]["nonfinite"] == 0
+    assert central["signals"]["energy"]["count_length_mismatches"] == 2
+
+
+def test_pid_inventory_rejects_negative_forward_index_without_zero_alias(tmp_path):
+    from scripts.audit_raw_tracks import audit
+    source = tmp_path / "negative_index.root"
+    write_pid_inventory_fixture(source, forward_indices=(-1, 0))
+    forward = audit(source, entries=2, pid_signals=True)["trees"]["h70"]["pid_signals"]["forward"]
+    # Each event contains one malformed negative index and one preserved zero link.
+    assert forward["invalid_associations"] == 2
+    assert forward["type_or_association"] == {"5": 2}
+    assert forward["by_run"] == {"1321": {"5": 1}, "1324": {"5": 1}}

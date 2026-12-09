@@ -27,9 +27,10 @@ inputs:
   # mc:                               # Per usare simulazioni già disponibili, indica la loro cartella e spegni monte_carlo per quel profilo.
   #   uv: ../data/external/mc/uv
   #   vis: ../data/external/mc/vis
-  # bdt:                              # Per usare un BDT già addestrato, indica la cartella artifacts/stage1 del modello e spegni bdt per quel profilo.
-  #   uv: ../data/external/bdt/uv
-  #   vis: ../data/external/bdt/vis
+  bdt:                                # Default: bundle SpazioFasi+Geant4 congelati; nessun nuovo training.
+    uv: ../results/_cache/bdt_models/geant4/uv
+    vis: ../results/_cache/bdt_models/geant4/vis
+  # Alternativa SpazioFasi: usare config/pipeline_phase_space.yaml.
   # calibration:                      # Per riusare il flusso calibrato, indica sia il ROOT sia il file QA dei controlli e spegni calibration.
   #   root: ../data/external/flux_calibrated.root
   #   qa: ../data/external/flux_calibrated.qa.json
@@ -80,7 +81,7 @@ stages:
 
   monte_carlo:
     common:
-      enabled: true                  # Se true, esegue questo stage per i profili abilitati; se false, lo salta.
+      enabled: false                 # Bundle congelati: nessuna nuova simulazione richiesta.
       force: false                   # Se true, rifà il calcolo anche con una cache valida; se false, può riusare la cache compatibile secondo la modalità scelta.
       # events_per_channel: 1000000   # Scegli quanti eventi MC generare per canale; se omesso, usa 1000000 in production e 100000 in test_data.
       # Per scegliere i canali, aggiungi channels in uv o vis: la tua lista sostituisce quella automatica e deve rispettare le soglie fisiche.
@@ -96,7 +97,7 @@ stages:
 
   bdt:
     common:
-      enabled: true                  # Se true, esegue questo stage per i profili abilitati; se false, lo salta.
+      enabled: false                 # Riusa inputs.bdt; per nuovo training rimuovere prima questi input espliciti.
       force: false                   # Se true, rifà il calcolo anche con una cache valida; se false, può riusare la cache compatibile secondo la modalità scelta.
       # hyperparams: ../04_bdt_training/artifacts/stage1/best_hyperparams.json  # Indica un JSON diverso per cambiare le impostazioni del modello; se omesso, usa questo file.
       validation_fraction: 0.2       # Riserva questa frazione degli esempi alla validazione del BDT: 0.2 significa 20%; deve essere tra 0 e 1.
@@ -107,7 +108,10 @@ stages:
 
   reconstruction:
     common:
-      enabled: true                  # Se true, ricostruisce gli eventi sia con il solo chi2 sia con BDT seguito da chi2.
+      enabled: true                  # Se true, ricostruisce il campione con gate BDT Stage1 e pairing Stage2.
+      pairing_method: stage2         # Default UV e VIS, anche con Stage1 SpazioFasi. Usa chi2 per il confronto del solo gate Stage1.
+      include_chi2_comparison: false # Se true, produce anche il riferimento senza gate e lo include in estrazione e grafici.
+      # stage2_model_dir: ../results/_cache/bdt_models/stage2/default-20261201/uv/selected-model  # Override per profilo; compatibilità Stage1/dominio e un solo worker.
       chi2_cut: 10.0                 # Accetta solo gli abbinamenti dei fotoni con chi2 inferiore a questo valore.
       missing_mass_window_gev: 0.06 # Accetta una massa mancante entro ± questo valore, in GeV, rispetto alla massa del protone.
     uv: {}
@@ -131,7 +135,7 @@ stages:
       enabled: true                  # Se true, calcola l’asimmetria del fascio e le covarianze dai due campioni ricostruiti.
       estimator: both               # Scegli ratio o likelihood per usare un solo metodo di estrazione, both per usarli entrambi.
       phi_bins: 12                   # Intervalli uniformi con un centro a 0°: 12 usa bordi -15°..345°; supportati anche 8 e 16.
-      best_binning: false           # Se true, prova 8, 12 e 16 intervalli e sceglie il fit per ciascun punto ratio, invece di usare solo phi_bins.
+      best_binning: true            # Default: prova 8, 12 e 16 intervalli e sceglie il fit per ciascun punto ratio; false usa solo phi_bins.
       mass_bins: 10                 # Divide ciascuna distribuzione di massa p-eta, p-pi0 ed eta-pi0 in questo numero di intervalli.
       by_period: true               # Se true, esegue l’estrazione per ogni periodo del catalogo e anche sull’insieme dei periodi.
       workers: 1                    # Scegli quanti processi possono eseguire fit e repliche in parallelo; non può superare execution.cpus.

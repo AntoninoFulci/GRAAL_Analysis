@@ -11,6 +11,8 @@ graal-workflow config/pipeline.yaml --repo-root /path/to/checkout --check
 
 `--check` controlla il piano senza avviare job, chiedere conferma o creare una campagna. Gli input mancanti/incompatibili e le destinazioni non valide restano errori. Un prodotto futuro viene validato dopo il suo produttore, prima del consumatore. I lanci senza check richiedono preflight e conferma.
 
+Il default riusa **BDT-SpazioFasi+Geant4** da [results/_cache/bdt_models/geant4/](../results/_cache/bdt_models/geant4/), con generazione MC e training BDT OFF. Per il riferimento **BDT-SpazioFasi** usare [pipeline_phase_space.yaml](../config/pipeline_phase_space.yaml), che cambia soltanto bundle e destinazione. Modelli, soglie e provenienza restano congelati; nessun fallback automatico o training segue un bundle mancante. [Domini e limiti scientifici](04-bdt-training.md#operational-default--25-november-2026).
+
 ## YAML strutturato: schema_version 1
 
 Le sezioni sono `campaign`, `execution`, `inputs`, `profiles` e `stages`. Tutti i dieci stage devono comparire e dichiarare `enabled`; entrambi i profili dichiarano `enabled`. Le sezioni `selection`, `monte_carlo`, `bdt`, `reconstruction`, `extraction` e `plots` usano `common` con override `uv`/`vis`. `preanalysis`, `calibration`, `flux_study` e `comparison` sono comuni e hanno le opzioni direttamente nella sezione.
@@ -31,10 +33,10 @@ Gli altri stage non hanno `force`. In produzione selection/MC/BDT riusano prodot
 La precedenza è **default < common < profilo < flag CLI espliciti < --set**. Liste sostituite interamente; i flag generali applicabili ai profili modificano entrambi. `--set` modifica una foglia conosciuta dello schema e richiede YAML strutturato:
 
 ```bash
-python scripts/run_pipeline.py config/pipeline.yaml --phi-bins 12 \
+python scripts/run_pipeline.py config/pipeline.yaml --no-best-binning --phi-bins 12 \
   --set stages.extraction.vis.phi_bins=16 \
   --set stages.comparison.enabled=false \
-  --set stages.monte_carlo.uv.force=true --check
+  --set stages.selection.uv.force=true --check
 ```
 
 `comparison` richiede lo stesso `best_binning` UV/VIS, lo stesso `phi_bins` se il binning non è adattivo, lo stesso `candle_enabled` e la stessa geometria `candle_gaussian` e semiampiezza quando il candle è attivo. Le risoluzioni del fit restano specifiche del profilo. L’esempio spegne il confronto perché richiede φ differenti: tali estrazioni possono essere eseguite separatamente, ma non combinate con definizioni incompatibili.
@@ -47,12 +49,15 @@ Per h80/selected, un profilo accertato errato nei metadati o nel catalogo manual
 
 ## Compatibilità con CLI e YAML piatto
 
-La CLI senza YAML mantiene il percorso storico dagli h80:
+La CLI senza YAML usa il default strutturato Geant4, con MC e training OFF. `test_data` cambia input e output diagnostici, mantenendo i bundle congelati:
 
 ```bash
 python scripts/run_pipeline.py --mode test_data --phi-bins 12
 python scripts/run_pipeline.py --mode production --output-dir results/my-campaign --cpus 4 --extraction-workers 2 --seed 42
+python scripts/run_pipeline.py config/pipeline_phase_space.yaml --output-dir results/phase-space-alternative --check
 ```
+
+La sequenza storica con generazione MC e training richiede l'opt-in `python scripts/run_pipeline.py --legacy-phase-space-training --mode production` (oppure `test_data`), senza YAML. La scelta dell'alternativa SpazioFasi congelata non richiede questo flag.
 
 Un YAML senza `schema_version` mantiene il contratto piatto legacy. Per esempio, salvato nella radice del checkout:
 
@@ -63,7 +68,7 @@ cpus: 4
 extraction_workers: 2
 seed: 42
 phi_bins: 12
-best_binning: false
+best_binning: true
 flux_study: off
 ```
 
@@ -73,7 +78,9 @@ Gli entrypoint installati accettano anche `repo_root` dal file; il checkout scri
 
 ## CLI specialistiche
 
-`--phi-bins` accepts 8, 12 or 16 (default 12); `--best-binning` selects each ratio point among all three fits and overrides that fixed choice. `--energy-config` reads explicit UV/VIS grids. The default grids remain UV `[1.10,1.20,1.30,1.40,1.50]` GeV and VIS `[0.9313,1.10]` GeV. Azimuth bins have a center at zero, including 90°, 180° and 270° among their centers. The planner enables the [Gaussian candle test](core-tail-candle-test) for both profiles: a 50% Gaussian probability ellipse fitted within nominal masses ±`0.05 GeV`, with full/core/tails and quality comparisons. Observed counts are not forced equal. The balance seed applies only to explicit legacy rectangles. The [common input manifest](https://github.com/AntoninoFulci/GRAAL_Analysis/blob/main/config/support/common_inputs.json) and [run quality policy](https://github.com/AntoninoFulci/GRAAL_Analysis/blob/main/config/support/run_quality_exclusions.json) are validated, not inferred from selected event counts.
+La ricostruzione BDT diretta sceglie Geant4 con `--profile uv|vis`; `--bdt-variant phase-space` seleziona il riferimento alternativo. `--model-dir` rimane un override esplicito, soggetto agli stessi controlli di compatibilità. [Esempio e contratto](05-reconstruction.md).
+
+`--best-binning` is enabled by default in the pipeline and standalone extraction: it selects each ratio point among 8, 12 and 16 phi-bin fits. `--no-best-binning` restores fixed binning, using `--phi-bins` (8, 12 or 16; default 12); an explicit YAML `best_binning: false` has the same effect. Likelihood-only extraction stays unbinned regardless of the requested best-binning flag; output metadata and reuse checks record that effective mode. Historical campaign configurations and output metadata retain their recorded mode. `--energy-config` reads explicit UV/VIS grids. The default grids remain UV `[1.10,1.20,1.30,1.40,1.50]` GeV and VIS `[0.9313,1.10]` GeV. Azimuth bins have a center at zero, including 90°, 180° and 270° among their centers. The planner enables the [Gaussian candle test](core-tail-candle-test) for both profiles: a 50% Gaussian probability ellipse fitted within nominal masses ±`0.05 GeV`, with full/core/tails and quality comparisons. Observed counts are not forced equal. The balance seed applies only to explicit legacy rectangles. The [common input manifest](https://github.com/AntoninoFulci/GRAAL_Analysis/blob/main/config/support/common_inputs.json) and [run quality policy](https://github.com/AntoninoFulci/GRAAL_Analysis/blob/main/config/support/run_quality_exclusions.json) are validated, not inferred from selected event counts.
 
 Inspect supported interfaces without starting jobs:
 

@@ -1,6 +1,6 @@
 # Workflow and reuse
 
-Il launcher accetta una configurazione per stage con `schema_version: 1`: [esempio completo](https://github.com/AntoninoFulci/GRAAL_Analysis/blob/main/config/pipeline.yaml), [guida a tutte le opzioni](https://github.com/AntoninoFulci/GRAAL_Analysis/blob/main/README.md#pipeline-configurabile-per-stage), [comandi](commands-and-configuration). La CLI legacy senza YAML, come `python scripts/run_pipeline.py --mode production`, mantiene il percorso storico dagli h80. Lo YAML strutturato permette di partire dai raw o da prodotti esterni espliciti.
+Il launcher accetta una configurazione per stage con `schema_version: 1`: [default completo](../config/pipeline.yaml), [guida a tutte le opzioni](../README.md#pipeline-configurabile-per-stage), [comandi](commands-and-configuration). La CLI senza YAML, come `python scripts/run_pipeline.py --mode production`, usa lo stesso default strutturato: BDT SpazioFasi+Geant4 congelati, generazione MC e training OFF. [Il preset SpazioFasi](../config/pipeline_phase_space.yaml) conserva il modello alternativo senza addestrarlo di nuovo. La sequenza storica con MC e training è un opt-in senza YAML, `--legacy-phase-space-training --mode production|test_data`; lo YAML piatto esplicito conserva compatibilità legacy. Lo YAML strutturato permette di partire dai raw o da prodotti esterni espliciti.
 
 ```mermaid
 flowchart TD
@@ -11,6 +11,7 @@ flowchart TD
   select --> train
   select --> reco[05: pairing and missing mass]
   train --> reco
+  frozen[Default: frozen UV/VIS Geant4 BDTs] --> reco
   cal --> extract[08: asymmetry and covariance]
   reco --> extract
   reco --> plots[Reconstruction diagnostics]
@@ -19,6 +20,8 @@ flowchart TD
 ```
 
 Le frecce rappresentano dipendenze, non attivazioni automatiche. Ogni stage dichiara `enabled`; ON non accende altri stage. Un consumatore ON richiede un produttore ON oppure un input esterno con produttore OFF. Dichiarare entrambe le fonti è un errore. I prodotti esterni restano di sola lettura e sono validati dai proprietari scientifici prima dell'uso. Un prodotto generato viene validato prima del consumatore; una dipendenza mancante o incompatibile blocca il lancio.
+
+Il default usa il ramo dei bundle congelati, non gli stage MC/training del diagramma. [Bundle e soglie nominali](04-bdt-training.md#operational-default--25-november-2026) mantengono identità, domini e provenienza originali. Best binning resta il default per il ratio; la likelihood resta non binnata.
 
 Preanalisi, calibrazione, studio flussi e confronto sono comuni. Selection, MC, BDT, reconstruction, extraction e plots hanno impostazioni `common` e override UV/VIS; un profilo OFF esclude i suoi stage. Il confronto richiede entrambi i profili attivi e le loro estrazioni, con stesso `best_binning`, stesso `phi_bins` se il binning non è adattivo e stessa impostazione candle (attivazione, geometria gaussiana/rettangolare e semiampiezza della finestra quando attivo). Binning φ diversi possono essere studiati con comparison OFF, ma non combinati con definizioni incompatibili. La precedenza è default, common, profilo, flag CLI espliciti, infine `--set` su foglie note.
 

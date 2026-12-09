@@ -50,6 +50,36 @@ def test_labels_do_not_control_resources_or_seeds(tmp_path):
     assert resources.configure_resources((group,), cpus=1, seed=123)[0].stages[0].argv != resources.configure_resources((changed_key,), cpus=1, seed=123)[0].stages[0].argv
 
 
+@pytest.mark.parametrize('method', ['stage2', 'auto', 'chi2'])
+@pytest.mark.parametrize('comparison', [False, True])
+def test_legacy_plan_pairing_and_optional_reference_are_explicit(tmp_path, method, comparison):
+    _, paths, plan = make_plan(tmp_path, pairing_method=method, include_chi2_comparison=comparison)
+    stages = models.flatten_stages(resources.configure_resources(plan, cpus=4, seed=123))
+    assert sum(stage.kind == 'reconstruct_chi2' for stage in stages) == (2 if comparison else 0)
+    for stage in stages:
+        if stage.kind == 'extract':
+            assert ('--raw' in stage.argv) is comparison
+            assert '--raw-bdt' in stage.argv
+        if stage.kind == 'reconstruct_bdt':
+            assert stage.argv[stage.argv.index('--pairing-method') + 1] == method
+            assert stage.argv[stage.argv.index('--workers') + 1] == ('4' if method == 'chi2' else '1')
+            assert ('--stage2-model-dir' in stage.argv) is (method != 'chi2')
+            if method != 'chi2':
+                assert Path(stage.argv[stage.argv.index('--stage2-model-dir') + 1]) == (
+                    paths.repo_root / 'results/_cache/bdt_models/stage2/default-20261201'
+                    / stage.profile / 'selected-model')
+
+
+def test_legacy_plan_defaults_to_stage2_without_reference(tmp_path):
+    _, _, plan = make_plan(tmp_path)
+    stages = models.flatten_stages(resources.configure_resources(plan, cpus=4, seed=123))
+    assert not any(stage.kind == 'reconstruct_chi2' for stage in stages)
+    for stage in stages:
+        if stage.kind == 'reconstruct_bdt':
+            assert stage.argv[stage.argv.index('--pairing-method') + 1] == 'stage2'
+            assert stage.argv[stage.argv.index('--workers') + 1] == '1'
+
+
 @pytest.mark.parametrize('kinds', [(), ('beam_spectrum',), ('beam_spectrum', 'train'), ('features', 'beam_spectrum', 'train')])
 def test_incomplete_bdt_group_rejected(kinds, tmp_path):
     stages = tuple(models.Stage('any label', (), kind=kind, profile='uv', seed_key=kind) for kind in kinds)

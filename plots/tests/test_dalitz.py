@@ -175,3 +175,23 @@ def test_complete_cuts_without_population_identity_remain_unknown(missing):
                             'protons': 'exactly_one'}}
     del record[missing]
     assert compare_selections(record, record).startswith('unknown_')
+
+
+@pytest.mark.parametrize('changed_cut', [False, True])
+def test_stage2_comparison_records_pairing_and_multiplicity_difference(changed_cut):
+    from copy import deepcopy
+    from plots.core.dalitz_metadata import compare_selections
+    record = {'channel': 'eta_pi0', 'input_tree': 'h85', 'inputs': [{'sha256': 'abc', 'size': 42}],
+              'selection': {'chi2_cut': 10., 'chi2_resolution_relative': .08,
+                            'energy_range_gev': [1.1, 1.5], 'missing_mass_window_gev': .06,
+                            'partner_mass_gev': .938272, 'photons': 'first_four_of_at_least_four',
+                            'protons': 'exactly_one'}}
+    stage2 = deepcopy(record)
+    stage2['selection'].update(pairing={'algorithm': 'stage2_candidate_bdt'},
+                               photons='exactly_four_after_stage1', bdt_threshold=.5)
+    if changed_cut:
+        stage2['selection']['chi2_cut'] = 7.
+        with pytest.raises(ValueError, match='selection mismatch'):
+            compare_selections(record, stage2)
+    else:
+        assert compare_selections(record, stage2) == 'matched_except_bdt_gate_pairing_and_photon_multiplicity'

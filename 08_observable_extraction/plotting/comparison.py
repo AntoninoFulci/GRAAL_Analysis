@@ -1,6 +1,7 @@
 """Comparison PDFs with plotting initialized only when requested."""
 
 from observable_extraction.core.binning import PAIR_NAMES
+from observable_extraction.plotting.azimuth import label_azimuth_policy
 
 
 def write_comparison_pdf(path, report):
@@ -38,5 +39,6 @@ def write_comparison_pdf(path, report):
                 lo, hi = report["energy_edges_gev"][energy_bin:energy_bin + 2]
                 fig.suptitle(f"{report['profile'].upper()} {lo:g}–{hi:g} GeV | {estimator} | uncorrected background\n"
                              "Delta errors: paired run diagnostic; x: covariance unavailable; no final inference", fontsize=10)
+                label_azimuth_policy(fig, report.get("azimuth_policy", "pair_sum"))
                 pdf.savefig(fig)
                 plt.close(fig)

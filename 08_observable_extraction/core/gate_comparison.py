@@ -8,11 +8,13 @@ import numpy as np
 from observable_extraction.core.binning import PAIR_NAMES, PHI_EDGES_RAD, pair_mass_edges, wrap_phi_rad
 from observable_extraction.core.kinematics import project_all_pairs
 from observable_extraction.core.systematics import difference_covariance
+from reconstruction.runtime.provenance import require_chi2_pairing
 
 
 def compare_contracts(pairing, bdt):
     """Require identical recorded reconstruction, apart from the optional gate."""
     for record in (pairing, bdt):
+        require_chi2_pairing(record)
         if record.get("schema") != 2 or record.get("selection_algorithm") != "pairing_missing_mass":
             raise ValueError("comparison requires certified pairing_missing_mass reconstruction")
         for key in ("inputs", "source_files", "counts_by_run_state"):
@@ -176,11 +178,12 @@ def selected_cutflow(pairing, bdt, exposures, periods, energy_edges, *, sample_n
     return rows
 
 
-def phi_retention(samples, energy_edges):
+def phi_retention(samples, energy_edges, *, azimuth_policy="pair_sum"):
     histograms = {}
     for name, events in samples.items():
         histograms[name] = {}
-        for pair, (_, phi) in project_all_pairs(events.proton, events.eta, events.pi0).items():
+        for pair, (_, phi) in project_all_pairs(events.proton, events.eta, events.pi0,
+                                               azimuth_policy=azimuth_policy).items():
             phi = wrap_phi_rad(phi, PHI_EDGES_RAD)
             histograms[name][pair] = {str(state): np.histogram2d(
                 events.beam_energy_gev[events.polarization == state], phi[events.polarization == state],

@@ -1,0 +1,42 @@
+{
+  "data": {
+    "legacy_period": "26",
+    "physics_validation": false,
+    "precision": "F15.3 -> IEEE binary32",
+    "record": 161,
+    "reference_database_sha256": "246a8f1af1c6794f414c79a0d4759c13c3d9e68b661cdc322945288648bb3530",
+    "schema": 1,
+    "threshold_GeV": 0.09000000357627869,
+    "units": {
+      "threshold_GeV": "GeV"
+    }
+  },
+  "profile": "trigger26",
+  "reference_sources": [
+    {
+      "path": "docs/reference/fortran/prog/data/base/data26.base",
+      "sha256": "246a8f1af1c6794f414c79a0d4759c13c3d9e68b661cdc322945288648bb3530"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/src/trig.F",
+      "sha256": "34ae775aabb5d7fc562b825a404b1f500a856355aa1b517c5d0d67827bd30638"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/src/bgod.F",
+      "sha256": "f74c4cc74e07874b034ef164fab294a8767a32f6c2a9021252b6eb76b09465f5"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/src/dedx.F",
+      "sha256": "d119be3f808e1d58dbea3f09d536121476241ca2fec0ee3063cfa7dac425f303"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/src/wall.F",
+      "sha256": "aaa340a25e25ac1897fa6b52d08f469dbf5e95b8f76081cb88741d0697554ac8"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/src/constan.F",
+      "sha256": "d3470057030e9c8cdea28ee222fa8cf267aef43d756c132decd9d8e7ab9c0287"
+    }
+  ],
+  "schema": 1
+}

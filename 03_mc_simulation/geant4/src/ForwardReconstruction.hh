@@ -3,6 +3,7 @@
 #include "ForwardDigitization.hh"
 #include "ForwardSourceKernels.hh"
 #include <string>
+#include <utility>
 
 namespace forward26 {
 // Measured-only boundary. All source object indices below remain ONE-based;
@@ -18,11 +19,13 @@ struct ReconstructionConfig {
   bool simulation=true;
 };
 struct PlanarEndpoint { float u_cm{},v_cm{},x_cm{},y_cm{}; int confidence{}; };
+struct WallConstituent { int orientation,accepted_hit_index,digit_index,channel; };
 struct WallCluster {
   std::array<float,8> par{}; // x,y cm; TOF1 ns,DE1 MeV,TOF2 ns,DE2 MeV,TOF ns,DE MeV
   std::array<int,4> source_indices{}; // IND_PAR: multiplicities, corrected H/V indices
   float theta_deg{},phi_deg{};
   int association{}; // source IASS_TRACK, not ANA_WAL mask
+  std::vector<WallConstituent> constituents; // exhaustive opt-in identities, zero-based indices
 };
 struct WallHit {
   int channel{},association{},digit_index{};
@@ -45,6 +48,7 @@ struct WallReconstruction {
   std::vector<WallCluster> clusters;
   std::vector<WallHit> horizontal,vertical;
   std::array<int,5> source_summary{};
+  bool membership_available=false; // only opt-in successful reconstruction
   bool multiplicity_rejected=false; // source >3 accepted hits/plane -> no WALL objects
 };
 struct ShowerReconstruction {
@@ -146,13 +150,13 @@ inline void WallObjects(source::Kernels& s,const std::vector<WallCluster>& wall)
 
 // WALL_CLUS and its three active ALESSIA dependencies. Coordinate clamp is the
 // separate analysis.F boundary, included here AFTER the source wall angles.
-inline WallReconstruction ReconstructWall(const WallResult& digits,const ReconstructionConfig& config) {
+inline WallReconstruction ReconstructWall(const WallResult& digits,const ReconstructionConfig& config,bool truth_provenance=false) {
   using namespace reconstruction_detail;
   WallReconstruction out;
   if(digits.status || !Digits(digits.horizontal,26) || !Digits(digits.vertical,26)) {
     out.status=ReconstructionStatus::InvalidDigit;out.reason="unsupported WALL response or malformed/duplicate digit";return out;
   }
-  auto s=State(config);LoadWall(s,digits);
+  auto s=State(config);LoadWall(s,digits);s.wall_truth=truth_provenance;
   try {
     s.wall_clus__();
     out.multiplicity_rejected=s.wall_multiplicity_rejected;
@@ -162,13 +166,20 @@ inline WallReconstruction ReconstructWall(const WallResult& digits,const Reconst
       w.par[0]=std::clamp(w.par[0],-200.f,200.f);w.par[1]=std::clamp(w.par[1],-200.f,200.f);
       for(int k=0;k<4;++k)w.source_indices[k]=s.muroass_.ind_par__[4*i+k];
       w.theta_deg=s.muroass_.theta_w__[i];w.phi_deg=s.muroass_.phi_w__[i];w.association=s.muroass_.iass_track__[i];
-      CheckOutput(w.theta_deg);CheckOutput(w.phi_deg);out.clusters.push_back(w);
+      CheckOutput(w.theta_deg);CheckOutput(w.phi_deg);
+      if(truth_provenance)for(int p=0;p<2;++p)for(int hit=0;hit<3;++hit)
+        if(s.wall_cluster_members.at(i).at(p)&(1u<<hit)) {
+          int channel=p?s.tofmuro2_.ip2_cor__[hit]:s.tofmuro1_.ip1_cor__[hit];
+          w.constituents.push_back({p,hit,DigitIndex(p?digits.vertical:digits.horizontal,channel),channel});
+        }
+      out.clusters.push_back(w);
     }
     for(int i=0;i<s.tofmuro1_.lm_1__;++i){auto& h=s.tofmuro1_;out.horizontal.push_back({h.ip1_cor__[i],h.iass_w1__[i],DigitIndex(digits.horizontal,h.ip1_cor__[i]),h.x_w1__[i],h.y_w1__[i],h.a_tof1__[i],h.a_de1__[i],h.ene_l__[i],h.ene_r__[i],h.tof_l__[i],h.tof_r__[i]});}
     for(int i=0;i<s.tofmuro2_.lm_2__;++i){auto& h=s.tofmuro2_;out.vertical.push_back({h.ip2_cor__[i],h.iass_w2__[i],DigitIndex(digits.vertical,h.ip2_cor__[i]),h.x_w2__[i],h.y_w2__[i],h.a_tof2__[i],h.a_de2__[i],h.ene_u__[i],h.ene_d__[i],h.tof_u__[i],h.tof_d__[i]});}
     for(const auto* hits:{&out.horizontal,&out.vertical})for(const auto& h:*hits)
       for(float x:{h.x_cm,h.y_cm,h.tof_ns,h.de_MeV,h.energy1,h.energy2,h.time1,h.time2})CheckOutput(x);
     std::copy_n(s.muroass_.ind_wal__,5,out.source_summary.begin());
+    out.membership_available=truth_provenance && !out.multiplicity_rejected;
   } catch(const source::Undefined& e){out={};out.status=ReconstructionStatus::UndefinedSource;out.reason=e.what();}
   return out;
 }
@@ -229,14 +240,28 @@ inline ForwardAssociations AssociateForward(const std::vector<PlanarEndpoint>& p
   return out;
 }
 inline ForwardReconstruction ReconstructForward(const WallResult& wall,const ShowerResult& shower,
-    const std::vector<PlanarEndpoint>& planar,const ReconstructionConfig& config,bool wall_available=true,bool shower_available=true,bool planar_available=true) {
+    const std::vector<PlanarEndpoint>& planar,const ReconstructionConfig& config,bool wall_available=true,bool shower_available=true,bool planar_available=true,bool truth_provenance=false) {
   ForwardReconstruction out;
-  if(wall_available)out.wall=ReconstructWall(wall,config);else{out.wall.status=ReconstructionStatus::UnavailableInput;out.wall.reason="WALL unavailable";}
+  if(wall_available)out.wall=ReconstructWall(wall,config,truth_provenance);else{out.wall.status=ReconstructionStatus::UnavailableInput;out.wall.reason="WALL unavailable";}
   if(wall_available && shower_available && planar_available)out.shower=ReconstructShower(shower,wall,planar,config);
   else{out.shower.status=ReconstructionStatus::UnavailableInput;out.shower.reason="RUSSWALL dependency unavailable";}
-  if(planar_available && out.wall.status==ReconstructionStatus::Valid && out.shower.status==ReconstructionStatus::Valid)
-    out.associations=AssociateForward(planar,out.wall.clusters,out.shower.clusters,config);
-  else{out.associations.status=ReconstructionStatus::UnavailableInput;out.associations.reason="measured forward reconstruction dependency unavailable";}
+  if (planar_available && out.wall.status == ReconstructionStatus::Valid) {
+    if (out.shower.status == ReconstructionStatus::Valid) {
+      out.associations = AssociateForward(planar, out.wall.clusters, out.shower.clusters, config);
+      return out;
+    }
+    if (config.simulation && out.shower.status == ReconstructionStatus::UndefinedSource &&
+        out.shower.reason == "RUSSWALL.alignment" && !out.wall.clusters.empty()) {
+      auto orsay = AssociateForward(planar, out.wall.clusters, {}, config);
+      // An undefined shower cannot establish a valid empty forward event.
+      if (orsay.status != ReconstructionStatus::Valid || orsay.charged > 0) {
+        out.associations = std::move(orsay);
+        return out;
+      }
+    }
+  }
+  out.associations.status = ReconstructionStatus::UnavailableInput;
+  out.associations.reason = "measured forward reconstruction dependency unavailable";
   return out;
 }
 } // forward26

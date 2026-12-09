@@ -161,7 +161,18 @@ def _stage_sources(paths: PipelinePaths, stages: PipelinePlan) -> tuple[Path, ..
     for stage in flatten_stages(stages):
         if stage.kind == 'preanalysis':
             native = paths.repo_root / '01_pre_analysis'
-            sources.update(native / name for name in ('PreAnalysis.C', 'PreAnalysis.h', 'RawTrackContract.h', 'CutManager.h'))
+            sources.update(native / name for name in ('PreAnalysis.C', 'PreAnalysis.h', 'RawTrackContract.h',
+                                                      'CutManager.h', 'LegacyForwardPid.h'))
+            # Auto PID may select the legacy MC policy from embedded h70 metadata.
+            # Freeze its fixed source family for the entire campaign, not only
+            # while the preanalysis subprocess is running.
+            legacy = paths.repo_root / 'docs/reference/fortran/prog/etadeu'
+            sources.update(legacy / name for name in (
+                'cut/proton_ow_sim.cut', 'cut/pion_ow_sim.cut', 'src/cut_2d.F',
+                'src/check_cut_2d_ow.F', 'src/track_forw_classify.F',
+                'src/define_cut_2d.F', 'include/out_cut2d.inc', 'include/etadeu_const.inc',
+                'cut/proton_bgo_sim.cut', 'cut/pion_bgo_sim.cut',
+                'src/check_cut_2d_bgo.F', 'src/track_centr_classify.F'))
             cuts = (Path(stage.argv[stage.argv.index('--cuts-dir') + 1])
                     if '--cuts-dir' in stage.argv else native / 'cuts')
             sources.update(cuts.glob('*.cpp'))

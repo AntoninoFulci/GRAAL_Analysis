@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 from pathlib import Path
 
 import numpy as np
@@ -10,7 +11,7 @@ import numpy as np
 from graal_common.physics.beam_profiles import get_beam_profile
 from graal_common.physics.energy_binning import EnergyBinning
 from graal_common.physics.channels import CHANNELS, HYPOTHESES
-from graal_common.stage1.features import N_FEATURES_S1
+from graal_common.stage1.features import N_FEATURES_S1, feature_names
 
 
 @dataclass(frozen=True)
@@ -27,6 +28,7 @@ class Stage1DatasetMetadata:
     energy_max_gev: float | None = None
     loss_seed: int | None = None
     loss_seed_policy: str | None = None
+    detector_training: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -42,6 +44,7 @@ class Stage1Rows:
     profile: np.ndarray
     detector_variant: np.ndarray
     split: np.ndarray | None = None
+    reconstructed_beam_energy_gev: np.ndarray | None = None
 
 
 @dataclass(frozen=True)
@@ -53,6 +56,9 @@ class Stage1Dataset:
     w: np.ndarray
     metadata: Stage1DatasetMetadata
     rows: Stage1Rows | None = None
+    split_origins: np.ndarray | None = None
+    split_assignment: np.ndarray | None = None
+    split_channels: np.ndarray | None = None
 
 
 def _validate_dataset(dataset: Stage1Dataset) -> None:
@@ -97,6 +103,53 @@ def _validate_dataset(dataset: Stage1Dataset) -> None:
         raise ValueError("labels must be exactly 0 and 1")
     if not np.array_equal(labels, np.array([0, 1])):
         raise ValueError("dataset must contain both signal and background labels")
+    if metadata.detector_training is not None:
+        from graal_common.stage1.artifacts import validate_detector_training
+        validate_detector_training(metadata.detector_training)
+        if dataset.rows is None or dataset.rows.split is None or any(x is None for x in (dataset.split_origins, dataset.split_assignment, dataset.split_channels)):
+            raise ValueError("Geant4 dataset requires full exported origin split")
+        origins, assignments, channels = map(np.asarray, (dataset.split_origins, dataset.split_assignment, dataset.split_channels))
+        if (origins.ndim != 1 or origins.dtype.kind not in "US" or channels.shape != origins.shape
+                or len(np.unique(origins)) != len(origins) or set(channels) != set(metadata.detector_training["channels"])):
+            raise ValueError("invalid exported origin split universe")
+        from bdt_training.dataset.grouped_split import audit_group_splits
+        audit_group_splits(origins, assignments)
+        by_origin = {origin: (assignment, channel) for origin, assignment, channel in zip(origins, assignments, channels)}
+        if any(by_origin.get(origin) != (split, channel) for origin, split, channel in zip(dataset.rows.origin_id, dataset.rows.split, dataset.rows.channel)):
+            raise ValueError("selected rows disagree with exported origin split")
+        if metadata.beam_profile is None:
+            raise ValueError("Geant4 dataset requires an explicit profile and energy domain")
+        if set(np.asarray(dataset.rows.channel)) != set(metadata.detector_training["channels"]):
+            raise ValueError("Geant4 detector channels differ from dataset rows")
+        if metadata.signal_channel not in metadata.detector_training["channels"]:
+            raise ValueError("signal missing from detector training channels")
+        if metadata.loss_seed is not None or metadata.loss_seed_policy is not None:
+            raise ValueError("Geant4 observations must not claim photon-loss sampling")
+        if metadata.detector_training["schema"] == 2:
+            from graal_common.stage1.training_support import validate_final_domain
+            from bdt_training.dataset.grouped_split import SPLIT_NAMES
+            support = metadata.detector_training["final_weighted_support"]
+            validate_final_domain(support, metadata.beam_profile,
+                                  (metadata.energy_min_gev, metadata.energy_max_gev),
+                                  metadata.signal_channel, metadata.beam_reweighted)
+            if len(np.unique(dataset.rows.origin_id)) != len(y):
+                raise ValueError("final weighted rows require independent selected origins")
+            energy = np.asarray(dataset.rows.reconstructed_beam_energy_gev)
+            edges = support["energy_edges_gev"]
+            if (energy.shape != y.shape or energy.dtype != np.dtype(np.float64)
+                    or not np.isfinite(energy).all()
+                    or np.any(energy < edges[0]) or np.any(energy > edges[-1])):
+                raise ValueError("final weighted rows require in-domain float64 reconstructed beam energy")
+            names = tuple(feature_names(HYPOTHESES[metadata.hypothesis]))
+            if metadata.feature_names != names or not np.array_equal(
+                    X[:, names.index("beam_E")], energy.astype(np.float32)):
+                raise ValueError("final weighted reconstructed energy disagrees with beam_E feature")
+            for name, counts in support["counts"].items():
+                channel = dataset.rows.channel == name
+                for i, label in enumerate(SPLIT_NAMES):
+                    actual = np.histogram(energy[channel & (dataset.rows.split == i)], bins=edges)[0]
+                    if not np.array_equal(actual, counts[label]):
+                        raise ValueError(f"final weighted cell counts disagree with selected origins for {name}/{label}")
     _validate_profile_metadata(metadata)
     if metadata.loss_seed is not None or metadata.loss_seed_policy is not None:
         if metadata.loss_seed is None or metadata.loss_seed_policy is None:
@@ -107,6 +160,9 @@ def _validate_dataset(dataset: Stage1Dataset) -> None:
             raise ValueError("unsupported loss seed policy")
     if dataset.rows is not None:
         rows = dataset.rows
+        if rows.reconstructed_beam_energy_gev is not None and (
+                metadata.detector_training is None or metadata.detector_training["schema"] != 2):
+            raise ValueError("reconstructed beam energy requires final weighted detector schema 2")
         for key in ("origin_id", "channel", "profile", "detector_variant"):
             value = np.asarray(getattr(rows, key))
             if value.shape != y.shape or value.dtype.kind not in "US" or np.any(value == ""):
@@ -212,6 +268,7 @@ def load_stage1_dataset(path: str | Path) -> Stage1Dataset:
                 if "energy_max_gev" in stored
                 else None
             ),
+            detector_training=json.loads(_scalar(stored, "detector_training")) if "detector_training" in stored else None,
             loss_seed=_scalar(stored, "loss_seed") if "loss_seed" in stored else None,
             loss_seed_policy=(
                 _scalar(stored, "loss_seed_policy") if "loss_seed_policy" in stored else None
@@ -223,6 +280,9 @@ def load_stage1_dataset(path: str | Path) -> Stage1Dataset:
             w=np.array(stored["w"], copy=True),
             metadata=metadata,
             rows=_load_rows(stored),
+            split_origins=np.array(stored["split_origins"], copy=True) if "split_origins" in stored else None,
+            split_assignment=np.array(stored["split_assignment"], copy=True) if "split_assignment" in stored else None,
+            split_channels=np.array(stored["split_channels"], copy=True) if "split_channels" in stored else None,
         )
     _validate_dataset(dataset)
     return dataset
@@ -234,11 +294,14 @@ def _load_rows(stored) -> Stage1Rows | None:
     if not present and "dataset_schema_version" not in stored:
         if "split" in stored:
             raise ValueError("split without origin identity cannot certify independence")
+        if "reconstructed_beam_energy_gev" in stored:
+            raise ValueError("reconstructed beam energy requires origin identity")
         return None
     if present != keys or "dataset_schema_version" not in stored or _scalar(stored, "dataset_schema_version") != 2:
         raise ValueError("incomplete or unsupported identified dataset schema")
-    return Stage1Rows(**{key: np.array(stored[key], copy=True) for key in keys},
-                      split=np.array(stored["split"], copy=True) if "split" in stored else None)
+    optional = ("split", "reconstructed_beam_energy_gev")
+    return Stage1Rows(**{key: np.array(stored[key], copy=True)
+                        for key in (*keys, *optional) if key in stored})
 
 
 def save_stage1_dataset(path: str | Path, dataset: Stage1Dataset) -> None:
@@ -259,6 +322,8 @@ def save_stage1_dataset(path: str | Path, dataset: Stage1Dataset) -> None:
         "signal_prior": np.array(metadata.signal_prior),
         "beam_reweighted": np.array(metadata.beam_reweighted),
     }
+    if metadata.detector_training is not None:
+        values["detector_training"] = np.array(json.dumps(metadata.detector_training, sort_keys=True))
     if metadata.beam_profile is not None:
         values.update(
             beam_profile=np.array(metadata.beam_profile),
@@ -276,4 +341,8 @@ def save_stage1_dataset(path: str | Path, dataset: Stage1Dataset) -> None:
             values[key] = getattr(dataset.rows, key)
         if dataset.rows.split is not None:
             values["split"] = dataset.rows.split
+        if dataset.rows.reconstructed_beam_energy_gev is not None:
+            values["reconstructed_beam_energy_gev"] = dataset.rows.reconstructed_beam_energy_gev
+    if dataset.split_origins is not None:
+        values.update(split_origins=dataset.split_origins, split_assignment=dataset.split_assignment, split_channels=dataset.split_channels)
     np.savez(path, **values)

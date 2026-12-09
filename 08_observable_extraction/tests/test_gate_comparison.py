@@ -37,6 +37,14 @@ def test_contract_allows_only_gate_difference():
         compare_contracts(metadata(), changed)
 
 
+def test_gate_comparison_rejects_even_identical_stage2_pairing_markers():
+    records = [metadata(), metadata(.7)]
+    for record in records:
+        record['selection']['pairing'] = {'algorithm': 'stage2_candidate_bdt'}
+    with pytest.raises(ValueError, match='Stage-1-only'):
+        compare_contracts(*records)
+
+
 @pytest.mark.parametrize("field", ["inputs", "source_files", "counts_by_run_state"])
 def test_contract_rejects_unproven_common_universe(field):
     changed = metadata(.7); changed[field] = []

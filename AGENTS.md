@@ -8,6 +8,10 @@
 - Stage 09 theory was retired on 26 October 2026. Keep its archived implementation inactive; a new implementation requires an explicit request and declared inputs after stage 08. Do not launch long scientific jobs or modify existing farm campaigns for maintenance. Keep dated diagnostic evidence distinct from production validation and live queue state.
 - Validate the affected boundary and required integration checks, retain logs, then review the diff. Coordinate file ownership when working with others; do not revert unrelated work. Git integration/publication belongs to the designated integrator. Never use reset-hard, clean, force push or worktree deletion to discard unpreserved sources; verify backups before removing refs.
 
+## Learnings
+
+- Compute policy, owner instruction of 25 November 2026: future training campaigns must use all available allocated compute effectively, rather than defaulting to sequential single-core fits. Before launch, inspect available CPU cores, usable GPUs, RAM and competing workloads; combine parallel independent models/detectors/configurations with supported estimator threads or GPU execution, keeping aggregate memory and thread budgets within available resources. Measure representative throughput and numerical/reproducibility checks before freezing the execution configuration; for example, on a 48-core host with sufficient free capacity, several bounded single-core fits may run concurrently instead of leaving 47 cores idle. This policy applies to subsequent launches; do not interrupt or alter an active frozen campaign solely to apply it.
+
 ## Graphify
 
 When the user types `/graphify`, read and use the installed graphify skill (`~/.Codex/skills/graphify/SKILL.md`, or its installed equivalent) before other work. Treat a stale graph as historical evidence; rebuild from the current corpus before claiming current architecture. Exclude generated/archived instructions and graph self-ingestion.

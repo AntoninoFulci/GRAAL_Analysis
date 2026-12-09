@@ -20,6 +20,7 @@ def test_yaml_and_cli_build_identical_plans_from_another_cwd(tmp_path, monkeypat
     monkeypatch.chdir(elsewhere)
     yaml_args = cli.parse_args([str(config)])
     cli_args = cli.parse_args([
+        "--legacy-phase-space-training",
         "--mode", "production", "--output-dir", str(tmp_path / "results/new-campaign"),
         "--preanalysis-dir", str(tmp_path / "inputs"), "--cpus", "4",
         "--extraction-workers", "2", "--seed", "71", "--phi-bins", "16", "--force-mc",
@@ -28,7 +29,7 @@ def test_yaml_and_cli_build_identical_plans_from_another_cwd(tmp_path, monkeypat
     assert yaml_args.preanalysis_dir == tmp_path / "inputs"
     assert yaml_args.force_mc is True
     assert yaml_args.flux_study == "off"
-    assert yaml_args.best_binning is False
+    assert yaml_args.best_binning is True
 
     def plan(args):
         mode = paths.mode_config(args.mode, tmp_path)
@@ -125,7 +126,7 @@ def test_mode_required_after_merging_and_no_defaults_leak_between_calls(tmp_path
     config = tmp_path / "campaign.yaml"
     config.write_text("cpus: 4\n")
     assert cli.parse_args([str(config), "--mode", "production"]).cpus == 4
-    for arguments in ([], [str(config)]):
+    for arguments in (["--legacy-phase-space-training"], [str(config)]):
         with pytest.raises(SystemExit) as caught:
             cli.parse_args(arguments)
         assert caught.value.code == 2
@@ -153,3 +154,39 @@ def test_shipped_yaml_example_resolves_checkout_and_production_output():
     assert args.repo_root == root
     assert args.output_dir == root / "results/production"
     assert args.flux_study == "off"
+
+
+def test_implicit_preset_uses_frozen_geant4_without_training():
+    args = cli.parse_args([])
+    explicit = cli.parse_args([str(Path(__file__).resolve().parents[1] / 'config/pipeline.yaml')])
+    assert args.stage_configuration.data == explicit.stage_configuration.data
+    data = args.stage_configuration.data
+    for profile in ('uv', 'vis'):
+        assert data['inputs']['bdt'][profile].parts[-2:] == ('geant4', profile)
+        assert not data['stages']['bdt'][profile]['enabled']
+        assert not data['stages']['monte_carlo'][profile]['enabled']
+
+
+def test_implicit_preset_keeps_cli_and_set_precedence(tmp_path):
+    args = cli.parse_args(['--output-dir', str(tmp_path / 'campaign'), '--cpus', '2',
+                           '--set', 'execution.cpus=3'])
+    assert args.output_dir == tmp_path / 'campaign'
+    assert args.cpus == 3
+
+
+def test_implicit_test_mode_uses_test_sample_and_destination():
+    args = cli.parse_args(['--mode', 'test_data'])
+    assert args.output_dir == args.repo_root / 'results_test/test_data'
+    assert args.stage_configuration.data['inputs']['preanalysis_dir'] == args.repo_root / 'data_test/sample'
+
+
+def test_legacy_training_is_explicit_and_cannot_override_yaml():
+    args = cli.parse_args(['--legacy-phase-space-training', '--mode', 'production'])
+    assert args.stage_configuration is None
+    with pytest.raises(SystemExit):
+        cli.parse_args(['config/pipeline.yaml', '--legacy-phase-space-training'])
+
+
+def test_force_training_does_not_reenable_nominal_disabled_stage():
+    with pytest.raises(SystemExit):
+        cli.parse_args(['--force-bdt'])

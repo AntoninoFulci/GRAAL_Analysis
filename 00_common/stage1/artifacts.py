@@ -60,14 +60,15 @@ class Stage1Provenance:
     signal_prior: float | None
     beam_reweighted: bool | None
     phase_space_sampling: str
-    tagger_resolution_fwhm_gev: float
-    tagger_resolution_sigma_gev: float
+    tagger_resolution_fwhm_gev: float | None
+    tagger_resolution_sigma_gev: float | None
     detector_covariance_status: str
     feature_names: tuple[str, ...]
     beam_profile: str | None = None
     energy_min_gev: float | None = None
     energy_max_gev: float | None = None
     shared_training: dict[str, Any] | None = None
+    detector_training: dict[str, Any] | None = None
 
     @classmethod
     def from_json(cls, text: str) -> "Stage1Provenance":
@@ -82,7 +83,7 @@ class Stage1Provenance:
         optional = set(_OPTIONAL_PROVENANCE_KEYS)
         actual = set(value)
         missing = required - actual
-        unexpected = actual - required - optional - {"shared_training"}
+        unexpected = actual - required - optional - {"shared_training", "detector_training"}
         if missing:
             raise ValueError(f"missing keys: {', '.join(sorted(missing))}")
         if unexpected:
@@ -102,10 +103,10 @@ class Stage1Provenance:
         phase_space_sampling = _string(
             value["phase_space_sampling"], "phase_space_sampling"
         )
-        tagger_resolution_fwhm_gev = _number(
+        tagger_resolution_fwhm_gev = _nullable_number(
             value["tagger_resolution_fwhm_gev"], "tagger_resolution_fwhm_gev"
         )
-        tagger_resolution_sigma_gev = _number(
+        tagger_resolution_sigma_gev = _nullable_number(
             value["tagger_resolution_sigma_gev"], "tagger_resolution_sigma_gev"
         )
         detector_covariance_status = _string(
@@ -135,6 +136,21 @@ class Stage1Provenance:
                 raise ValueError("single-profile and shared training metadata are mutually exclusive")
             shared_training = _shared_training(value["shared_training"])
 
+        if "detector_training" in value:
+            detector = validate_detector_training(value["detector_training"])
+            if not {"dataset_sha256", "split_sha256"}.issubset(detector):
+                raise ValueError("Geant4 bundle requires dataset and split identities")
+            if detector["schema"] == 2:
+                from graal_common.stage1.training_support import validate_final_domain
+                validate_final_domain(detector["final_weighted_support"], beam_profile,
+                                      (energy_min_gev, energy_max_gev), signal_channel, beam_reweighted)
+            if (not present_optional or signal_channel not in detector["channels"] or
+                    phase_space_sampling != "observed-geant4-export" or
+                    detector_covariance_status != "geant4-diagnostic-uncertified" or
+                    tagger_resolution_fwhm_gev is not None or tagger_resolution_sigma_gev is not None):
+                raise ValueError("inconsistent Geant4 provenance")
+        if "detector_training" not in value and (tagger_resolution_fwhm_gev is None or tagger_resolution_sigma_gev is None):
+            raise ValueError("legacy tagger resolution must be numeric")
         return cls(
             signal_channel=signal_channel,
             hypothesis=hypothesis,
@@ -149,6 +165,7 @@ class Stage1Provenance:
             energy_min_gev=energy_min_gev,
             energy_max_gev=energy_max_gev,
             shared_training=shared_training,
+            detector_training=validate_detector_training(value["detector_training"]) if "detector_training" in value else None,
         )
 
     def to_json(self) -> str:
@@ -170,6 +187,8 @@ class Stage1Provenance:
             )
         if self.shared_training is not None:
             values["shared_training"] = self.shared_training
+        if self.detector_training is not None:
+            values["detector_training"] = self.detector_training
         validated = self._from_mapping(values)
         output = {name: getattr(validated, name) for name in _REQUIRED_PROVENANCE_KEYS}
         if validated.beam_profile is not None:
@@ -180,6 +199,8 @@ class Stage1Provenance:
             )
         if validated.shared_training is not None:
             output["shared_training"] = validated.shared_training
+        if validated.detector_training is not None:
+            output["detector_training"] = validated.detector_training
         return json.dumps(output, indent=2) + "\n"
 
 
@@ -244,3 +265,43 @@ def _nullable_number(value: Any, name: str) -> float | None:
     if not math.isfinite(number):
         raise ValueError(f"{name} must be finite or null")
     return number
+
+
+def validate_detector_training(value):
+    """Validate observed detector provenance without accepting unknown claims."""
+    import re
+    from graal_common.physics.channels import CHANNELS
+    keys = {"schema", "backend", "input_manifest_sha256", "selection_stage", "response_status", "channels"}
+    bundle_keys = {"dataset_sha256", "split_sha256"}
+    schema = value.get("schema") if isinstance(value, dict) else None
+    if type(schema) is not int or schema not in (1, 2):
+        raise ValueError("invalid detector training schema")
+    if schema == 2:
+        keys |= {"final_weighted_support", "response_sources"}
+    if set(value) not in (keys, keys | bundle_keys, keys | {"response_sources"}, keys | bundle_keys | {"response_sources"}):
+        raise ValueError("invalid detector training schema")
+    if (value["backend"] != "geant4" or value["selection_stage"] != "h85_pre_stage1"
+            or value["response_status"] != "diagnostic_uncertified"
+            or not isinstance(value["input_manifest_sha256"], str)
+            or not re.fullmatch(r"[0-9a-f]{64}", value["input_manifest_sha256"])):
+        raise ValueError("invalid Geant4 detector training identity")
+    for field in bundle_keys & set(value):
+        if not isinstance(value[field], str) or not re.fullmatch(r"[0-9a-f]{64}", value[field]):
+            raise ValueError(f"invalid {field}")
+    channels = value["channels"]
+    if (not isinstance(channels, list) or len(channels) < 2 or
+            any(not isinstance(c, str) or c not in CHANNELS for c in channels) or len(set(channels)) != len(channels)):
+        raise ValueError("invalid detector training channels")
+    if "response_sources" in value:
+        sources = value["response_sources"]
+        if not isinstance(sources, dict) or set(sources) != set(channels):
+            raise ValueError("invalid detector response sources")
+        for source in sources.values():
+            if (not isinstance(source, dict) or set(source) != {"run", "period", "acquisition_run", "acquisition_period"}
+                    or any(type(source[k]) is not int or not 0 < source[k] <= 2**32-1 for k in ("run", "acquisition_run"))
+                    or any(not isinstance(source[k], str) or not re.fullmatch(r"[A-Za-z0-9_]+", source[k]) for k in ("period", "acquisition_period"))):
+                raise ValueError("invalid detector response source identity")
+    if schema == 2:
+        from graal_common.stage1.training_support import validate_final_support
+        validate_final_support(value["final_weighted_support"], channels)
+    return value

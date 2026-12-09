@@ -58,7 +58,7 @@ def binaries(tmp_path_factory):
 
 
 def config():
-    spec = importlib.util.spec_from_file_location("cylinder_config", G4 / "cylinder_config.py")
+    spec = importlib.util.spec_from_file_location("cylinder_config", G4 / "tests/reference_import/cylinder_config.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     c = module.read_selected26_cylinder(ARCHIVE / "data")

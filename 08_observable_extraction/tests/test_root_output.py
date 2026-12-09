@@ -97,6 +97,32 @@ def _covariance_payload(points=None):
         ratio_objects=(), provenance='profile=uv')
 
 
+def test_root_output_preserves_empty_diagnostic_graphs(tmp_path, monkeypatch):
+    original_graph = ROOT.TGraph
+
+    def make_graph(*args):
+        # PyROOT can interpret integer zero as a null TH1 pointer.
+        assert args != (0,)
+        return original_graph(*args)
+
+    monkeypatch.setattr(ROOT, "TGraph", make_graph)
+    path = tmp_path / "not_estimable.root"
+    write_root_output(path, RootOutputPayload(
+        points=(), energy_edges=np.array([1.1, 1.2]),
+        mass_edges={"p_pi0": np.array([1.07, 1.10])},
+        covariance_total=np.empty((0, 0)), systematic_covariances={}, ratio_objects=(),
+        provenance="status=not_estimable", extraction_metadata={"status": "not_estimable"},
+    ))
+
+    source = ROOT.TFile.Open(str(path))
+    try:
+        assert source.Get("sigma_points").GetEntries() == 0
+        for name in ("ratio_vs_likelihood", "uncorrected_vs_corrected"):
+            assert source.Get(f"diagnostics/{name}").GetN() == 0
+    finally:
+        source.Close()
+
+
 def test_root_covariance_roundtrip_has_same_keys_on_every_matrix(tmp_path):
     from dataclasses import replace
     from observable_extraction.io.root_input import read_output_uncertainties

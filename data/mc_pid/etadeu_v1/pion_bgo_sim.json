@@ -1,0 +1,83 @@
+{
+  "format": "graal-pid-contour",
+  "schema": 1,
+  "profile": "pion_bgo_sim",
+  "coordinates": {
+    "x": {
+      "observable": "eclusc_track(1)",
+      "unit": "GeV"
+    },
+    "y": {
+      "observable": "dedx_track(1)",
+      "unit": "MeV"
+    }
+  },
+  "points": [
+    [
+      0.023914899677038193,
+      3.0738699436187744
+    ],
+    [
+      0.07399830222129822,
+      1.571370005607605
+    ],
+    [
+      0.22675299644470215,
+      1.195739984512329
+    ],
+    [
+      0.3457010090351105,
+      1.3209500312805176
+    ],
+    [
+      0.34194499254226685,
+      2.38523006439209
+    ],
+    [
+      0.2455340027809143,
+      2.8860599994659424
+    ],
+    [
+      0.1253339946269989,
+      3.5120999813079834
+    ],
+    [
+      0.031427398324012756,
+      5.202420234680176
+    ],
+    [
+      0.022662799805402756,
+      3.0738699436187744
+    ]
+  ],
+  "reference_sources": [
+    {
+      "path": "cut/pion_bgo_sim.cut",
+      "sha256": "0547565585df221a5b908192212f19a7130e88e6bdeee159bd3753a60032306d"
+    },
+    {
+      "path": "src/cut_2d.F",
+      "sha256": "97acd5e9f872f062b7e605400d50066afe6d9a09a8e30a5c7003d55a286843ba"
+    },
+    {
+      "path": "src/check_cut_2d_bgo.F",
+      "sha256": "4479b06122c58c06c9714a818ecf5bb5a8f1eb754ccb4648748ead3019a670ab"
+    },
+    {
+      "path": "src/track_centr_classify.F",
+      "sha256": "16784a1c8c79151f6f4e2ced5150b75831305e2de7b77d5fe06db28438ac7cf4"
+    },
+    {
+      "path": "src/define_cut_2d.F",
+      "sha256": "466810795c99dc9b562e19b835383766a8d1cd4477533ff329950451fc5d86aa"
+    },
+    {
+      "path": "include/out_cut2d.inc",
+      "sha256": "5b071ebdf9482b045e1738d1003093b0c78b4925b406ac7ac055b09c28f89418"
+    },
+    {
+      "path": "include/etadeu_const.inc",
+      "sha256": "f8e973b9c10c43551a034191e0682ee56973ef52a259e552775bb8fbadab1ebf"
+    }
+  ]
+}

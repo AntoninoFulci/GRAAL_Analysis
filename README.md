@@ -1,6 +1,6 @@
 # GRAAL Analysis
 
-Analysis of γp → pηπ⁰ with η, π⁰ → γγ. The pipeline compares χ² photon pairing with a Stage-1 BDT gate followed by the same pairing and missing-mass selection, then extracts beam asymmetry from measured calibrated flux. [Asymmetry extraction](wiki/08-observable-extraction.md) requires valid POL1/POL2 exposures; calibrated BREM is an independent optional control. This policy does not establish cross-section eligibility or normalization. Stage 09 theory was retired on 26 October 2026; see the [restart boundary](wiki/09-theory.md).
+Analysis of γp → pηπ⁰ with η, π⁰ → γγ. The pipeline defaults to a Stage-1 BDT gate followed by [Stage-2 photon pairing for UV and VIS](wiki/stage2-pairing.md), then extracts beam asymmetry from measured calibrated flux. Compatible Geant4 and SpazioFasi Stage-1 gates are supported. χ² pairing and an ungated χ² reference branch remain explicit comparison options; physical χ² and missing-mass cuts remain shared. [Asymmetry extraction](wiki/08-observable-extraction.md) requires valid POL1/POL2 exposures; calibrated BREM is an independent optional control. This policy does not establish cross-section eligibility or normalization. Stage 09 theory was retired on 26 October 2026; see the [restart boundary](wiki/09-theory.md).
 
 The [GitHub Wiki](https://github.com/AntoninoFulci/GRAAL_Analysis/wiki) is the current technical guide; its [source index](wiki/Home.md) is versioned here. Start with [setup](wiki/getting-started.md), [workflow](wiki/workflow.md), [commands](wiki/commands-and-configuration.md), and [scientific status](wiki/status.md).
 
@@ -22,9 +22,9 @@ python scripts/run_pipeline.py --mode production --output-dir results/my-campaig
 python scripts/run_pipeline.py config/pipeline.yaml --output-dir results/my-campaign
 ```
 
-The [YAML example](config/pipeline.yaml) exposes explicit stage switches and external products. See the complete [stage configuration guide](#pipeline-configurabile-per-stage) below; legacy CLI and flat YAML remain supported.
+The [default YAML](config/pipeline.yaml) uses frozen **BDT-SpazioFasi+Geant4** bundles for UV/VIS, with Monte Carlo generation and BDT training disabled. The CLI without a YAML uses the same structured defaults. Use [the alternative YAML](config/pipeline_phase_space.yaml) for the frozen **BDT-SpazioFasi** reference. Neither choice starts new training. Bundle domains, saved automatic thresholds and remaining scientific work are documented in [stage 04](wiki/04-bdt-training.md#operational-default--25-november-2026). See the complete [stage configuration guide](#pipeline-configurabile-per-stage) below; explicit legacy flat YAML remains supported.
 
-These commands run scientific campaigns after preflight and confirmation. Restore missing local inputs first; see [availability after cleanup](wiki/data-and-artifacts.md#local-availability-after-cleanup). Their UV and VIS extractions include the reproducible [core-versus-tail candle test](wiki/core-tail-candle-test.md) using the 50% probability ellipse of a fitted raw-mass Gaussian (fit window `±0.05 GeV`, observed counts need not be equal). `--phi-bins 8|12|16` defaults to 12 with a center at zero; `--best-binning` chooses per point. [Finite-bin correction](wiki/finite-bin-correction.md) applies only to the ratio estimator. The reduced UV+VIS input is diagnostic, not a normalized production dataset. Optional flux recovery remains experimental.
+These commands run scientific campaigns after preflight and confirmation. Restore missing local inputs first; see [availability after cleanup](wiki/data-and-artifacts.md#local-availability-after-cleanup). Their UV and VIS extractions include the reproducible [core-versus-tail candle test](wiki/core-tail-candle-test.md) using the 50% probability ellipse of a fitted raw-mass Gaussian (fit window `±0.05 GeV`, observed counts need not be equal). Best binning is enabled by default and chooses 8/12/16 azimuth bins per ratio point; `--no-best-binning` restores fixed `--phi-bins 8|12|16` (default 12, centered at zero). [Finite-bin correction](wiki/finite-bin-correction.md) applies only to the ratio estimator. The reduced UV+VIS input is diagnostic, not a normalized production dataset. Optional flux recovery remains experimental.
 
 | Path | Contents |
 | --- | --- |
@@ -46,6 +46,8 @@ I file che modifichi per lanciare un’analisi restano subito visibili:
 ```text
 config/
 ├── pipeline.yaml
+├── pipeline_phase_space.yaml
+├── pipeline_trima_bdt_geant4_20261125.yaml
 ├── pipeline_trima_uv_vis_ajaka.yaml
 └── support/
     ├── common_inputs.json
@@ -63,7 +65,7 @@ Il file di conteggi `inclusive_counts_local_1998uv_1999vis.json` è in `data_tes
 
 ## Pipeline configurabile per stage
 
-Il [file completo commentato](config/pipeline.yaml) usa `schema_version: 1` e rende esplicita l'attivazione di ogni stage. L'esempio parte dagli h80 inclusivi già disponibili, esegue entrambi i profili e lascia spenti preanalisi e studio flussi. Prima di lanciarlo scegliere una nuova destinazione e verificare gli input:
+Il [file completo commentato](config/pipeline.yaml) usa `schema_version: 1` e rende esplicita l'attivazione di ogni stage. Il default parte dagli h80 inclusivi già disponibili, esegue entrambi i profili e riusa i bundle Geant4 congelati: preanalisi, Monte Carlo, training BDT e studio flussi restano spenti. [Il preset SpazioFasi](config/pipeline_phase_space.yaml) cambia i due bundle e la destinazione, mantenendo gli stessi tagli e domini di analisi. Prima di lanciarlo scegliere una nuova destinazione e verificare gli input:
 
 ```bash
 python scripts/run_pipeline.py config/pipeline.yaml --check
@@ -123,7 +125,7 @@ Tutti gli stage devono avere una sezione. Per gli stage comuni serve `enabled` d
 | `preanalysis_dir` | Directory h80 inclusivi quando preanalisi OFF. |
 | `selected.uv`, `selected.vis` | Directory h85 quando selezione del profilo OFF. |
 | `mc.uv`, `mc.vis` | Directory MC quando generazione OFF e training ON. |
-| `bdt.uv`, `bdt.vis` | Directory del modello BDT certificato (`artifacts/stage1`, con modello, soglia e provenienza), quando training OFF e ricostruzione ON; non la directory superiore delle feature. |
+| `bdt.uv`, `bdt.vis` | Directory del bundle BDT compatibile, con modello, soglia e provenienza, quando training OFF e ricostruzione ON; non la directory superiore delle feature. Il default usa `results/_cache/bdt_models/geant4/<profilo>`, l'alternativa `phase_space/<profilo>`. |
 | `calibration.root`, `calibration.qa` | Coppia flusso calibrato ROOT e QA quando calibrazione OFF. |
 | `reconstruction.uv.chi2`, `.uv.bdt`, `.vis.chi2`, `.vis.bdt` | ROOT ricostruiti quando ricostruzione OFF ed estrazione o diagnostica ON. |
 | `extraction.uv`, `extraction.vis` | ROOT di estrazione quando estrazione OFF e confronto ON. |
@@ -136,10 +138,10 @@ Gli stage `selection`, `monte_carlo`, `bdt`, `reconstruction`, `extraction` e `p
 | `selection` | `force: false`; `pattern`: `pre_analisi_*uv*.root` o `pre_analisi_*vis*.root`; `require_current_preanalysis: false`, controllo dei marker tagger/raw aggiornati. |
 | `monte_carlo` | `force: false`; `events_per_channel`: 1.000.000 in produzione, 100.000 in test_data se omesso; `channels`: canali nominali del profilo con soglia accessibile, oppure lista esplicita validata. `eta_pi0` è richiesto per MC/training attivi. |
 | `bdt` | `force: false`; `hyperparams`: JSON facoltativo, altrimenti bundle versionato; `validation_fraction: 0.2` (tra 0 e 1); `training_seed: 42`; `feature_diagnostics: false`. |
-| `reconstruction` | `chi2_cut: 10.0`, limite superiore del χ² di pairing; `missing_mass_window_gev: 0.06`, **semiampiezza** in GeV. Provenienza schema 2 / `pairing_missing_mass`. |
+| `reconstruction` | `pairing_method: stage2` usa Stage 2 per UV e VIS (`auto` è un alias); `chi2` seleziona il pairing delle masse dopo Stage 1. `include_chi2_comparison: false` omette il ramo χ² senza gate; `true` lo aggiunge per confronti. `stage2_model_dir`: bundle esplicito facoltativo. `chi2_cut: 10.0`, limite superiore del χ² fisico; `missing_mass_window_gev: 0.06`, **semiampiezza** in GeV. Provenienza schema 2 / `pairing_missing_mass`. |
 | `calibration` | `common_inputs`: manifest autenticato, default `config/support/common_inputs.json`; `min_events_per_strip: 1`, minimo di eventi per accettare una strip; `max_mad_gev: 0.005`, massima deviazione assoluta mediana delle energie; `monotonic_tolerance_gev: 0.002`, tolleranza di monotonia energetica tra strip (anche zero); `samples_per_run_strip: 256`, massimo campioni energetici conservati per run/strip. Flusso, catalogo e policy mantengono i loro contratti. |
 | `flux_study` | `mode: audit` oppure `study`; `metadata`: JSON facoltativo. OFF si esprime con `enabled: false`; nessuna adozione automatica del flusso recuperato. |
-| `extraction` | `estimator: both`, scelta dello stimatore di asimmetria (`ratio`, `likelihood`, `both`); `phi_bins: 12`, bin azimutali uniformi con centro a 0° e gestione periodica (`8`, `12`, `16`); `best_binning: false`, se attivo sceglie ogni punto ratio dai fit 8/12/16 prevalendo sul binning fisso; `mass_bins: 10`, bin delle masse di coppia pη, pπ⁰, ηπ⁰; `by_period: true`, estrazioni per periodi esatti del catalogo e campione unito; `workers: 1`, processi per fit/repliche indipendenti (≤ `execution.cpus`); `bootstrap_replicas: 0`, numero di ricampionamenti, zero disabilita; `bootstrap_seed: 1208`, seed dei ricampionamenti; `candle_enabled: true`, confronto full/core/code; `candle_gaussian: true`, ellisse al 50% della gaussiana 2D, senza pareggiare i conteggi; `candle_mass_half_width_gev: 0.05`, **semiampiezza** della finestra di fit sulle masse raw η/π⁰; `candle_comparison_replicas: 0`, diagnostica appaiata opzionale (≥2, richiede `by_period: true`), contorno fissato; `candle_balance_seed: 20261024`, solo per rettangolo legacy (`candle_gaussian: false`). |
+| `extraction` | `estimator: both`, scelta dello stimatore di asimmetria (`ratio`, `likelihood`, `both`); `phi_bins: 12`, bin azimutali uniformi con centro a 0° e gestione periodica (`8`, `12`, `16`); `best_binning: true`, per default sceglie ogni punto ratio dai fit 8/12/16 prevalendo sul binning fisso; `mass_bins: 10`, bin delle masse di coppia pη, pπ⁰, ηπ⁰; `by_period: true`, estrazioni per periodi esatti del catalogo e campione unito; `workers: 1`, processi per fit/repliche indipendenti (≤ `execution.cpus`); `bootstrap_replicas: 0`, numero di ricampionamenti, zero disabilita; `bootstrap_seed: 1208`, seed dei ricampionamenti; `candle_enabled: true`, confronto full/core/code; `candle_gaussian: true`, ellisse al 50% della gaussiana 2D, senza pareggiare i conteggi; `candle_mass_half_width_gev: 0.05`, **semiampiezza** della finestra di fit sulle masse raw η/π⁰; `candle_comparison_replicas: 0`, diagnostica appaiata opzionale (≥2, richiede `by_period: true`), contorno fissato; `candle_balance_seed: 20261024`, solo per rettangolo legacy (`candle_gaussian: false`). |
 | `plots` | `mass: true`, masse η/π⁰ e correlazioni; `quality_controls: true`, controlli cinematici e fit gaussiano diagnostico η; `dalitz: false`, masse di coppia e residui dell’identità di Dalitz. Sono diagnostiche dei ricostruiti. I grafici propri dell'estrazione rimangono parte di `extraction`. |
 | `comparison` | `published_reference`: CSV facoltativo, default `08_observable_extraction/references/ajaka2008_figure4_digitized.csv`; composizione/confronto UV/VIS separato dalla diagnostica. |
 
@@ -159,15 +161,15 @@ monte_carlo:
 Questo frammento va dentro `stages`: UV rigenera un milione di eventi per canale, VIS permette il riuso compatibile di 200.000. I flag generali applicabili ai profili modificano entrambi; `--set` può poi cambiare una singola foglia:
 
 ```bash
-python scripts/run_pipeline.py config/pipeline.yaml --cpus 8 --phi-bins 12 \
+python scripts/run_pipeline.py config/pipeline.yaml --cpus 8 --no-best-binning --phi-bins 12 \
   --set stages.extraction.vis.phi_bins=16 \
   --set stages.comparison.enabled=false \
-  --set stages.monte_carlo.uv.force=true --check
+  --set stages.selection.uv.force=true --check
 ```
 
 Restano disponibili `--mode`, `--repo-root`, `--output-dir`, `--cpus`, `--seed`, `--color`, `--preanalysis-dir`, `--require-current-preanalysis`, `--force-selected`, `--force-mc`, `--force-bdt`, `--phi-bins`, `--best-binning`, `--extraction-workers`, `--energy-config`, `--flux-study` e `--flux-study-metadata`. I booleani hanno anche la forma negativa, per esempio `--no-force-mc` e `--no-best-binning`. `--energy-config` resta un JSON UV/VIS; `--flux-study off` spegne lo studio. Le nuove foglie si impostano con `--set chiave.puntata=valore`; `--set` richiede YAML strutturato. Chiavi sconosciute/duplicate, tipi errati, oggetti interi al posto di foglie e override ripetuti sulla stessa chiave sono errori.
 
-I percorsi YAML sono relativi alla directory del file; quelli dei flag e di `--set` sono relativi alla directory corrente. `~` viene espanso; variabili d'ambiente, include e tag eseguibili non vengono interpretati. Spostando un YAML bisogna aggiornare i suoi percorsi relativi. Il vecchio YAML piatto senza `schema_version` e la CLI senza YAML mantengono la sequenza storica da h80; non mescolare chiavi piatte e strutturate.
+I percorsi YAML sono relativi alla directory del file; quelli dei flag e di `--set` sono relativi alla directory corrente. `~` viene espanso; variabili d'ambiente, include e tag eseguibili non vengono interpretati. Spostando un YAML bisogna aggiornare i suoi percorsi relativi. La CLI senza YAML usa il default strutturato Geant4; `--mode test_data` seleziona il campione ridotto mantenendo gli stessi bundle congelati. Per richiedere esplicitamente la sequenza storica con MC e training, usare `--legacy-phase-space-training --mode production|test_data` senza YAML. Il vecchio YAML piatto senza `schema_version` mantiene il contratto legacy esplicito; non mescolare chiavi piatte e strutturate.
 
 ### Cache, confronti e protezione degli output
 
@@ -191,7 +193,7 @@ python scripts/run_pipeline.py config/pipeline.yaml \
 
 **Da raw:** nel file completo impostare `stages.preanalysis.enabled: true`, indicare `inputs.raw_dir` e una nuova `stages.preanalysis.output_dir`, rimuovere `inputs.preanalysis_dir`; lasciare esplicitamente ON i consumatori desiderati. La preanalisi non viene attivata dalla sola presenza dei raw.
 
-**Da selected:** con l'esempio completo spegnere selection e fornire gli h85; MC e training restano attivi. Gli h80 inclusivi dell'esempio restano necessari alla calibrazione ON:
+**Da selected:** con l'esempio completo spegnere selection e fornire gli h85; MC e training restano spenti e vengono riusati i bundle Geant4 dichiarati. Gli h80 inclusivi dell'esempio restano necessari alla calibrazione ON:
 
 ```bash
 python scripts/run_pipeline.py config/pipeline.yaml \
@@ -201,7 +203,7 @@ python scripts/run_pipeline.py config/pipeline.yaml \
   --output-dir results/da-selected --check
 ```
 
-Per usare anche MC o BDT esistenti, spegnere il relativo produttore e compilare `inputs.mc.<profilo>` o `inputs.bdt.<profilo>`. Con calibrazione OFF occorre la coppia certificata ROOT+QA; gli selected non diventano una sorgente di esposizione.
+Per usare altri BDT esistenti, sostituire `inputs.bdt.<profilo>` mantenendo training OFF. Per addestrare esplicitamente da MC esistente, attivare training, rimuovere i riferimenti `inputs.bdt` del profilo e compilare `inputs.mc.<profilo>` con generazione OFF. Con calibrazione OFF occorre la coppia certificata ROOT+QA; gli selected non diventano una sorgente di esposizione.
 
 **Sola estrazione UV:** salvare il seguente YAML nella radice del checkout, adattando i percorsi ai prodotti certificati disponibili. Non richiede training, MC o grafici di ricostruzione; resta obbligatoria la contabilità inclusiva prevista dal contratto di estrazione.
 
@@ -228,7 +230,7 @@ stages:
   reconstruction: {common: {enabled: false}}
   calibration: {enabled: false}
   flux_study: {enabled: false}
-  extraction: {common: {enabled: true, phi_bins: 16, workers: 2}}
+  extraction: {common: {enabled: true, best_binning: false, phi_bins: 16, workers: 2}}
   plots: {common: {enabled: false}}
   comparison: {enabled: false}
 ```
@@ -392,6 +394,8 @@ Windows uses the same local export/replay workflow with compatible ROOT/PyROOT a
 ```powershell
 py -3 -B 03_mc_simulation/geant4/run.py replay --truth-dir C:/inputs/truth --period 1998_uv --seed 72 --work-dir results_test/g4-replay-windows
 ```
+
+Hydrogen replay uses optimized atomic production cuts by default. To reproduce historical hydrogen simulations, pass `--atomic-cuts reference`. [Geant4 transport settings](wiki/geant4-hits.md)
 
 New exports use **`truth.root` schema 2**: unsmeared final-state particles plus event/source-entry, incident energy and unit-weight ledger. No new CSV or HEPEvt files are needed. `run.py` validates the original generator identity and exact vectors, then rechecks source stability after transport. Native `--root-events` checks ROOT structure, kinematics and consumed-file identity; use the Python launcher for complete generator-provenance validation. Schema-1 HEPEvt/CSV inputs remain readable for historical compatibility (`--format hepevt` requests an explicit legacy export).
 

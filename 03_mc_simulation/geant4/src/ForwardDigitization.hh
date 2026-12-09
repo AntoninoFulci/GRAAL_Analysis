@@ -13,6 +13,7 @@
 namespace forward26 {
 static_assert(sizeof(float)==4 && std::numeric_limits<float>::is_iec559, "requires source REAL binary32");
 enum Status : unsigned { Ok=0, CompactOverflow=1, UndefinedHorizontalCounterpart=2, NegativeTimePartialWrite=4 };
+enum class WallCalibration { Archived, Run1321, Run1321OwnChannel, Run1321UnitV14 };
 struct ShowConfig {
   std::array<float,16> rt{},rb{},ae{},bu{},bd{};
   float ay=8.015f;
@@ -131,20 +132,38 @@ inline CompactResult GroupWallSteps(const std::vector<CompactHit>& s) { return G
 inline CompactResult GroupShowerSteps(const std::vector<CompactHit>& s) { return GroupSteps(s,true); }
 
 template<class Gaussian>
-WallResult DigitizeWall(const std::vector<CompactHit>& horizontal,const std::vector<CompactHit>& vertical,const Config& c,Gaussian&& gaussian) {
+WallResult DigitizeWall(const std::vector<CompactHit>& horizontal,const std::vector<CompactHit>& vertical,const Config& c,Gaussian&& gaussian,
+                        WallCalibration calibration = WallCalibration::Archived,
+                        bool unit_horizontal13_14 = false) {
   ValidateConfig(c);WallResult out;
   for(const auto& h:horizontal) detail::Hit(h,26);
   for(const auto& h:vertical) detail::Hit(h,26);
   if(horizontal.size()>100 || vertical.size()>100) { out.status=CompactOverflow;return out; }
-  // Fortran OR need not short-circuit, so demand an initialized horizontal
-  // counterpart for EVERY vertical record, including channel13. Never infer 14.
-  if(vertical.size()>horizontal.size()) { out.status=UndefinedHorizontalCounterpart;return out; }
+  // Only historical modes consult the independent horizontal deposit list.
+  for(std::size_t row=horizontal.size();row<vertical.size();++row) {
+    const auto& v=vertical[row];
+    if(calibration==WallCalibration::Archived ||
+       (calibration==WallCalibration::Run1321 && v.channel==14 &&
+        detail::M(v.energy_GeV,1.e3f)>=1 && detail::M(v.time_s,1.e9f)<=95)) {
+      out.status=UndefinedHorizontalCounterpart;
+      return out;
+    }
+  }
   for(int orientation=0;orientation<2;++orientation) {
     bool hor=orientation==0; const auto& hits=hor?horizontal:vertical;
     std::array<std::array<float,2>,26> energy{},time{};std::array<bool,26> seen{};std::vector<int> order;
     for(std::size_t row=0;row<hits.size();++row) {
       const auto& h=hits[row];float en=detail::M(h.energy_GeV,1.e3f),t=detail::M(h.time_s,1.e9f);
-      if(hor ? h.channel==13 || h.channel==14 : h.channel==13 || horizontal[row].channel==14) en=detail::D(en,1.3f);
+      bool scale_hole=h.channel==13 || h.channel==14;
+      if(!hor && (calibration==WallCalibration::Archived ||
+                  (calibration==WallCalibration::Run1321 && h.channel==14))) {
+        scale_hole=h.channel==13 || (row<horizontal.size() && horizontal[row].channel==14);
+      }
+      // Unit response on V14 retains its measured hole-bar attenuation at both ends.
+      if(!hor && calibration==WallCalibration::Run1321UnitV14 && h.channel==14) scale_hole=false;
+      // Explicit MC response variant; optical attenuation remains unchanged.
+      if(hor && unit_horizontal13_14 && (h.channel==13 || h.channel==14)) scale_hole=false;
+      if(scale_hole) en=detail::D(en,1.3f);
       else if(hor && h.channel<=4) en=detail::D(en,.9f);
       if(en<1 || t>95 || (hor && h.channel<=4 && h.position_cm<=-110)) continue;
       auto i=static_cast<std::size_t>(h.channel-1);

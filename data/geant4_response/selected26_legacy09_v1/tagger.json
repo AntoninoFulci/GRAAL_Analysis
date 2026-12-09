@@ -1,0 +1,63 @@
+{
+  "data": {
+    "a0_mm": 159.9199981689453,
+    "ee_GeV": 6.039999961853027,
+    "histogram_reference_sha256": "00e0ccf66326e2ad1b9a046a546511a7b767318ec9731a7ff4070c462ae8896c",
+    "length_mm": 38.400001525878906,
+    "mode": "legacy09_simulated_tagger_diagnostic",
+    "offset_mm": 24.020000457763672,
+    "physics_validation": false,
+    "pitch_mm": 0.30000001192092896,
+    "precision": "Fortran REAL IEEE binary32 expression operations",
+    "profile": "legacy09",
+    "schema": 1
+  },
+  "profile": "tagger",
+  "reference_sources": [
+    {
+      "path": "docs/reference/fortran/prog/data/base/data09.base",
+      "sha256": "87e5e77370f6dd59e58c3ef5575cefa372c679d7db9cd5fc9fdc12418c7aac06"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/src/tag.F",
+      "sha256": "11821513080385b32cf153c2d98a5240dbea0888706b0e2eba25d853dabb16bb"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/src/initag.F",
+      "sha256": "4ff12d58af700ac66a487bf365051fe1f1d7ffc05a3af8eb0bbb8586e5023dd0"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/src/constan.F",
+      "sha256": "d3470057030e9c8cdea28ee222fa8cf267aef43d756c132decd9d8e7ab9c0287"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/include/beam.inc",
+      "sha256": "a5944ef0d13d8b90eda3a75f47a191e93f2c11d9ac0704e37453eacd59d75d7a"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/pilot.h",
+      "sha256": "eb2ec36bb028a4c5828835908baa0d225700bfb5d6c57c14f8cbb353a74e7b50"
+    },
+    {
+      "path": "docs/reference/fortran/prog/prean/src/anastrip_tag.F",
+      "sha256": "035f7f1535951a65a75fe010a2c348fe1184901d0759f31d0014a79c4281804b"
+    },
+    {
+      "path": "docs/reference/fortran/prog/prean/src/eg_tag_sim.F",
+      "sha256": "e50ae8598639ebcaa74590e412566fd53a6a9ec7dec5879a3263e6101d56972d"
+    },
+    {
+      "path": "docs/reference/fortran/prog/prean/src/swap_strip.F",
+      "sha256": "2c39f929bd2e6d0d38dadbb4abae2b8d2a559c9d72394dd2ab2a310936a2290f"
+    },
+    {
+      "path": "docs/reference/fortran/prog/prean/src/constan.F",
+      "sha256": "e49ab992ab92f6882bdc532a6140b3b3e34ead30a6a2baf9ba415832052edaad"
+    },
+    {
+      "path": "docs/reference/fortran/prog/data/simul_beam/tag.hist",
+      "sha256": "00e0ccf66326e2ad1b9a046a546511a7b767318ec9731a7ff4070c462ae8896c"
+    }
+  ],
+  "schema": 1
+}

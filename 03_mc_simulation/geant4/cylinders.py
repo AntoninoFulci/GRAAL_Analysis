@@ -15,7 +15,7 @@ from mc_simulation.geant4.cylinder_config import read_selected26_cylinder, write
 
 MODULE = Path(__file__).resolve().parent
 REPO = MODULE.parents[1]
-DEFAULT_DATA = REPO / "docs/reference/fortran/prog/data"
+from mc_simulation.geant4.response_data import DEFAULT_DATA, verify_sources
 
 
 def sha256(path):
@@ -44,7 +44,7 @@ def _write_provenance(path, provenance):
 def _source_files():
     """Hash all repository-local quoted includes, including tracker dependencies."""
     pending = [MODULE / "src/cylinders.cc"]
-    sources = {MODULE / "cylinders.py", MODULE / "cylinder_config.py", MODULE / "CMakeLists.txt"}
+    sources = {MODULE / "cylinders.py", MODULE / "response_data.py", MODULE / "cylinder_config.py", MODULE / "CMakeLists.txt"}
     while pending:
         path = pending.pop().resolve(strict=True)
         if path in sources:
@@ -65,37 +65,33 @@ def _unchanged(provenance, input_root, config, config_digest, executable):
     if sha256(executable) != provenance["executable_sha256"] or any(
             sha256(path) != digest for path, digest in provenance["code_sha256"].items()):
         raise RuntimeError("Executable/source changed during cylinder reconstruction")
-    if any(sha256(path) != digest for path, digest in provenance["legacy_source_sha256"].items()):
-        raise RuntimeError("Legacy configuration/source changed during cylinder reconstruction")
+    if any(sha256(path) != digest for path, digest in provenance["configuration_source_sha256"].items()):
+        raise RuntimeError("Configuration source changed during cylinder reconstruction")
 
 
-def reconstruct(input_root, legacy_data, output, executable, seed):
+def reconstruct(input_root, response_data, output, executable, seed):
     """Publish only a SHA256-verified complete ROOT diagnostic; never overwrite."""
     if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed < 2**64:
         raise ValueError("seed must be an integer in [0,2**64)")
     input_root = Path(input_root).resolve(strict=True)
     executable = Path(executable).resolve(strict=True)
-    legacy_data = Path(legacy_data).resolve(strict=True)
+    response_data = Path(response_data).resolve(strict=True)
     # resolve() must not hide a destination symlink.
     output = Path(os.path.abspath(output))
     if output.exists() or output.is_symlink():
         raise FileExistsError(f"Refusing to overwrite cylinder output: {output}")
-    source_config = read_selected26_cylinder(legacy_data)
-    legacy_sources = {}
-    for source in source_config["sources"]:
-        path = (legacy_data if source["path"].startswith("base/") else DEFAULT_DATA.parent) / source["path"]
-        if sha256(path) != source["sha256"]:
-            raise RuntimeError(f"Legacy source changed while reading: {path}")
-        legacy_sources[str(path.resolve())] = source["sha256"]
+    source_config = read_selected26_cylinder(response_data)
+    verify_sources(source_config)
+    configuration_sources = {entry['path']: entry['sha256'] for entry in source_config['sources']}
     provenance = dict(input_path=str(input_root), input_sha256=sha256(input_root),
                       executable_path=str(executable), executable_sha256=sha256(executable),
                       code_sha256={str(path): sha256(path) for path in _source_files()},
-                      legacy_source_sha256=legacy_sources, seed=seed,
+                      configuration_source_sha256=configuration_sources, seed=seed,
                       mode="selected26_old_cyl_diagnostic", physics_validation=False,
                       hash_policy="actual current transitive repository sources; executable identifies executed build; no binary/source build equivalence assertion")
     output.mkdir(parents=False, exist_ok=False)
     config = output / "cylinder_config.root"
-    applied_config = write_cylinder_config(legacy_data, config)
+    applied_config = write_cylinder_config(response_data, config)
     if applied_config != source_config:
         raise RuntimeError("Cylinder source configuration changed during preparation")
     with uproot.update(config) as root:
@@ -142,13 +138,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=["selected26_old_cyl_diagnostic"], required=True)
     parser.add_argument("--input", type=Path, required=True)
-    parser.add_argument("--legacy-data", type=Path, default=DEFAULT_DATA)
+    parser.add_argument("--response-data", "--legacy-data", dest="response_data", type=Path, default=DEFAULT_DATA)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--executable", type=Path, required=True)
     parser.add_argument("--seed", type=int, required=True)
     args = parser.parse_args(argv)
     try:
-        path = reconstruct(args.input, args.legacy_data, args.output, args.executable, args.seed)
+        path = reconstruct(args.input, args.response_data, args.output, args.executable, args.seed)
     except (OSError, ValueError, RuntimeError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1

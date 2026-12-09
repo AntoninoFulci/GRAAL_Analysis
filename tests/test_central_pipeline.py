@@ -15,7 +15,7 @@ from mc_simulation.geant4.bgo_config import write_bgo_config, write_modern_prean
 from mc_simulation.geant4.legacy_response import write_response_config, bgo_electronics
 from mc_simulation.geant4.cylinder_config import write_cylinder_config
 
-DATA=Path(__file__).resolve().parents[1]/"docs/reference/fortran/prog/data"
+DATA=Path(__file__).resolve().parents[1]/"data/geant4_response/selected26_legacy09_v1"
 SETTINGS=dict(crystal_threshold=.001,cluster_threshold=.01,barrel_energy_threshold_mev=.5,
               ca_rcnt=.2,ca_tde=8,xba1=[0.]*32,
               initialization_claim="Synthetic composition fixture only; explicitly initialized values, no historical PREAN state assertion")
@@ -60,7 +60,7 @@ def product(path,source,rows,kind):
     return path
 
 
-def fixtures(tmp_path):
+def fixtures(tmp_path, cylinder_event_changes=None):
     source=tmp_path/"transport.root"
     events=[dict(run=7,event=i,aborted=0,total_edep_MeV=0.,bgo_edep_MeV=0.,steps=0,hit_steps=0) for i in range(5)]
     root=ROOT.TFile(str(source),"CREATE")
@@ -75,6 +75,8 @@ def fixtures(tmp_path):
     response=product(tmp_path/"response/response.root",source,dict(events=response_events,bgo=bgo,barrel=barrel),"response")
     tracks=[dict(run=7,event=0,track_index=0,theta_deg=90.,phi_deg=0.)]
     cyl_events=[dict(e,status="diagnostic_complete",tracks=int(e["event"]==0),input_status=0,response_status=0,tracking_unsupported=0,tracking_status=0) for e in events]
+    for index, changes in (cylinder_event_changes or {}).items():
+        cyl_events[index].update(changes)
     cylinders=product(tmp_path/"cylinders/cylinders.root",source,dict(events=cyl_events,tracks=tracks),"cylinders")
     config=tmp_path/"config.root";write_bgo_config(DATA,config,**SETTINGS)
     return source,response,cylinders,config
@@ -91,12 +93,37 @@ def run(native,paths,output):
     return subprocess.run([str(x) for x in (native,*paths,output,123)],capture_output=True,text=True,timeout=60)
 
 
+def test_cylinder_association_limit_keeps_other_detector_measurements(native,tmp_path):
+    # Include the earlier producer's label and a genuinely unavailable input.
+    paths = fixtures(tmp_path, {
+        1: dict(status="unsupported_tracking", tracking_status=110),
+        2: dict(status="unsupported_tracking", tracking_status=100, tracking_unsupported=8),
+        3: dict(status="unsupported_tracking", tracking_status=100),
+        4: dict(tracking_status=200),
+    })
+    result = run(native, paths, tmp_path / "out")
+    assert result.returncode == 0, result.stderr
+    output = tmp_path / "out/central.root"
+    events = table(output, "central_events")
+    assert events["cylinder_input_available"].tolist() == [1,0,0,1,1]
+    assert events["association_available"].tolist() == [1,0,0,1,1]
+    associations = table(output, "central_associations")
+    for event in (3,4):
+        select = associations["event"] == event
+        assert np.any(associations["bgo"][select] > 0)
+        assert np.all(associations["cylinder"][select] == 0)
+
+
+def test_cylinder_association_limit_rejects_nonempty_track_list(native,tmp_path):
+    paths = fixtures(tmp_path, {0: dict(tracking_status=100)})
+    result = run(native, paths, tmp_path / "out")
+    assert result.returncode != 0 and "association limit produced tracks" in result.stderr
+
+
 def test_modern_profile_reaches_measured_chain_and_retains_provenance(native,tmp_path):
     source,response,cylinders,_=fixtures(tmp_path)
-    evidence=tmp_path/"environment.txt"
-    evidence.write_text("export BGO_SOFT_THRES=0.002\nexport CLUS_SOFT_THRES=0.015\n")
     config=tmp_path/"modern.root"
-    profile=write_modern_prean_profile(DATA,config,environment_evidence=evidence)
+    profile=write_modern_prean_profile(DATA,config)
     result=launcher.reconstruct(source,response,cylinders,config,tmp_path/"modern-output",native,123)
     with uproot.open(result) as root:
         assert json.loads(str(root["config_metadata"]))==profile
@@ -105,7 +132,7 @@ def test_modern_profile_reaches_measured_chain_and_retains_provenance(native,tmp
             "no historical runtime equivalence claimed; no truth/four-vectors/selection")
         events=root["central_events"].arrays(library="np")
         assert events["event"].tolist()==list(range(5))
-        assert events["association_status"].tolist()==[0,0,0,8,0]
+        assert events["association_status"].tolist()==[0,0,0,0,0]
         assert events["uniform_draws"].tolist()==[1,0,1,1,2]
         barrel=root["central_barrel"].arrays(library="np")
         associations=root["central_associations"].arrays(library="np")
@@ -115,7 +142,13 @@ def test_modern_profile_reaches_measured_chain_and_retains_provenance(native,tmp
         provenance=json.loads(str(root["metadata"]))
     assert provenance["configuration"]==profile
     assert provenance["configuration"]["modern_initialization"]["historical_runtime_reproduction"] is False
-    assert provenance["configuration_source_sha256"][str(evidence.resolve())]==launcher.sha256(evidence)
+    assert provenance["configuration_source_sha256"]=={
+        str((DATA/name).resolve()):launcher.sha256(DATA/name)
+        for name in ("manifest.json", "bgo_modern.json")
+    }
+    environment_reference="docs/reference/fortran/prean-environment-20261110.txt"
+    assert any(row["path"]==environment_reference
+               for row in provenance["configuration"]["reference_sources"])
 
 
 def test_measured_ca_memberships_anabgo_anabar_association_and_nohit(native,tmp_path):
@@ -127,7 +160,7 @@ def test_measured_ca_memberships_anabgo_anabar_association_and_nohit(native,tmp_
     assert e["ca_called"].tolist()==[1,0,1,1,1]
     assert e["accepted_bgo_digits"].tolist()==[1,0,1,1,2]
     assert e["uniform_draws"].tolist()==[1,0,1,1,2]
-    assert e["association_status"].tolist()==[0,0,0,8,0]
+    assert e["association_status"].tolist()==[0,0,0,0,0]
     assert e["good_bgo"].tolist()==[1,0,0,1,1]
     assert e["sp_bgo"].tolist()==[0,0,1,0,0]
     assert e["bgo_status"][4]&16 and e["association_available"][4]==1

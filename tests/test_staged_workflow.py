@@ -81,6 +81,62 @@ def test_external_input_alias_is_protected(tmp_path):
         module.validate_output_safety(plan)
 
 
+def test_explicit_stage2_receipts_are_protected_even_when_unused(tmp_path):
+    module = workflow()
+    plan = make_plan(tmp_path)
+    plan.configuration.data['stages']['reconstruction']['uv']['stage2_model_dir'] = (
+        plan.paths.output_root / 'selected-model')
+    with pytest.raises(PipelineError, match='overlap.*stage2_model_dir'):
+        module.validate_output_safety(plan)
+
+
+@pytest.mark.parametrize('profile', ['uv', 'vis'])
+def test_default_stage2_release_is_protected_from_campaign_output(tmp_path, monkeypatch, profile):
+    from reconstruction.runtime import stage2_release
+    module = workflow()
+    plan = make_plan(tmp_path)
+    monkeypatch.setitem(stage2_release.DEFAULT_MODEL_DIRS, profile, plan.paths.output_root / 'selected-model')
+    with pytest.raises(PipelineError, match='overlap.*Stage-2 default'):
+        module.validate_output_safety(plan)
+
+
+def test_named_stage1_sibling_release_is_protected_from_campaign_output(tmp_path):
+    module = workflow()
+    plan = make_plan(tmp_path)
+    stage1 = plan.paths.output_root / 'bdt_models/geant4/uv'
+    plan.products['bdt.uv'] = SimpleNamespace(value=stage1, profile='uv')
+    with pytest.raises(PipelineError, match='overlap.*Stage-2'):
+        module.validate_output_safety(plan)
+
+
+def test_stage2_preflight_rejects_missing_explicit_bundle_without_writes(tmp_path, monkeypatch):
+    module = workflow()
+    stage = Stage('uv:reconstruct_bdt', ('python',), kind='reconstruct_bdt', profile='uv')
+    product = SimpleNamespace(kind='bdt', profile='uv', value=tmp_path / 'stage1', producer=None)
+    plan = make_plan(tmp_path, entries=(stage,), products={'bdt.uv': product},
+                     requirements={stage.name: ('bdt.uv',)})
+    plan.configuration.data['stages']['reconstruction']['uv']['stage2_model_dir'] = tmp_path / 'missing'
+    # Stage-1 product certification is a separate owner boundary. This test
+    # isolates the new dependency that --check must inspect without running jobs.
+    monkeypatch.setattr(module, 'validate_product', lambda *args, **kwargs: [])
+    with pytest.raises(PipelineError, match='Stage-2.*(missing|bundle)'):
+        module.preflight_stage_plan(plan, import_module=lambda name: None)
+    assert not plan.paths.output_root.exists()
+
+
+def test_stage2_generated_stage1_check_waits_until_consumer(tmp_path, monkeypatch):
+    module = workflow()
+    stage = Stage('uv:reconstruct_bdt', ('python',), kind='reconstruct_bdt', profile='uv')
+    product = SimpleNamespace(kind='bdt', profile='uv', value=tmp_path / 'stage1', producer='uv:train')
+    plan = make_plan(tmp_path, entries=(stage,), products={'bdt.uv': product},
+                     requirements={stage.name: ('bdt.uv',)})
+    plan.configuration.data['stages']['reconstruction']['uv']['stage2_model_dir'] = tmp_path / 'missing'
+    monkeypatch.setattr(module, 'validate_product', lambda *args, **kwargs: [])
+    assert module.preflight_stage_plan(plan, import_module=lambda name: None) == []
+    with pytest.raises(PipelineError, match='Stage-2.*(missing|bundle)'):
+        module.dependency_gate(plan, [])(stage)
+
+
 def test_empty_plan_preflight_does_not_require_raw_root_training_or_manifest(tmp_path):
     module = workflow()
     plan = make_plan(tmp_path)
@@ -114,6 +170,27 @@ def test_check_returns_without_locks_output_or_jobs(tmp_path, monkeypatch):
         monkeypatch.setattr(module, name, lambda *args, **kwargs: pytest.fail('check mode must not write or execute'))
     assert module.run_stage_configuration(plan.configuration, repo_root=tmp_path) == 0
     assert not plan.paths.output_root.exists()
+
+
+@pytest.mark.parametrize('profile', ['uv', 'vis'])
+def test_custom_stage1_default_dependency_uses_campaign_checkout(tmp_path, monkeypatch, profile):
+    from dataclasses import replace
+    from reconstruction.runtime import stage2_pairing, stage2_release
+    from reconstruction.runtime.stage1_gate import Stage1Gate
+    module = workflow()
+    stage = Stage(f'{profile}:reconstruct_bdt', ('python', '--workers', '1'),
+                  kind='reconstruct_bdt', profile=profile)
+    product = SimpleNamespace(kind='bdt', profile=profile, value=tmp_path/'custom-stage1', producer=None)
+    plan = make_plan(tmp_path, entries=(stage,), products={f'bdt.{profile}': product},
+                     requirements={stage.name: (f'bdt.{profile}',)})
+    checkout = Path(__file__).resolve().parents[1]
+    plan.paths = replace(plan.paths, repo_root=checkout)
+    monkeypatch.setitem(stage2_release.DEFAULT_MODEL_DIRS, profile, tmp_path/'site-packages/missing')
+    monkeypatch.setattr(Stage1Gate, 'load', lambda path: object())
+    loaded = []
+    monkeypatch.setattr(stage2_pairing, 'load_stage2_pairing', lambda directory, **kwargs: loaded.append(directory))
+    module._validate_stage2_dependency(plan, stage)
+    assert loaded == [checkout/'results/_cache/bdt_models/stage2/default-20261201'/profile/'selected-model']
 
 
 def test_occupied_production_reports_diff_before_error_without_modifying(tmp_path, monkeypatch, capsys):

@@ -151,7 +151,7 @@ def _write_reconstruction(path: Path, tree_name: str, *, fit: bool, certified: b
 
 def _write_asymmetry(
     path: Path, profile: str, *, fit: bool = False, candle: bool = False,
-    estimators=("ratio", "likelihood"),
+    estimators=("ratio", "likelihood"), chi2_comparison=True,
 ) -> None:
     source_points = _points()
     if profile == "vis":
@@ -159,6 +159,8 @@ def _write_asymmetry(
                                energy_low_gev=0.9313, energy_high_gev=1.10))
                               for item in source_points if item.point.energy_bin == 0)
     samples = (("raw_bdt", "raw_bdt_fit") if fit else ("raw", "raw_bdt"))
+    if not chi2_comparison:
+        samples = ('raw_bdt',)
     if candle:
         samples += ("raw_bdt_core", "raw_bdt_tails")
     points = tuple(replace(item, sample=sample, estimator=estimator)
@@ -522,3 +524,44 @@ def test_dalitz_rejects_comparing_different_raw_cuts(tmp_path):
         _certify_dalitz_fixture(path, chi2_cut=cut)
     with pytest.raises(ValueError, match='selection'):
         plot_campaign.dalitz.main(['--chi2', str(chi2), '--bdt', str(bdt), '--out-dir', str(tmp_path/'out')])
+
+
+@pytest.mark.parametrize('empty', [False, True])
+def test_reconstruction_plots_support_bdt_only_with_honest_metadata(tmp_path, empty):
+    bdt = tmp_path / 'bdt.root'
+    _write_reconstruction(bdt, 'reco_eta_pi0_bdt', fit=False)
+    _certify_dalitz_fixture(bdt, empty=empty)
+    original = bdt.read_bytes()
+    output = tmp_path / 'plots'
+    assert plot_campaign.main(['--reconstruction-only', '--profile', 'vis', '--bdt', str(bdt),
+                               '--output-dir', str(output), '--dalitz']) == 0
+    assert bdt.read_bytes() == original
+    with ROOT.TFile.Open(str(output / 'istogrammi.root')) as source:
+        metadata = json.loads(source.Get('dalitz_metadata').GetTitle())
+        quality = json.loads(source.Get('quality_metadata').GetTitle())
+        names = {key.GetName() for key in source.GetListOfKeys()}
+        assert set(metadata['samples']) == {'bdt'}
+        assert set(quality['samples']) == {'bdt'}
+        assert metadata['selection_comparison'] == 'not_requested'
+        assert source.Get('massa_eta_bdt').GetEntries() == (0 if empty else 1)
+        assert not any('chi2' in name for name in names)
+    for stem in ('massa_eta', 'massa_pi0', 'masse_2d_bdt', 'dalitz_bdt_misurato', 'missing_mass'):
+        assert (output / f'{stem}.pdf').read_bytes().startswith(b'%PDF')
+
+
+def test_completed_bdt_only_campaign_ignores_stale_chi2_file(tmp_path):
+    campaign = tmp_path / 'campaign'
+    for profile in ('uv', 'vis'):
+        root = campaign / profile
+        _write_reconstruction(root / 'reco/reco_eta_pi0_bdt.root', 'reco_eta_pi0_bdt', fit=False)
+        # A previous optional comparison is not part of this extraction contract.
+        (root / 'reco/reco_eta_pi0_chi2.root').write_bytes(b'stale unrelated comparison')
+        _write_asymmetry(root / 'beam_asymmetry/beam_asymmetry.root', profile, chi2_comparison=False)
+        for name in plot_campaign.REQUIRED_STAGE7_PDFS:
+            (root / 'beam_asymmetry' / name).write_bytes(b'%PDF-1.4\n')
+    plot_campaign.render_campaign(campaign, plot_campaign.combine_profiles.AJAKA_REFERENCE)
+    for profile in ('uv', 'vis'):
+        with ROOT.TFile.Open(str(campaign / 'root' / profile / 'istogrammi.root')) as source:
+            metadata = json.loads(source.Get('dalitz_metadata').GetTitle())
+            assert set(metadata['samples']) == {'bdt'}
+        assert (campaign / 'plots' / profile / 'massa_eta.pdf').read_bytes().startswith(b'%PDF')

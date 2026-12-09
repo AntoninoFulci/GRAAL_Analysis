@@ -138,7 +138,7 @@ def test_bdt_hypothesis_mismatch_stops_before_reconstruction(monkeypatch):
             "run_reconstruction",
             lambda *_args, **_kwargs: events.append("reconstruct"),
         )
-        monkeypatch.setattr(sys, "argv", ["reconstruct_eta_pi0_bdt"])
+        monkeypatch.setattr(sys, "argv", ["reconstruct_eta_pi0_bdt", "--profile", "uv"])
 
         with pytest.raises(ValueError, match="hypothesis mismatch"):
             bdt_cli.main()

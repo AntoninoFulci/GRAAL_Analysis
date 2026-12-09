@@ -87,9 +87,11 @@ legacy_cylinder::Config Configuration(TFile& file,Json& metadata) {
   }
   Require(!Next(reader),"Extra config row");
   bool gustep=false,tracking=false;
-  for(const auto& source:metadata.at("sources")) {
-    if(source.at("path")=="laggen/src/gustep.F") gustep=source.at("sha256")=="e5fb4bb8474ec8f657241b678f1c0661a0a30a7617a8a31136ed64f9141ec660";
-    if(source.at("path")=="prean/src/initialisation_cylindres.F") tracking=source.at("sha256")==cylindertracking::configuration_sha256;
+  const bool modern_config=metadata.contains("configuration_bundle");
+  const std::string prefix=modern_config ? "docs/reference/fortran/prog/" : "";
+  for(const auto& source:metadata.at(modern_config ? "reference_sources" : "sources")) {
+    if(source.at("path")==prefix+"laggen/src/gustep.F") gustep=source.at("sha256")=="e5fb4bb8474ec8f657241b678f1c0661a0a30a7617a8a31136ed64f9141ec660";
+    if(source.at("path")==prefix+"prean/src/initialisation_cylindres.F") tracking=source.at("sha256")==cylindertracking::configuration_sha256;
   }
   Require(gustep&&tracking,"Wrong source identity in cylinder config");
   auto f=[&](const std::string& key){return Real(expected.at(key).get<double>());};
@@ -211,6 +213,7 @@ int main(int argc,char** argv) {
   auto& tracks=out.Book("cylinder_tracks",{{"run",0},{"event",0},{"track_index",ULong64_t{0}},{"inner_association",0},{"outer_association",0},{"inner_x_cm",0.},{"inner_y_cm",0.},{"inner_z_cm",0.},{"outer_x_cm",0.},{"outer_y_cm",0.},{"outer_z_cm",0.},{"dz_inner_cm",0.},{"dz_outer_cm",0.},{"dphi_deg",0.},{"theta_deg",0.},{"phi_deg",0.},{"z_vertex_cm",0.}});
   auto& statuses=out.Book("cylinder_reconstruction_status",{{"run",0},{"event",0},{"stage",std::string{}},{"component",0},{"status",0}});
   Json metadata={{"schema_version",1},{"mode","selected26_old_cyl_diagnostic"},{"physics_validation",false},{"physical_validation",false},{"input_path",input.string()},{"input_md5",input_md5},{"config_path",config_path.string()},{"config_md5",config_md5},{"seed",seed},{"source_access",storage.compact()?"immutable input retains original primaries/truth/weights and compact response inputs; source links use original sensitive indices":"immutable referenced input retains original primaries/truth/weights/raw rows"},{"boundary_convention","G4 pre_boundary and charge!=0; global pre mm/10 -> binary32 cm; edep MeV/1000 -> binary32 GeV once"},{"initialization","safe zero extension; source state unknown until passive epoch; shared SAVE persists across events"},{"tracker_input","wire identifiers and strip ADC only; old_cyl_simulation_config independent geometry"},{"rng","mt19937_64_top52_midpoint_uniform_uncached_BoxMuller_cos_libm_platform_dependent_not_historical_RAND"},{"efficiency_policy","selected26 constants equal1; injected HRNDM returns1; histogram call counts retained"},{"provenance_policy","native MD5 stability; authoritative SHA256 in launcher provenance"},{"gas_disposition",{{"1","assigned"},{"2","discarded_passive"},{"3","unsupported"},{"4","zero"},{"5","unresolved_end"}}},{"indices","chamber/cathode/digit/crossing/cluster/group/track zero based; association references cathode1,cathode2,wire_group and track association fields one based"}};
+  metadata["association_limit_empty"]=true;
   out.Metadata("metadata",metadata.dump());out.Metadata("input_summary",summary.dump());out.Metadata("cylinder_context_metadata",context_metadata.dump());out.Metadata("config_metadata",config_metadata.dump());
   if(cf->Get("launcher_provenance"))out.Metadata("launcher_provenance",Text(*cf,"launcher_provenance"));
   for(std::size_t i=0;i<accumulator.crossings().size();++i) {const auto& c=accumulator.crossings()[i];const auto& e=events[c.event_index];
@@ -230,7 +233,9 @@ int main(int argc,char** argv) {
         cylindertracking::Digits digits;digits.wires=d.wires;
         for(int p=0;p<4;++p)for(const auto& digit:d.cathodes[p])digits.cathodes[p].push_back({digit.strip,digit.adc});
         r=cylindertracking::reconstruct(digits,cylindertracking::old_cyl_simulation_config());tracking_unsupported=int(r.unsupported);tracking_status=r.legacy_status;
-        status=(r.unsupported||r.legacy_status)?"unsupported_tracking":"diagnostic_complete";
+        const bool limit=cylindertracking::association_limit(tracking_status);
+        Require(!limit || r.tracks.empty(),"Cylinder association limit produced tracks");
+        status=!r.unsupported && (tracking_status==0 || limit)?"diagnostic_complete":"unsupported_tracking";
       }
     }
     if(status!="diagnostic_complete"){++unsupported_events;r.tracks.clear();}

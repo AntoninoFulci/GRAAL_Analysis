@@ -20,6 +20,7 @@ from graal_common.parallel import validate_workers
 from graal_common.physics.energy_binning import add_energy_arguments
 from observable_extraction.samples import SAMPLES
 from observable_extraction.core.binning import PHI_BIN_CHOICES
+from observable_extraction.core.kinematics import AZIMUTH_POLICIES
 from observable_extraction import workflow, period_workflow
 
 
@@ -28,7 +29,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--raw",
         type=Path,
-        default=Path("results/reco/reco_eta_pi0_chi2_raw.root"),
+        help="optional chi2 reconstruction for comparison; omitted by default",
     )
     parser.add_argument(
         "--raw-bdt",
@@ -69,8 +70,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--profile", choices=BEAM_PROFILES, default="uv")
     add_energy_arguments(parser)
     parser.add_argument("--phi-bins", type=int, choices=PHI_BIN_CHOICES, default=12)
-    parser.add_argument("--best-binning", action="store_true",
-                        help="fit 8/12/16 phi bins together and select each ratio point by fit quality; overrides --phi-bins")
+    parser.add_argument("--azimuth-policy", choices=AZIMUTH_POLICIES, default="pair_sum",
+                        help="pair_sum (default) or complementary diagnostic azimuth; masses unchanged")
+    parser.add_argument("--best-binning", action=argparse.BooleanOptionalAction, default=True,
+                        help="fit 8/12/16 phi bins and select each ratio point by fit quality (default); --no-best-binning uses --phi-bins")
     parser.add_argument("--mass-bins", type=int, default=10)
     parser.add_argument("--workers", type=lambda value: validate_workers(int(value)), default=1,
                         help="processes for independent fits or bootstrap replicas; default: 1")

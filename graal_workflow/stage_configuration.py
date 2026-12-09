@@ -13,7 +13,8 @@ from graal_common.parallel import available_cpus
 from graal_common.physics.beam_profiles import get_beam_profile
 from graal_common.physics.channels import get_channel
 from graal_common.physics.energy_binning import EnergyBinning, load_energy_config
-from observable_extraction.core.binning import PHI_BIN_CHOICES
+from observable_extraction.core.binning import PHI_BIN_CHOICES, effective_best_binning
+from observable_extraction.core.kinematics import AZIMUTH_POLICIES
 from .configuration import _ConfigLoader, read_config
 from .models import PROFILE_PATTERNS, UV_CHANNELS, VIS_CHANNELS
 
@@ -35,11 +36,14 @@ STAGE_DEFAULTS = {
     'monte_carlo': {'force': False, 'events_per_channel': 1_000_000, 'channels': []},
     'bdt': {'force': False, 'hyperparams': None, 'validation_fraction': 0.2,
             'training_seed': 42, 'feature_diagnostics': False},
-    'reconstruction': {'chi2_cut': 10.0, 'missing_mass_window_gev': 0.06},
+    'reconstruction': {'chi2_cut': 10.0, 'missing_mass_window_gev': 0.06,
+                       'pairing_method': 'stage2', 'stage2_model_dir': None,
+                       'include_chi2_comparison': False},
     'calibration': {'common_inputs': None, 'min_events_per_strip': 1, 'max_mad_gev': 0.005,
                     'monotonic_tolerance_gev': 0.002, 'samples_per_run_strip': 256},
     'flux_study': {'mode': 'audit', 'metadata': None},
-    'extraction': {'estimator': 'both', 'phi_bins': 12, 'best_binning': False, 'mass_bins': 10,
+    'extraction': {'estimator': 'both', 'phi_bins': 12, 'best_binning': True, 'mass_bins': 10,
+                   'azimuth_policy': 'pair_sum',
                    'by_period': True, 'workers': 1, 'bootstrap_replicas': 0,
                    'bootstrap_seed': 1208, 'candle_enabled': True, 'candle_gaussian': True,
                    'candle_comparison_replicas': 0,
@@ -98,7 +102,8 @@ def _field(value: Any, default: Any, key: str, base: Path):
         _error(key, 'must be a nonempty string')
     choices = {
         'color': ('auto', 'always', 'never'), 'estimator': ('ratio', 'likelihood', 'both'),
-        'phi_bins': PHI_BIN_CHOICES,
+        'phi_bins': PHI_BIN_CHOICES, 'azimuth_policy': AZIMUTH_POLICIES,
+        'pairing_method': ('auto', 'chi2', 'stage2'),
     }
     if leaf == 'mode':
         choices[leaf] = ('production', 'test_data') if key.startswith('campaign.') else ('audit', 'study')
@@ -231,6 +236,9 @@ CLI_KEYS = {
     'force_selected': 'stages.selection.common.force', 'force_mc': 'stages.monte_carlo.common.force',
     'force_bdt': 'stages.bdt.common.force', 'phi_bins': 'stages.extraction.common.phi_bins',
     'best_binning': 'stages.extraction.common.best_binning', 'extraction_workers': 'stages.extraction.common.workers',
+    'azimuth_policy': 'stages.extraction.common.azimuth_policy',
+    'pairing_method': 'stages.reconstruction.common.pairing_method',
+    'include_chi2_comparison': 'stages.reconstruction.common.include_chi2_comparison',
     'flux_study_metadata': 'stages.flux_study.metadata',
 }
 
@@ -297,6 +305,8 @@ def _validate_effective(data: dict):
             key = f'stages.{name}.{profile}'
             if options.get('force') and (not options['enabled'] or not data['profiles'][profile]['enabled']):
                 _error(f'{key}.force', 'force requires an enabled stage and profile')
+            if name == 'reconstruction' and options['pairing_method'] == 'chi2' and options['stage2_model_dir'] is not None:
+                _error(f'{key}.pairing_method', 'cannot combine chi2 with stage2_model_dir')
             if name == 'extraction' and options['candle_comparison_replicas']:
                 if (options['candle_comparison_replicas'] < 2 or not options['candle_enabled']
                         or not options['candle_gaussian'] or not options['by_period']):
@@ -317,7 +327,9 @@ def _validate_effective(data: dict):
         _error('stages.comparison.enabled', 'comparison requires both profiles enabled')
     if data['stages']['comparison']['enabled']:
         uv, vis = (data['stages']['extraction'][profile] for profile in ('uv', 'vis'))
-        fields = ['best_binning', 'candle_enabled']
+        uv, vis = ({**options, 'best_binning': effective_best_binning(options['estimator'], options['best_binning'])}
+                   for options in (uv, vis))
+        fields = ['best_binning', 'candle_enabled', 'azimuth_policy']
         if not uv['best_binning'] and not vis['best_binning']:
             fields.append('phi_bins')
         if uv['candle_enabled'] and vis['candle_enabled']:

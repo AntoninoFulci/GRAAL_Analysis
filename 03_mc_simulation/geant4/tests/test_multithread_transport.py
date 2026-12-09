@@ -34,6 +34,37 @@ def test_invalid_threads_rejected_before_output(replay, tmp_path, threads):
     assert not output.exists()
 
 
+@pytest.mark.parametrize("options", [
+    ["--atomic-cuts"], ["--atomic-cuts", "bad"],
+    ["--atomic-cuts", "apply", "--atomic-cuts", "reference"],
+])
+def test_invalid_atomic_cuts_rejected_before_output(replay, tmp_path, options):
+    binary, gdml, conditions, truth = replay
+    output = tmp_path / "bad"
+    result = subprocess.run([binary, gdml, "--root-events", truth, str(output),
+                             "--conditions", conditions, *options], capture_output=True, text=True)
+    assert result.returncode != 0 and "--atomic-cuts" in result.stderr
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("mode,ignore", [(None, False), ("reference", True), ("apply", False)])
+def test_atomic_cuts_match_initialized_physics(replay, tmp_path, mode, ignore):
+    binary, gdml, conditions, truth = replay
+    output = tmp_path / "events"
+    command = [binary, gdml, "--root-events", truth, str(output), "--conditions", conditions,
+               "--threads", "2", "--storage", "compact"]
+    if mode:
+        command += ["--atomic-cuts", mode]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=240)
+    assert result.returncode == 0, result.stderr[-4000:]
+    with uproot.open(output / "transport.root") as root:
+        summary = json.loads(str(root["summary"]))
+    assert summary["deexcitation_ignore_cut"] is ignore
+    assert summary["fluorescence_enabled"] is summary["auger_enabled"] is True
+    assert summary["em_range_cut_mm"] == summary["electron_range_cut_mm"] == summary["positron_range_cut_mm"] == 0.1
+    assert summary["proton_range_cut_mm"] == summary["aborted"] == 0
+
+
 def test_mt_reproducible_across_workers_and_storage(replay, tmp_path):
     paths = []
     for count, storage in [(1, "compact"), (2, "compact"), (4, "compact"), (2, "full")]:

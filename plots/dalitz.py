@@ -11,8 +11,8 @@ Figure families:
   *_unit_area copies normalized including under/overflow; fraction per bin
 
 
-Compares the two reconstructions — plain chi2 against the BDT-gated one — which
-is the whole reason both exist. Everything kinematic comes from
+Plots the BDT-gated reconstruction, with an optional plain chi2 comparison.
+Everything kinematic comes from
 plots.core.kinematics; plots.core.reconstruction_data reads ROOT, while this module fills
 histograms and draws.
 
@@ -123,14 +123,14 @@ def _unit_area(h):
     return clone
 
 
-def _draw_diagnostics(hists, out_dir, *, mass=True):
+def _draw_diagnostics(hists, out_dir, *, tags=('chi2', 'bdt'), mass=True):
     for prefix in ('dalitz_s', 'residuo'):
         names = [f'{prefix}_{tag}_{mode}' for mode in ('misurato', 'implicito')
-                 for tag in ('chi2', 'bdt')]
+                 for tag in tags]
         for suffix in ('', '_unit_area') if prefix == 'dalitz_s' else ('',):
             stem = prefix + '_confronto' + suffix
             c = ROOT.TCanvas('c_' + stem, stem, 1500, 1000)
-            c.Divide(2, 2)
+            c.Divide(len(tags), 2)
             # Same color scale makes the two normalized samples comparable.
             maximum = max(hists[name + suffix].GetMaximum() for name in names)
             for i, name in enumerate(names, 1):
@@ -145,13 +145,12 @@ def _draw_diagnostics(hists, out_dir, *, mass=True):
     for meson in (('eta', 'pi0') if mass else ()):
         stem = f'massa_{meson}_confronto_unit_area'
         c = ROOT.TCanvas('c_' + stem, stem, 900, 700)
-        hc, hb = (hists[f'massa_{meson}_{tag}_unit_area'] for tag in ('chi2', 'bdt'))
-        hc.SetMaximum(max(hc.GetMaximum(), hb.GetMaximum(), 0.01) * 1.15)
-        hc.Draw('hist')
-        hb.Draw('hist same')
+        masses = [hists[f'massa_{meson}_{tag}_unit_area'] for tag in tags]
+        masses[0].SetMaximum(max(*(h.GetMaximum() for h in masses), 0.01) * 1.15)
         leg = ROOT.TLegend(0.60, 0.72, 0.90, 0.87)
-        leg.AddEntry(hc, 'solo chi2', 'l')
-        leg.AddEntry(hb, 'gate BDT', 'l')
+        for i, (tag, histogram) in enumerate(zip(tags, masses)):
+            histogram.Draw('hist' if i == 0 else 'hist same')
+            leg.AddEntry(histogram, 'solo chi2' if tag == 'chi2' else 'gate BDT', 'l')
         leg.Draw()
         _save(c, out_dir, stem)
 
@@ -177,7 +176,7 @@ def _draw_raw_mass_comparison(
     out_dir: Path,
     hists: dict,
 ) -> None:
-    """Compare chi2 and BDT+chi2 meson masses after pairing and missing-mass selection."""
+    """Compare ungated and BDT-gated masses after pairing and missing-mass selection."""
     label = "#eta" if meson == "eta" else "#pi^{0}"
     lo, hi = (
         (_ETA_MASS_MIN, _ETA_MASS_MAX)
@@ -201,7 +200,7 @@ def _draw_raw_mass_comparison(
         chi2_name, "solo chi2", chi2_raw, lo, hi
     )
     hb = _mass_hist(
-        bdt_name, "gate BDT + chi2", bdt_raw, lo, hi
+        bdt_name, "gate BDT", bdt_raw, lo, hi
     )
     hb.GetXaxis().SetTitle(f"M({label})  [GeV]")
     hb.GetYaxis().SetTitle("eventi")
@@ -228,7 +227,7 @@ def _draw_raw_mass_comparison(
 
     leg = ROOT.TLegend(0.58, 0.68, 0.90, 0.88)
     leg.AddEntry(hc, "solo chi2", "f")
-    leg.AddEntry(hb, "gate BDT + chi2", "l")
+    leg.AddEntry(hb, "gate BDT", "l")
     line = ROOT.TLine(truth, 0, truth, max(hc.GetMaximum(), hb.GetMaximum()) * 1.05)
     line.SetLineColor(ROOT.kRed + 1)
     line.SetLineStyle(2)
@@ -242,8 +241,8 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    p.add_argument("--chi2", type=Path, required=True,
-                   help="output di reconstruct_eta_pi0_chi2")
+    p.add_argument("--chi2", type=Path,
+                   help="confronto facoltativo: output di reconstruct_eta_pi0_chi2")
     p.add_argument("--bdt", type=Path, required=True,
                    help="output di reconstruct_eta_pi0_bdt")
     p.add_argument("--out-dir", type=Path, default=Path("results/plots"))
@@ -268,19 +267,19 @@ def main(argv: list[str] | None = None) -> int:
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
     print("Lettura degli alberi ricostruiti:")
+    samples, provenance = {}, {}
     with ExitStack() as inputs:
-        fc, tc = reconstruction_data.open_tree(args.chi2, CHI2_TREE, allow_empty=True)
-        inputs.callback(fc.Close)
-        fb, tb = reconstruction_data.open_tree(args.bdt, BDT_TREE, allow_empty=True)
-        inputs.callback(fb.Close)
-        provenance = {tag: dalitz_metadata.read_provenance(source, tree)
-                      for tag, source, tree in (("chi2", fc, tc), ("bdt", fb, tb))}
-        comparison = dalitz_metadata.compare_selections(
-            provenance['chi2'], provenance['bdt'])
-        chi2 = reconstruction_data.collect(tc)
-        bdt = reconstruction_data.collect(tb)
+        for tag, path, tree_name in (('chi2', args.chi2, CHI2_TREE), ('bdt', args.bdt, BDT_TREE)):
+            if path is None:
+                continue
+            source, tree = reconstruction_data.open_tree(path, tree_name, allow_empty=True)
+            inputs.callback(source.Close)
+            provenance[tag] = dalitz_metadata.read_provenance(source, tree)
+            samples[tag] = reconstruction_data.collect(tree)
+        comparison = (dalitz_metadata.compare_selections(provenance['chi2'], provenance['bdt'])
+                      if 'chi2' in samples else 'not_requested')
 
-    samples = {'chi2': chi2, 'bdt': bdt}
+    labels = {'chi2': 'solo chi2', 'bdt': 'gate BDT'}
     for tag, data in samples.items():
         arrays = [data.eta_mass, data.pi0_mass, data.eta_mass_raw, data.pi0_mass_raw,
                   data.beam_energy, data.w, *data.identity_residual.values(),
@@ -293,7 +292,8 @@ def main(argv: list[str] | None = None) -> int:
 
     hists = {}
     if args.dalitz:
-        for tag, data, lab in (("chi2", chi2, "solo chi2"), ("bdt", bdt, "gate BDT")):
+        for tag, data in samples.items():
+            lab = labels[tag]
             for var, vlab in (("meas", "misurato"), ("miss", "implicito")):
                 name = f"dalitz_{tag}_{vlab}"
                 hists[name] = _dalitz_hist(
@@ -310,14 +310,10 @@ def main(argv: list[str] | None = None) -> int:
                     data.identity_residual[var], -2., 2.)
 
     if args.mass or args.quality_controls:
-        hists["massa_eta_chi2"] = _mass_hist(
-            "massa_eta_chi2", "solo chi2", chi2.eta_mass, _ETA_MASS_MIN, _ETA_MASS_MAX)
-        hists["massa_eta_bdt"] = _mass_hist(
-            "massa_eta_bdt", "gate BDT", bdt.eta_mass, _ETA_MASS_MIN, _ETA_MASS_MAX)
-        hists["massa_pi0_chi2"] = _mass_hist(
-            "massa_pi0_chi2", "solo chi2", chi2.pi0_mass, _PI0_MASS_MIN, _PI0_MASS_MAX)
-        hists["massa_pi0_bdt"] = _mass_hist(
-            "massa_pi0_bdt", "gate BDT", bdt.pi0_mass, _PI0_MASS_MIN, _PI0_MASS_MAX)
+        for tag, data in samples.items():
+            for meson, lo, hi in (('eta', _ETA_MASS_MIN, _ETA_MASS_MAX), ('pi0', _PI0_MASS_MIN, _PI0_MASS_MAX)):
+                name = f'massa_{meson}_{tag}'
+                hists[name] = _mass_hist(name, labels[tag], getattr(data, f'{meson}_mass'), lo, hi)
 
     quality_metadata = None
     if args.quality_controls:
@@ -327,9 +323,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.mass:
         # The two meson masses against each other: on this figure the gate shows up
         # as the blob tightening onto the truth crossing, not as a shifted median.
-        for tag, data, lab in (("chi2", chi2, "solo chi2"), ("bdt", bdt, "gate BDT")):
+        for tag, data in samples.items():
             name = f"masse_2d_{tag}"
-            hists[name] = mass2d_hist(name, lab, data.eta_mass, data.pi0_mass)
+            hists[name] = mass2d_hist(name, labels[tag], data.eta_mass, data.pi0_mass)
 
     if args.dalitz:
         # --- one canvas per Dalitz ---
@@ -346,7 +342,7 @@ def main(argv: list[str] | None = None) -> int:
         # because PyROOT garbage-collects a TLine that nothing references, and it
         # then vanishes from the canvas without any error.
         keep_alive = []
-        for name in ["masse_2d_chi2", "masse_2d_bdt"]:
+        for name in [f'masse_2d_{tag}' for tag in samples]:
             c = ROOT.TCanvas(f"c_{name}", name, 800, 700)
             c.SetRightMargin(0.13)
             hists[name].Draw("colz")
@@ -355,8 +351,8 @@ def main(argv: list[str] | None = None) -> int:
 
         # --- the two side by side ---
         c = ROOT.TCanvas("c_masse_2d", "masse 2D", 1500, 650)
-        c.Divide(2, 1)
-        for i, name in enumerate(["masse_2d_chi2", "masse_2d_bdt"], start=1):
+        c.Divide(len(samples), 1)
+        for i, name in enumerate([f'masse_2d_{tag}' for tag in samples], start=1):
             c.cd(i)
             ROOT.gPad.SetRightMargin(0.13)
             hists[name].Draw("colz")
@@ -366,10 +362,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.dalitz:
         # --- the four-panel summary ---
         c = ROOT.TCanvas("c_confronto", "Dalitz", 1500, 1000)
-        c.Divide(2, 2)
+        c.Divide(len(samples), 2)
         for i, name in enumerate(
-            ["dalitz_chi2_misurato", "dalitz_bdt_misurato",
-             "dalitz_chi2_implicito", "dalitz_bdt_implicito"], start=1
+            [f'dalitz_{tag}_{mode}' for mode in ('misurato', 'implicito') for tag in samples], start=1
         ):
             c.cd(i)
             ROOT.gPad.SetRightMargin(0.13)
@@ -379,32 +374,29 @@ def main(argv: list[str] | None = None) -> int:
     # --- mass distributions, the two samples overlaid ---
     for meson, truth in ((("eta", kin.M_ETA), ("pi0", kin.M_PI0)) if args.mass else ()):
         c = ROOT.TCanvas(f"c_massa_{meson}", meson, 900, 700)
-        hc = hists[f"massa_{meson}_chi2"]
-        hb = hists[f"massa_{meson}_bdt"]
         label = "#eta" if meson == "eta" else "#pi^{0}"
-        hc.SetTitle(f"massa invariante {label};M({label})  [GeV];eventi")
-        hc.SetLineColor(ROOT.kGray + 2)
-        hc.SetFillColorAlpha(ROOT.kGray, 0.4)
-        hb.SetLineColor(ROOT.kAzure + 1)
-        hb.SetLineWidth(2)
-        hb.GetXaxis().SetTitle(f"M({label})  [GeV]")
-        hb.GetYaxis().SetTitle("eventi")
-        hc.SetMaximum(max(hc.GetMaximum(), hb.GetMaximum(), 1.) * 1.15)
-        hc.Draw("hist")
-        hb.Draw("hist same")
-
         leg = ROOT.TLegend(0.52, 0.52 if meson == 'eta' and quality_metadata else 0.62, 0.90, 0.88)
-        leg.AddEntry(hc, "solo chi2", "f")
-        leg.AddEntry(hb, "gate BDT", "l")
+        masses = [hists[f'massa_{meson}_{tag}'] for tag in samples]
+        maximum = max(*(h.GetMaximum() for h in masses), 1.) * 1.15
+        for i, (tag, histogram) in enumerate(zip(samples, masses)):
+            histogram.SetTitle(f"massa invariante {label};M({label})  [GeV];eventi")
+            histogram.SetLineColor(ROOT.kGray + 2 if tag == 'chi2' else ROOT.kAzure + 1)
+            if tag == 'chi2':
+                histogram.SetFillColorAlpha(ROOT.kGray, 0.4)
+            histogram.SetLineWidth(2)
+            histogram.SetMaximum(maximum)
+            histogram.Draw('hist' if i == 0 else 'hist same')
+            leg.AddEntry(histogram, labels[tag], 'f' if tag == 'chi2' else 'l')
         if meson == 'eta' and quality_metadata:
-            for tag, label in (('chi2', 'chi2'), ('bdt', 'BDT')):
+            for tag in samples:
+                label = tag.upper() if tag == 'bdt' else tag
                 fit = quality_metadata['samples'][tag]['eta_mass_fit']
                 status = 'dati insufficienti' if fit['status'] == 'insufficient_data' else 'non riuscito'
                 text = (f"{label}: #mu={fit['mean_gev']*1000:.1f}, #sigma={fit['sigma_gev']*1000:.1f} MeV"
                         if fit['status'] == 'ok' else f"{label}: fit n/d ({status})")
                 leg.AddEntry(ROOT.nullptr, text, '')
 
-        line = ROOT.TLine(truth, 0, truth, hc.GetMaximum() * 1.05)
+        line = ROOT.TLine(truth, 0, truth, maximum * 1.05)
         line.SetLineColor(ROOT.kRed + 1)
         line.SetLineStyle(2)
         line.Draw()
@@ -412,11 +404,11 @@ def main(argv: list[str] | None = None) -> int:
         leg.Draw()
         _save(c, args.out_dir, f"massa_{meson}")
 
-    if args.mass and args.dalitz:
+    if args.mass and args.dalitz and 'chi2' in samples:
         # Raw mass comparison with normalized overlays.
         for meson, truth in (("eta", kin.M_ETA), ("pi0", kin.M_PI0)):
             _draw_raw_mass_comparison(
-                meson, truth, chi2, bdt, args.out_dir, hists
+                meson, truth, samples['chi2'], samples['bdt'], args.out_dir, hists
             )
 
     if not args.mass:
@@ -431,7 +423,7 @@ def main(argv: list[str] | None = None) -> int:
             h.GetZaxis().SetTitle('eventi / bin')
         hists[name + '_unit_area'] = _unit_area(h)
     if args.dalitz:
-        _draw_diagnostics(hists, args.out_dir, mass=args.mass)
+        _draw_diagnostics(hists, args.out_dir, tags=tuple(samples), mass=args.mass)
 
     # --- ROOT-only readers receive full provenance and a histogram dictionary ---
     fout = ROOT.TFile(str(args.out_dir / "istogrammi.root"), "RECREATE")
@@ -454,12 +446,12 @@ def main(argv: list[str] | None = None) -> int:
 
     print("\n====================================")
     print(f"Scritti in {args.out_dir}/")
-    print(f"  eventi         chi2 {len(chi2.eta_mass):7d}   BDT {len(bdt.eta_mass):7d}")
+    print('  eventi         ' + '   '.join(f'{tag} {len(data.eta_mass):7d}' for tag, data in samples.items()))
     def percentage(values):
         return f'{100 * np.mean(values):.1f}%' if len(values) else 'n/d (vuoto)'
 
-    print(f"  M(eta p) > W_event - m_pi0 (diagnostica ricostruzione):"
-          f"  chi2 {percentage(chi2.over_limit)}   BDT {percentage(bdt.over_limit)}")
+    print('  M(eta p) > W_event - m_pi0 (diagnostica ricostruzione):  '
+          + '   '.join(f'{tag} {percentage(data.over_limit)}' for tag, data in samples.items()))
     print("  (contati, non tagliati)")
 
     # Should be 0 on anything the current reconstruction produced.

@@ -9,7 +9,7 @@ import numpy as np
 from graal_common.parallel import validate_workers
 from observable_extraction.core.binning import (
     PHI_EDGES_RAD, PHI_BIN_CHOICES, PAIR_NAMES, energy_bin_index,
-    pair_mass_edges, phi_edges_rad,
+    pair_mass_edges, phi_edges_rad, effective_best_binning,
 )
 from observable_extraction.core.conditional_likelihood import extract_likelihood_grid
 from observable_extraction.core.kinematics import project_all_pairs
@@ -39,6 +39,7 @@ def extract_sample(
     best_binning: bool = False,
     selected_phi_bins: dict[tuple[str, int, int], int] | None = None,
     workers: int = 1,
+    azimuth_policy: str = "pair_sum",
 ) -> ExtractionBundle:
     """Project once, then fit all requested binnings on the same selected events.
 
@@ -47,9 +48,13 @@ def extract_sample(
     binning silently. Bootstrap replicas instead repeat the best-bin selection.
     """
     validate_workers(workers)
-    projections = project_all_pairs(events.proton, events.eta, events.pi0)
+    best_binning = effective_best_binning(estimator, best_binning)
+    projections = project_all_pairs(events.proton, events.eta, events.pi0,
+                                    azimuth_policy=azimuth_policy)
     output_points, ratio_objects, candidates, candidate_objects = [], [], [], []
-    if selected_phi_bins is not None:
+    if estimator == "likelihood":
+        binnings = {}
+    elif selected_phi_bins is not None:
         binnings = {n: phi_edges_rad(n) for n in sorted(set(selected_phi_bins.values()))}
     elif best_binning:
         binnings = {n: phi_edges_rad(n) for n in PHI_BIN_CHOICES}

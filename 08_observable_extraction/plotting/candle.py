@@ -344,8 +344,11 @@ def write_candle_comparison_pdf(
     rows: Sequence[EnergyRow],
     *,
     estimator: str,
+    azimuth_policy: str = "pair_sum",
 ) -> None:
     figure, _ = build_candle_comparison(
         points_by_profile, rows, estimator=estimator
     )
+    from observable_extraction.plotting.azimuth import label_azimuth_policy
+    label_azimuth_policy(figure, azimuth_policy)
     _save(path, figure)

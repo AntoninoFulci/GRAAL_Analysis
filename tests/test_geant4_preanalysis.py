@@ -1,4 +1,4 @@
-"""Measured GEANT4 bridge products must use the real data PID and selector.
+"""Geant4 bridge products use declared data or legacy MC forward PID.
 
 These are synthetic detector measurements, not a detector-efficiency or physics
 validation. The unchanged period cut files and C++ PreAnalysis do the PID.
@@ -124,7 +124,8 @@ def common_pid(tmp_path_factory):
     export_h70(output=bridge, **inputs)
     raw = bridge / 'raw/1998_uv/run1321.root'
     h80_dir, h85_dir = work / 'h80', work / 'h85'
-    preanalyse(bridge / 'raw', h80_dir, cpus=1)
+    preanalyse(bridge / 'raw', h80_dir, cpus=1, forward_pid_policy='data_period',
+               central_pid_policy='data_period')
     select_events(h80_dir, h85_dir, threads=1)
     return dict(raw=raw, bridge=bridge, h80=h80_dir / 'pre_analisi_1998_uv.root',
                 h85=h85_dir / 'analisi_1998_uv.root')
@@ -201,3 +202,87 @@ def test_common_selection_and_tagger_accounting(common_pid):
     assert selected == [row for row in rows if row['entry'] in (1, 2, 3, 4)]
     with uproot.open(common_pid['h80']) as before, uproot.open(common_pid['h85']) as after:
         assert after['preanalysis_provenance'].member('fTitle') == before['preanalysis_provenance'].member('fTitle')
+
+
+def test_native_mc_forward_pid_and_pion_precedence(tmp_path):
+    import json
+    beta = 301.53 / (20. * 29.9792458)
+    kinetic = .9382720813 * (1 / math.sqrt(1 - beta**2) - 1)
+    photons = _four_photons(kinetic, 10.)
+    events = [
+        dict(central=photons, matches=[dict(mask=6)], forward=[_forward(1, 20., 20., phi=0.)]),
+        dict(matches=[dict(mask=7)], forward=[_forward(1, 10., 8.)]),
+        # Original OW polygons overlap here. Historical classifier gives pion priority.
+        dict(matches=[dict(mask=6)], forward=[_forward(1, 12.0459156, 8.12137985)]),
+        dict(),
+        dict(tags=[]),
+    ]
+    for event in events:
+        event.setdefault('tags', [dict(energy_GeV=1.2, strip=51.25)])
+    inputs = build_measured_inputs(tmp_path / 'measured', events=events)
+    bridge = tmp_path / 'bridge'
+    export_h70(output=bridge, **inputs)
+    mc, selected = tmp_path / 'mc-h80', tmp_path / 'mc-h85'
+    preanalyse(bridge / 'raw', mc, cpus=1)
+    rows = _read_pid(mc / 'pre_analisi_1998_uv.root', 'h80')
+    assert [len(row['protons']) for row in rows] == [1, 0, 0, 0]
+    assert [len(row['pions_theta']) for row in rows] == [0, 1, 1, 0]
+    assert rows[0]['protons'][0][0] == pytest.approx(.9382720813 + kinetic)
+    select_events(mc, selected, threads=1)
+    assert [row['entry'] for row in _read_pid(selected / 'analisi_1998_uv.root', 'h85')] == [0]
+    with uproot.open(mc / 'pre_analisi_1998_uv.root') as source:
+        proof = json.loads(source['preanalysis_provenance'].member('fTitle'))
+        assert proof['forward_pid_policy']['name'] == 'legacy_mc_etadeu_ow'
+        assert source['preanalysis_skipped_no_tagger'].member('fVal') == 1
+
+
+def test_native_mc_central_pid_and_proton_precedence(tmp_path):
+    import json
+    events = [
+        dict(central=_four_photons(.2) + [_central(13, energy=.2, dedx=7.5)]),
+        dict(central=[_central(14, energy=.1, dedx=2.)]),
+        # Both original SIM polygons contain this point: proton has priority.
+        dict(central=[_central(13, energy=.25, dedx=2.7)]),
+        dict(), dict(tags=[]),
+    ]
+    for event in events:
+        event.setdefault('tags', [dict(energy_GeV=1.2, strip=51.25)])
+    inputs = build_measured_inputs(tmp_path / 'measured', events=events)
+    bridge = tmp_path / 'bridge'
+    export_h70(output=bridge, **inputs)
+    h80, h85 = tmp_path / 'h80', tmp_path / 'h85'
+    preanalyse(bridge / 'raw', h80, cpus=1)
+    rows = _read_pid(h80 / 'pre_analisi_1998_uv.root', 'h80')
+    assert [len(row['protons']) for row in rows] == [1, 0, 1, 0]
+    assert [len(row['pions_theta']) for row in rows] == [0, 1, 0, 0]
+    assert rows[0]['protons'][0][0] == pytest.approx(.9382720813 + .2)
+    select_events(h80, h85, threads=1)
+    assert [row['entry'] for row in _read_pid(h85 / 'analisi_1998_uv.root', 'h85')] == [0]
+    with uproot.open(h80 / 'pre_analisi_1998_uv.root') as source:
+        proof = json.loads(source['preanalysis_provenance'].member('fTitle'))
+        assert proof['central_pid_policy']['name'] == 'legacy_mc_etadeu_bgo'
+
+
+@pytest.mark.parametrize('is_mc', [True, False])
+def test_direct_root_entry_records_policy_even_without_tagged_events(tmp_path, is_mc):
+    import json
+    import subprocess
+    inputs = build_measured_inputs(tmp_path / 'measured', events=[dict(tags=[])])
+    raw = export_h70(output=tmp_path / 'bridge', **inputs)
+    if not is_mc:
+        file = ROOT.TFile.Open(str(raw), 'UPDATE')
+        file.Delete('metadata;*')
+        file.Close()
+    output = tmp_path / 'direct.root'
+    macro = tmp_path / 'check_direct_pid.C'
+    code = Path(__file__).resolve().parents[1] / '01_pre_analysis/PreAnalysis.C'
+    macro.write_text(f'#include {json.dumps(str(code))}\nvoid check_direct_pid() {{'
+                     f'PreAnalysis({json.dumps(str(raw))}, {json.dumps(str(output))});}}\n')
+    result = subprocess.run(['root', '-l', '-b', '-q', str(macro)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert output.exists(), result.stdout + result.stderr
+    with uproot.open(output) as source:
+        assert source['h80'].num_entries == 0
+        proof = json.loads(source['preanalysis_provenance'].member('fTitle'))
+        assert proof['forward_pid_policy']['name'] == ('legacy_mc_etadeu_ow' if is_mc else 'data_period')
+        assert proof['central_pid_policy']['name'] == ('legacy_mc_etadeu_bgo' if is_mc else 'data_period')

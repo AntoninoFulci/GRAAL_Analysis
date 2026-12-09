@@ -15,7 +15,14 @@ void selftest() {
   auto r=find_track_cbb(in,c); assert(r.status==Supported && r.associations.empty());
   in.good_bgo={{90,0,90,0,123}}; in.barrel={{1,0,2,3}};
   r=find_track_cbb(in,c);
-  assert(r.status==UndefinedNoCylinder && r.associations.empty() && r.diagnostic_links.size()==2);
+  // A barrel and BGO pair uses azimuth when no cylinder angle was measured.
+  assert(r.status==Supported && r.associations.size()==1 && r.diagnostic_links.size()==2);
+  assert(r.associations[0].type==13 && r.associations[0].cylinder==0);
+  in.good_bgo[0].matching_phi_deg=30;
+  r=find_track_cbb(in,c);
+  assert(r.status==Supported && r.associations.size()==2);
+  for(const auto& hit:r.associations) assert(!(hit.barrel && hit.bgo));
+  in.good_bgo[0].matching_phi_deg=0;
   in.cylinder={{90,0}}; r=find_track_cbb(in,c);
   assert(r.status==Supported && r.associations.size()==1);
   const auto a=r.associations[0];

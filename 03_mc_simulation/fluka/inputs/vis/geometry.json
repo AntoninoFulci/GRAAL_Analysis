@@ -1,0 +1,6165 @@
+{
+  "placements": 858,
+  "regions": 859,
+  "sensitive": {
+    "bgo": 480,
+    "barrel": 32,
+    "cyl_gas_1": 2,
+    "cyl_surface_1": 1,
+    "cyl_gas_2": 2,
+    "cyl_surface_2": 1,
+    "plane_1": 2,
+    "plane_2": 2,
+    "tof_h": 26,
+    "tof_v": 26,
+    "shower": 16,
+    "disk_1": 1,
+    "disk_2": 1
+  },
+  "gdml_sha256": "778a9efdb83426de59203d85afc6a1e3dd9f9b250654f6533cea6c8714c8d235",
+  "geant4_transport_sha256": "6ea565ef9e6283d32cd8b7e208a907fa3a3f583b2b5f76e271a90c8defe9f2c8",
+  "converter_sha256": "22be2c1ca25e4b653826236f97475adbcdde4314916c7e62c6290848a60b834e",
+  "pyg4ometry": "1.4.6",
+  "target": {
+    "period": "1999_vis",
+    "length_mm": 62.5713651692552,
+    "diameter_mm": 50.0,
+    "centre_mm": [
+      0.0,
+      0.0,
+      -1.43381187184812
+    ],
+    "isotope_A": 1,
+    "density_g_cm3": 0.0708
+  },
+  "non_target_isotopes": "FLUKA natural elemental data",
+  "native_bodies": {
+    "RPP": 226,
+    "ZCC": 54,
+    "XYP": 128,
+    "PLA": 2090,
+    "QUA": 926
+  },
+  "planarity_policy": "baked_coordinate_float64_roundoff_bound",
+  "passive_aric_ownership": {
+    "policy": "earlier_region_id_same_material_ARIC_only",
+    "overlap_pairs": [
+      {
+        "owner_region": "R0247",
+        "owner_path": "/LAGR:1/NID1:1/ARIC:5",
+        "clipped_region": "R0249",
+        "clipped_path": "/LAGR:1/NID1:1/ARIC:9",
+        "overlap_z_cm": [
+          20.512959480285602,
+          20.51295948028567
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0248",
+        "owner_path": "/LAGR:1/NID1:1/ARIC:7",
+        "clipped_region": "R0250",
+        "clipped_path": "/LAGR:1/NID1:1/ARIC:11",
+        "overlap_z_cm": [
+          -20.512959480285666,
+          -20.5129594802856
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0249",
+        "owner_path": "/LAGR:1/NID1:1/ARIC:9",
+        "clipped_region": "R0251",
+        "clipped_path": "/LAGR:1/NID1:1/ARIC:13",
+        "overlap_z_cm": [
+          16.80919933319094,
+          16.80921936035157
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0250",
+        "owner_path": "/LAGR:1/NID1:1/ARIC:11",
+        "clipped_region": "R0252",
+        "clipped_path": "/LAGR:1/NID1:1/ARIC:15",
+        "overlap_z_cm": [
+          -16.80921936035157,
+          -16.809199333190936
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0251",
+        "owner_path": "/LAGR:1/NID1:1/ARIC:13",
+        "clipped_region": "R0253",
+        "clipped_path": "/LAGR:1/NID1:1/ARIC:17",
+        "overlap_z_cm": [
+          15.462078094482429,
+          15.462078571319527
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0252",
+        "owner_path": "/LAGR:1/NID1:1/ARIC:15",
+        "clipped_region": "R0254",
+        "clipped_path": "/LAGR:1/NID1:1/ARIC:19",
+        "overlap_z_cm": [
+          -15.462078571319527,
+          -15.462078094482429
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0255",
+        "owner_path": "/LAGR:1/NID1:1/ARIC:21",
+        "clipped_region": "R0257",
+        "clipped_path": "/LAGR:1/NID1:1/ARIC:25",
+        "overlap_z_cm": [
+          11.510233402252176,
+          11.510233402252197
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0256",
+        "owner_path": "/LAGR:1/NID1:1/ARIC:23",
+        "clipped_region": "R0258",
+        "clipped_path": "/LAGR:1/NID1:1/ARIC:27",
+        "overlap_z_cm": [
+          -11.510233402252195,
+          -11.510233402252176
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0263",
+        "owner_path": "/LAGR:1/NID1:1/ARIC:37",
+        "clipped_region": "R0265",
+        "clipped_path": "/LAGR:1/NID1:1/ARIC:41",
+        "overlap_z_cm": [
+          5.128424882888799,
+          5.128425121307373
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0264",
+        "owner_path": "/LAGR:1/NID1:1/ARIC:39",
+        "clipped_region": "R0266",
+        "clipped_path": "/LAGR:1/NID1:1/ARIC:43",
+        "overlap_z_cm": [
+          -5.128425121307373,
+          -5.1284248828888
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0265",
+        "owner_path": "/LAGR:1/NID1:1/ARIC:41",
+        "clipped_region": "R0267",
+        "clipped_path": "/LAGR:1/NID1:1/ARIC:45",
+        "overlap_z_cm": [
+          4.602823734283447,
+          4.60284519195557
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0266",
+        "owner_path": "/LAGR:1/NID1:1/ARIC:43",
+        "clipped_region": "R0268",
+        "clipped_path": "/LAGR:1/NID1:1/ARIC:47",
+        "overlap_z_cm": [
+          -4.60284519195557,
+          -4.602823734283447
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0269",
+        "owner_path": "/LAGR:1/NID1:1/ARIC:49",
+        "clipped_region": "R0271",
+        "clipped_path": "/LAGR:1/NID1:1/ARIC:53",
+        "overlap_z_cm": [
+          2.612027764320369,
+          2.61204475164413
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0270",
+        "owner_path": "/LAGR:1/NID1:1/ARIC:51",
+        "clipped_region": "R0272",
+        "clipped_path": "/LAGR:1/NID1:1/ARIC:55",
+        "overlap_z_cm": [
+          -2.61204475164413,
+          -2.612027764320369
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0271",
+        "owner_path": "/LAGR:1/NID1:1/ARIC:53",
+        "clipped_region": "R0273",
+        "clipped_path": "/LAGR:1/NID1:1/ARIC:57",
+        "overlap_z_cm": [
+          0.8980322480201702,
+          0.8980323076248166
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0272",
+        "owner_path": "/LAGR:1/NID1:1/ARIC:55",
+        "clipped_region": "R0274",
+        "clipped_path": "/LAGR:1/NID1:1/ARIC:59",
+        "overlap_z_cm": [
+          -0.8980323076248166,
+          -0.8980322480201701
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0520",
+        "owner_path": "/LAGR:1/NID2:1/ARIC:6",
+        "clipped_region": "R0522",
+        "clipped_path": "/LAGR:1/NID2:1/ARIC:10",
+        "overlap_z_cm": [
+          20.512959480285602,
+          20.51295948028567
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0521",
+        "owner_path": "/LAGR:1/NID2:1/ARIC:8",
+        "clipped_region": "R0523",
+        "clipped_path": "/LAGR:1/NID2:1/ARIC:12",
+        "overlap_z_cm": [
+          -20.512959480285666,
+          -20.5129594802856
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0522",
+        "owner_path": "/LAGR:1/NID2:1/ARIC:10",
+        "clipped_region": "R0524",
+        "clipped_path": "/LAGR:1/NID2:1/ARIC:14",
+        "overlap_z_cm": [
+          16.80919933319094,
+          16.80921936035157
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0523",
+        "owner_path": "/LAGR:1/NID2:1/ARIC:12",
+        "clipped_region": "R0525",
+        "clipped_path": "/LAGR:1/NID2:1/ARIC:16",
+        "overlap_z_cm": [
+          -16.80921936035157,
+          -16.809199333190936
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0524",
+        "owner_path": "/LAGR:1/NID2:1/ARIC:14",
+        "clipped_region": "R0526",
+        "clipped_path": "/LAGR:1/NID2:1/ARIC:18",
+        "overlap_z_cm": [
+          15.462078094482429,
+          15.462078571319527
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0525",
+        "owner_path": "/LAGR:1/NID2:1/ARIC:16",
+        "clipped_region": "R0527",
+        "clipped_path": "/LAGR:1/NID2:1/ARIC:20",
+        "overlap_z_cm": [
+          -15.462078571319527,
+          -15.462078094482429
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0528",
+        "owner_path": "/LAGR:1/NID2:1/ARIC:22",
+        "clipped_region": "R0530",
+        "clipped_path": "/LAGR:1/NID2:1/ARIC:26",
+        "overlap_z_cm": [
+          11.510233402252176,
+          11.510233402252197
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0529",
+        "owner_path": "/LAGR:1/NID2:1/ARIC:24",
+        "clipped_region": "R0531",
+        "clipped_path": "/LAGR:1/NID2:1/ARIC:28",
+        "overlap_z_cm": [
+          -11.510233402252195,
+          -11.510233402252176
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0536",
+        "owner_path": "/LAGR:1/NID2:1/ARIC:38",
+        "clipped_region": "R0538",
+        "clipped_path": "/LAGR:1/NID2:1/ARIC:42",
+        "overlap_z_cm": [
+          5.128424882888799,
+          5.128425121307373
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0537",
+        "owner_path": "/LAGR:1/NID2:1/ARIC:40",
+        "clipped_region": "R0539",
+        "clipped_path": "/LAGR:1/NID2:1/ARIC:44",
+        "overlap_z_cm": [
+          -5.128425121307373,
+          -5.1284248828888
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0538",
+        "owner_path": "/LAGR:1/NID2:1/ARIC:42",
+        "clipped_region": "R0540",
+        "clipped_path": "/LAGR:1/NID2:1/ARIC:46",
+        "overlap_z_cm": [
+          4.602823734283447,
+          4.60284519195557
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0539",
+        "owner_path": "/LAGR:1/NID2:1/ARIC:44",
+        "clipped_region": "R0541",
+        "clipped_path": "/LAGR:1/NID2:1/ARIC:48",
+        "overlap_z_cm": [
+          -4.60284519195557,
+          -4.602823734283447
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0542",
+        "owner_path": "/LAGR:1/NID2:1/ARIC:50",
+        "clipped_region": "R0544",
+        "clipped_path": "/LAGR:1/NID2:1/ARIC:54",
+        "overlap_z_cm": [
+          2.612027764320369,
+          2.61204475164413
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0543",
+        "owner_path": "/LAGR:1/NID2:1/ARIC:52",
+        "clipped_region": "R0545",
+        "clipped_path": "/LAGR:1/NID2:1/ARIC:56",
+        "overlap_z_cm": [
+          -2.61204475164413,
+          -2.612027764320369
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0544",
+        "owner_path": "/LAGR:1/NID2:1/ARIC:54",
+        "clipped_region": "R0546",
+        "clipped_path": "/LAGR:1/NID2:1/ARIC:58",
+        "overlap_z_cm": [
+          0.8980322480201702,
+          0.8980323076248166
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      },
+      {
+        "owner_region": "R0545",
+        "owner_path": "/LAGR:1/NID2:1/ARIC:56",
+        "clipped_region": "R0547",
+        "clipped_path": "/LAGR:1/NID2:1/ARIC:60",
+        "overlap_z_cm": [
+          -0.8980323076248166,
+          -0.8980322480201701
+        ],
+        "material": "GRAAL_transport_7",
+        "ownership": "earlier_region_id"
+      }
+    ],
+    "shared_inner_substitutions": [
+      {
+        "region": "R0247",
+        "path": "/LAGR:1/NID1:1/ARIC:5",
+        "outer_cone": "B024701",
+        "inner_cone": "B024702",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0248",
+        "path": "/LAGR:1/NID1:1/ARIC:7",
+        "outer_cone": "B024801",
+        "inner_cone": "B024802",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0249",
+        "path": "/LAGR:1/NID1:1/ARIC:9",
+        "outer_cone": "B024901",
+        "inner_cone": "B024902",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0250",
+        "path": "/LAGR:1/NID1:1/ARIC:11",
+        "outer_cone": "B025001",
+        "inner_cone": "B025002",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0251",
+        "path": "/LAGR:1/NID1:1/ARIC:13",
+        "outer_cone": "B025101",
+        "inner_cone": "B025102",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0252",
+        "path": "/LAGR:1/NID1:1/ARIC:15",
+        "outer_cone": "B025201",
+        "inner_cone": "B025202",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0253",
+        "path": "/LAGR:1/NID1:1/ARIC:17",
+        "outer_cone": "B025301",
+        "inner_cone": "B025302",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0254",
+        "path": "/LAGR:1/NID1:1/ARIC:19",
+        "outer_cone": "B025401",
+        "inner_cone": "B025402",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0255",
+        "path": "/LAGR:1/NID1:1/ARIC:21",
+        "outer_cone": "B025501",
+        "inner_cone": "B025502",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0256",
+        "path": "/LAGR:1/NID1:1/ARIC:23",
+        "outer_cone": "B025601",
+        "inner_cone": "B025602",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0257",
+        "path": "/LAGR:1/NID1:1/ARIC:25",
+        "outer_cone": "B025701",
+        "inner_cone": "B025702",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0258",
+        "path": "/LAGR:1/NID1:1/ARIC:27",
+        "outer_cone": "B025801",
+        "inner_cone": "B025802",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0259",
+        "path": "/LAGR:1/NID1:1/ARIC:29",
+        "outer_cone": "B025901",
+        "inner_cone": "B025902",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0260",
+        "path": "/LAGR:1/NID1:1/ARIC:31",
+        "outer_cone": "B026001",
+        "inner_cone": "B026002",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0261",
+        "path": "/LAGR:1/NID1:1/ARIC:33",
+        "outer_cone": "B026101",
+        "inner_cone": "B026102",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0262",
+        "path": "/LAGR:1/NID1:1/ARIC:35",
+        "outer_cone": "B026201",
+        "inner_cone": "B026202",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0263",
+        "path": "/LAGR:1/NID1:1/ARIC:37",
+        "outer_cone": "B026301",
+        "inner_cone": "B026302",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0264",
+        "path": "/LAGR:1/NID1:1/ARIC:39",
+        "outer_cone": "B026401",
+        "inner_cone": "B026402",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0265",
+        "path": "/LAGR:1/NID1:1/ARIC:41",
+        "outer_cone": "B026501",
+        "inner_cone": "B026502",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0266",
+        "path": "/LAGR:1/NID1:1/ARIC:43",
+        "outer_cone": "B026601",
+        "inner_cone": "B026602",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0267",
+        "path": "/LAGR:1/NID1:1/ARIC:45",
+        "outer_cone": "B026701",
+        "inner_cone": "B026702",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0268",
+        "path": "/LAGR:1/NID1:1/ARIC:47",
+        "outer_cone": "B026801",
+        "inner_cone": "B026802",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0269",
+        "path": "/LAGR:1/NID1:1/ARIC:49",
+        "outer_cone": "B026901",
+        "inner_cone": "B026902",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0270",
+        "path": "/LAGR:1/NID1:1/ARIC:51",
+        "outer_cone": "B027001",
+        "inner_cone": "B027002",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0271",
+        "path": "/LAGR:1/NID1:1/ARIC:53",
+        "outer_cone": "B027101",
+        "inner_cone": "B027102",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0272",
+        "path": "/LAGR:1/NID1:1/ARIC:55",
+        "outer_cone": "B027201",
+        "inner_cone": "B027202",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0273",
+        "path": "/LAGR:1/NID1:1/ARIC:57",
+        "outer_cone": "B027301",
+        "inner_cone": "B027302",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0274",
+        "path": "/LAGR:1/NID1:1/ARIC:59",
+        "outer_cone": "B027401",
+        "inner_cone": "B027402",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0520",
+        "path": "/LAGR:1/NID2:1/ARIC:6",
+        "outer_cone": "B024701",
+        "inner_cone": "B024702",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0521",
+        "path": "/LAGR:1/NID2:1/ARIC:8",
+        "outer_cone": "B024801",
+        "inner_cone": "B024802",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0522",
+        "path": "/LAGR:1/NID2:1/ARIC:10",
+        "outer_cone": "B024901",
+        "inner_cone": "B024902",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0523",
+        "path": "/LAGR:1/NID2:1/ARIC:12",
+        "outer_cone": "B025001",
+        "inner_cone": "B025002",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0524",
+        "path": "/LAGR:1/NID2:1/ARIC:14",
+        "outer_cone": "B025101",
+        "inner_cone": "B025102",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0525",
+        "path": "/LAGR:1/NID2:1/ARIC:16",
+        "outer_cone": "B025201",
+        "inner_cone": "B025202",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0526",
+        "path": "/LAGR:1/NID2:1/ARIC:18",
+        "outer_cone": "B025301",
+        "inner_cone": "B025302",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0527",
+        "path": "/LAGR:1/NID2:1/ARIC:20",
+        "outer_cone": "B025401",
+        "inner_cone": "B025402",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0528",
+        "path": "/LAGR:1/NID2:1/ARIC:22",
+        "outer_cone": "B025501",
+        "inner_cone": "B025502",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0529",
+        "path": "/LAGR:1/NID2:1/ARIC:24",
+        "outer_cone": "B025601",
+        "inner_cone": "B025602",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0530",
+        "path": "/LAGR:1/NID2:1/ARIC:26",
+        "outer_cone": "B025701",
+        "inner_cone": "B025702",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0531",
+        "path": "/LAGR:1/NID2:1/ARIC:28",
+        "outer_cone": "B025801",
+        "inner_cone": "B025802",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0532",
+        "path": "/LAGR:1/NID2:1/ARIC:30",
+        "outer_cone": "B025901",
+        "inner_cone": "B025902",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0533",
+        "path": "/LAGR:1/NID2:1/ARIC:32",
+        "outer_cone": "B026001",
+        "inner_cone": "B026002",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0534",
+        "path": "/LAGR:1/NID2:1/ARIC:34",
+        "outer_cone": "B026101",
+        "inner_cone": "B026102",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0535",
+        "path": "/LAGR:1/NID2:1/ARIC:36",
+        "outer_cone": "B026201",
+        "inner_cone": "B026202",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0536",
+        "path": "/LAGR:1/NID2:1/ARIC:38",
+        "outer_cone": "B026301",
+        "inner_cone": "B026302",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0537",
+        "path": "/LAGR:1/NID2:1/ARIC:40",
+        "outer_cone": "B026401",
+        "inner_cone": "B026402",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0538",
+        "path": "/LAGR:1/NID2:1/ARIC:42",
+        "outer_cone": "B026501",
+        "inner_cone": "B026502",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0539",
+        "path": "/LAGR:1/NID2:1/ARIC:44",
+        "outer_cone": "B026601",
+        "inner_cone": "B026602",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0540",
+        "path": "/LAGR:1/NID2:1/ARIC:46",
+        "outer_cone": "B026701",
+        "inner_cone": "B026702",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0541",
+        "path": "/LAGR:1/NID2:1/ARIC:48",
+        "outer_cone": "B026801",
+        "inner_cone": "B026802",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0542",
+        "path": "/LAGR:1/NID2:1/ARIC:50",
+        "outer_cone": "B026901",
+        "inner_cone": "B026902",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0543",
+        "path": "/LAGR:1/NID2:1/ARIC:52",
+        "outer_cone": "B027001",
+        "inner_cone": "B027002",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0544",
+        "path": "/LAGR:1/NID2:1/ARIC:54",
+        "outer_cone": "B027101",
+        "inner_cone": "B027102",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0545",
+        "path": "/LAGR:1/NID2:1/ARIC:56",
+        "outer_cone": "B027201",
+        "inner_cone": "B027202",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0546",
+        "path": "/LAGR:1/NID2:1/ARIC:58",
+        "outer_cone": "B027301",
+        "inner_cone": "B027302",
+        "cylinder": "B000204"
+      },
+      {
+        "region": "R0547",
+        "path": "/LAGR:1/NID2:1/ARIC:60",
+        "outer_cone": "B027401",
+        "inner_cone": "B027402",
+        "cylinder": "B000204"
+      }
+    ]
+  },
+  "planar_chamber_interfaces": {
+    "policy": "source_proven_PLF_contact_gas_anchored_exported_thickness",
+    "source": "docs/reference/fortran/prog/laggen/src/lagplch.F",
+    "source_sha256": "1bb36f3cedfd40edf3eee8d65a3bac52ff4ab707069ad1f4abfcad50c9e6f0f6",
+    "source_definition": "PLG half-z=1 cm; PLF half-z=.0035 cm; PLF centres ZP +/- 1.0035 cm",
+    "interfaces": [
+      {
+        "chamber": "PLG1",
+        "foil": "PLF1",
+        "side": -1,
+        "placement": "PLF1",
+        "copy_number": 1,
+        "old_centre_mm": 933.964996337891,
+        "new_centre_mm": 933.9650152577086,
+        "gas_face_mm": 934.000015258789,
+        "foil_thickness_mm": 0.0700000021606684,
+        "shift_mm": 1.8919817648566095e-05,
+        "float32_export_bound_mm": 7.689115591347218e-05
+      },
+      {
+        "chamber": "PLG1",
+        "foil": "PLF1",
+        "side": 1,
+        "placement": "PLF1",
+        "copy_number": 2,
+        "old_centre_mm": 954.035034179688,
+        "new_centre_mm": 954.0350152598693,
+        "gas_face_mm": 954.000015258789,
+        "foil_thickness_mm": 0.0700000021606684,
+        "shift_mm": -1.8919818671747635e-05,
+        "float32_export_bound_mm": 7.689115591347218e-05
+      },
+      {
+        "chamber": "PLG2",
+        "foil": "PLF2",
+        "side": -1,
+        "placement": "PLF2",
+        "copy_number": 1,
+        "old_centre_mm": 1333.96499633789,
+        "new_centre_mm": 1333.9649389637598,
+        "gas_face_mm": 1333.99993896484,
+        "foil_thickness_mm": 0.0700000021606684,
+        "shift_mm": -5.7374130165044335e-05,
+        "float32_export_bound_mm": 0.00015318510122597218
+      },
+      {
+        "chamber": "PLG2",
+        "foil": "PLF2",
+        "side": 1,
+        "placement": "PLF2",
+        "copy_number": 2,
+        "old_centre_mm": 1354.0348815918,
+        "new_centre_mm": 1354.0349389659204,
+        "gas_face_mm": 1353.99993896484,
+        "foil_thickness_mm": 0.0700000021606684,
+        "shift_mm": 5.737412038797629e-05,
+        "float32_export_bound_mm": 0.00015318510122597218
+      }
+    ],
+    "corrections": [
+      {
+        "chamber": "PLG1",
+        "foil": "PLF1",
+        "side": -1,
+        "placement": "PLF1",
+        "copy_number": 1,
+        "old_centre_mm": 933.964996337891,
+        "new_centre_mm": 933.9650152577086,
+        "gas_face_mm": 934.000015258789,
+        "foil_thickness_mm": 0.0700000021606684,
+        "shift_mm": 1.8919817648566095e-05,
+        "float32_export_bound_mm": 7.689115591347218e-05
+      },
+      {
+        "chamber": "PLG1",
+        "foil": "PLF1",
+        "side": 1,
+        "placement": "PLF1",
+        "copy_number": 2,
+        "old_centre_mm": 954.035034179688,
+        "new_centre_mm": 954.0350152598693,
+        "gas_face_mm": 954.000015258789,
+        "foil_thickness_mm": 0.0700000021606684,
+        "shift_mm": -1.8919818671747635e-05,
+        "float32_export_bound_mm": 7.689115591347218e-05
+      },
+      {
+        "chamber": "PLG2",
+        "foil": "PLF2",
+        "side": -1,
+        "placement": "PLF2",
+        "copy_number": 1,
+        "old_centre_mm": 1333.96499633789,
+        "new_centre_mm": 1333.9649389637598,
+        "gas_face_mm": 1333.99993896484,
+        "foil_thickness_mm": 0.0700000021606684,
+        "shift_mm": -5.7374130165044335e-05,
+        "float32_export_bound_mm": 0.00015318510122597218
+      },
+      {
+        "chamber": "PLG2",
+        "foil": "PLF2",
+        "side": 1,
+        "placement": "PLF2",
+        "copy_number": 2,
+        "old_centre_mm": 1354.0348815918,
+        "new_centre_mm": 1354.0349389659204,
+        "gas_face_mm": 1353.99993896484,
+        "foil_thickness_mm": 0.0700000021606684,
+        "shift_mm": 5.737412038797629e-05,
+        "float32_export_bound_mm": 0.00015318510122597218
+      }
+    ],
+    "native_shared_interfaces": [
+      {
+        "chamber": "PLG1",
+        "foil": "PLF1",
+        "side": -1,
+        "gas_face_body_before_compaction": "C0622014",
+        "removed_foil_inner_face": "C0625015",
+        "gas_face_cm": 93.40000152587889,
+        "old_foil_inner_face_cm": 93.40000152587889,
+        "old_foil_outer_face_cm": 93.39300152566283,
+        "new_foil_outer_face_cm": 93.39300152566283,
+        "foil_thickness_cm": 0.00700000021606684,
+        "float64_construction_bound_cm": 2.6545877041678208e-12
+      },
+      {
+        "chamber": "PLG1",
+        "foil": "PLF1",
+        "side": 1,
+        "gas_face_body_before_compaction": "C0622015",
+        "removed_foil_inner_face": "C0626014",
+        "gas_face_cm": 95.40000152587889,
+        "old_foil_inner_face_cm": 95.40000152587889,
+        "old_foil_outer_face_cm": 95.40700152609496,
+        "new_foil_outer_face_cm": 95.40700152609496,
+        "foil_thickness_cm": 0.00700000021606684,
+        "float64_construction_bound_cm": 2.7116300750007826e-12
+      },
+      {
+        "chamber": "PLG2",
+        "foil": "PLF2",
+        "side": -1,
+        "gas_face_body_before_compaction": "C0633014",
+        "removed_foil_inner_face": "C0636015",
+        "gas_face_cm": 133.399993896484,
+        "old_foil_inner_face_cm": 133.399993896484,
+        "old_foil_outer_face_cm": 133.39299389626794,
+        "new_foil_outer_face_cm": 133.39299389626794,
+        "foil_thickness_cm": 0.00700000021606684,
+        "float64_construction_bound_cm": 3.7914558645435365e-12
+      },
+      {
+        "chamber": "PLG2",
+        "foil": "PLF2",
+        "side": 1,
+        "gas_face_body_before_compaction": "C0633015",
+        "removed_foil_inner_face": "C0637014",
+        "gas_face_cm": 135.399993896484,
+        "old_foil_inner_face_cm": 135.399993896484,
+        "old_foil_outer_face_cm": 135.40699389670007,
+        "new_foil_outer_face_cm": 135.40699389670007,
+        "foil_thickness_cm": 0.00700000021606684,
+        "float64_construction_bound_cm": 3.848498235376498e-12
+      }
+    ]
+  },
+  "axial_native_primitives": {
+    "policy": "exact_axial_infinite_side_explicit_caps_no_coordinate_snapping",
+    "conversions": [
+      {
+        "source_body": "B000201",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -80.0,
+          0.0,
+          0.0,
+          160.0,
+          40.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -80.0,
+          80.0
+        ]
+      },
+      {
+        "source_body": "B000204",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -80.0,
+          0.0,
+          0.0,
+          160.0,
+          10.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -80.0,
+          80.0
+        ]
+      },
+      {
+        "source_body": "B024301",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          43.6253967285156,
+          0.0,
+          0.0,
+          36.374603271484396,
+          40.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          43.6253967285156,
+          80.0
+        ]
+      },
+      {
+        "source_body": "B024304",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          43.6253967285156,
+          0.0,
+          0.0,
+          36.374603271484396,
+          10.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          43.6253967285156,
+          80.0
+        ]
+      },
+      {
+        "source_body": "B024401",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -80.0,
+          0.0,
+          0.0,
+          36.374603271484396,
+          40.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -80.0,
+          -43.625396728515604
+        ]
+      },
+      {
+        "source_body": "B024404",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -80.0,
+          0.0,
+          0.0,
+          36.374603271484396,
+          10.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -80.0,
+          -43.625396728515604
+        ]
+      },
+      {
+        "source_body": "B024501",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          21.8740015029907,
+          0.0,
+          0.0,
+          21.7513942718506,
+          10.099999427795401,
+          20.3428268432617
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          21.8740015029907,
+          43.6253957748413
+        ]
+      },
+      {
+        "source_body": "B024502",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          21.8740015029907,
+          0.0,
+          0.0,
+          21.7513942718506,
+          10.0,
+          10.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          21.8740015029907,
+          43.6253957748413
+        ]
+      },
+      {
+        "source_body": "B024601",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -43.6253957748413,
+          0.0,
+          0.0,
+          21.7513942718506,
+          20.3428268432617,
+          10.199999809265101
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          -43.6253957748413,
+          -21.8740015029907
+        ]
+      },
+      {
+        "source_body": "B024602",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -43.6253957748413,
+          0.0,
+          0.0,
+          21.7513942718506,
+          10.0,
+          10.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -43.6253957748413,
+          -21.8740015029907
+        ]
+      },
+      {
+        "source_body": "B024701",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          20.512959480285602,
+          0.0,
+          0.0,
+          1.1465892791748,
+          12.1564226150513,
+          10.099999427795401
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          20.512959480285602,
+          21.659548759460403
+        ]
+      },
+      {
+        "source_body": "B024801",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -21.6595487594604,
+          0.0,
+          0.0,
+          1.1465892791748,
+          10.099999427795401,
+          12.1564235687256
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          -21.6595487594604,
+          -20.5129594802856
+        ]
+      },
+      {
+        "source_body": "B024901",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          16.80919933319094,
+          0.0,
+          0.0,
+          3.70376014709473,
+          10.099999427795401,
+          12.1564235687256
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          16.80919933319094,
+          20.51295948028567
+        ]
+      },
+      {
+        "source_body": "B025001",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -20.512959480285666,
+          0.0,
+          0.0,
+          3.70376014709473,
+          12.1564235687256,
+          10.099999427795401
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          -20.512959480285666,
+          -16.809199333190936
+        ]
+      },
+      {
+        "source_body": "B025101",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          15.462078094482429,
+          0.0,
+          0.0,
+          1.34714126586914,
+          11.9601020812988,
+          10.099999427795401
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          15.462078094482429,
+          16.80921936035157
+        ]
+      },
+      {
+        "source_body": "B025201",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -16.80921936035157,
+          0.0,
+          0.0,
+          1.34714126586914,
+          10.099999427795401,
+          11.9601020812988
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          -16.80921936035157,
+          -15.462078094482429
+        ]
+      },
+      {
+        "source_body": "B025301",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          12.927413463592476,
+          0.0,
+          0.0,
+          2.5346651077270503,
+          10.099999427795401,
+          11.9601020812988
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          12.927413463592476,
+          15.462078571319527
+        ]
+      },
+      {
+        "source_body": "B025401",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -15.462078571319527,
+          0.0,
+          0.0,
+          2.5346651077270503,
+          11.9601020812988,
+          10.099999427795401
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          -15.462078571319527,
+          -12.927413463592476
+        ]
+      },
+      {
+        "source_body": "B025501",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          11.510233402252176,
+          0.0,
+          0.0,
+          1.41712856292725,
+          11.5877590179443,
+          10.099999427795401
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          11.510233402252176,
+          12.927361965179426
+        ]
+      },
+      {
+        "source_body": "B025601",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -12.927361965179426,
+          0.0,
+          0.0,
+          1.41712856292725,
+          10.099999427795401,
+          11.5877590179443
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          -12.927361965179426,
+          -11.510233402252176
+        ]
+      },
+      {
+        "source_body": "B025701",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          9.925279140472407,
+          0.0,
+          0.0,
+          1.58495426177979,
+          10.099999427795401,
+          11.5877590179443
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          9.925279140472407,
+          11.510233402252197
+        ]
+      },
+      {
+        "source_body": "B025801",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -11.510233402252195,
+          0.0,
+          0.0,
+          1.58495426177979,
+          11.5877590179443,
+          10.099999427795401
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          -11.510233402252195,
+          -9.925279140472405
+        ]
+      },
+      {
+        "source_body": "B025901",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          8.031805992126461,
+          0.0,
+          0.0,
+          1.8934116363525402,
+          11.5608081817627,
+          10.099999427795401
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          8.031805992126461,
+          9.925217628479002
+        ]
+      },
+      {
+        "source_body": "B026001",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -9.925217628479,
+          0.0,
+          0.0,
+          1.8934116363525402,
+          10.099999427795401,
+          11.5608081817627
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          -9.925217628479,
+          -8.03180599212646
+        ]
+      },
+      {
+        "source_body": "B026101",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          6.941554069519039,
+          0.0,
+          0.0,
+          1.0902519226074199,
+          10.099999427795401,
+          11.5608081817627
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          6.941554069519039,
+          8.03180599212646
+        ]
+      },
+      {
+        "source_body": "B026201",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -8.03180599212646,
+          0.0,
+          0.0,
+          1.0902519226074199,
+          11.5608081817627,
+          10.099999427795401
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          -8.03180599212646,
+          -6.941554069519039
+        ]
+      },
+      {
+        "source_body": "B026301",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          5.128424882888799,
+          0.0,
+          0.0,
+          1.8131251335144,
+          11.0258169174194,
+          10.099999427795401
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          5.128424882888799,
+          6.941550016403199
+        ]
+      },
+      {
+        "source_body": "B026401",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -6.9415500164032,
+          0.0,
+          0.0,
+          1.8131251335144,
+          10.099999427795401,
+          11.0258169174194
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          -6.9415500164032,
+          -5.1284248828888
+        ]
+      },
+      {
+        "source_body": "B026501",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          4.602823734283447,
+          0.0,
+          0.0,
+          0.525601387023926,
+          10.099999427795401,
+          11.0258169174194
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          4.602823734283447,
+          5.128425121307373
+        ]
+      },
+      {
+        "source_body": "B026601",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -5.128425121307373,
+          0.0,
+          0.0,
+          0.525601387023926,
+          11.0258169174194,
+          10.099999427795401
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          -5.128425121307373,
+          -4.602823734283447
+        ]
+      },
+      {
+        "source_body": "B026701",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          2.8324704170227104,
+          0.0,
+          0.0,
+          1.77037477493286,
+          10.626922607421902,
+          10.099999427795401
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          2.8324704170227104,
+          4.60284519195557
+        ]
+      },
+      {
+        "source_body": "B026801",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -4.60284519195557,
+          0.0,
+          0.0,
+          1.77037477493286,
+          10.099999427795401,
+          10.626922607421902
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          -4.60284519195557,
+          -2.83247041702271
+        ]
+      },
+      {
+        "source_body": "B026901",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          2.612027764320369,
+          0.0,
+          0.0,
+          0.220442533493042,
+          10.099999427795401,
+          10.626922607421902
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          2.612027764320369,
+          2.832470297813411
+        ]
+      },
+      {
+        "source_body": "B027001",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -2.832470297813411,
+          0.0,
+          0.0,
+          0.220442533493042,
+          10.626922607421902,
+          10.099999427795401
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          -2.832470297813411,
+          -2.612027764320369
+        ]
+      },
+      {
+        "source_body": "B027101",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          0.8980322480201702,
+          0.0,
+          0.0,
+          1.71401250362396,
+          10.291955947876,
+          10.099999427795401
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          0.8980322480201702,
+          2.61204475164413
+        ]
+      },
+      {
+        "source_body": "B027201",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -2.61204475164413,
+          0.0,
+          0.0,
+          1.71401250362396,
+          10.099999427795401,
+          10.291955947876
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          -2.61204475164413,
+          -0.8980322480201701
+        ]
+      },
+      {
+        "source_body": "B027301",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          0.8540443181991574,
+          0.0,
+          0.0,
+          0.04398798942565921,
+          10.099999427795401,
+          10.291955947876
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          0.8540443181991574,
+          0.8980323076248166
+        ]
+      },
+      {
+        "source_body": "B027401",
+        "source_kind": "TRC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -0.8980323076248166,
+          0.0,
+          0.0,
+          0.04398798942565921,
+          10.291955947876,
+          10.099999427795401
+        ],
+        "radial_kind": "QUA",
+        "axial_bounds_cm": [
+          -0.8980323076248166,
+          -0.8540443181991574
+        ]
+      },
+      {
+        "source_body": "B054801",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -3.271949445647572,
+          0.0,
+          0.0,
+          6.25713651692552,
+          2.5
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -3.271949445647572,
+          2.9851870712779482
+        ]
+      },
+      {
+        "source_body": "B054901",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          2.985187071277946,
+          0.0,
+          0.0,
+          0.0120000001043081,
+          2.54999995231628
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          2.985187071277946,
+          2.997187071382254
+        ]
+      },
+      {
+        "source_body": "B055001",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -3.283949445751884,
+          0.0,
+          0.0,
+          0.0120000001043081,
+          2.54999995231628
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -3.283949445751884,
+          -3.271949445647576
+        ]
+      },
+      {
+        "source_body": "B055101",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -10.99999976158142,
+          0.0,
+          0.0,
+          7.71605031582954,
+          2.54999995231628
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -10.99999976158142,
+          -3.2839494457518787
+        ]
+      },
+      {
+        "source_body": "B055104",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -10.99999976158142,
+          0.0,
+          0.0,
+          7.71605031582954,
+          2.5
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -10.99999976158142,
+          -3.2839494457518787
+        ]
+      },
+      {
+        "source_body": "B055201",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -3.2719494456475795,
+          0.0,
+          0.0,
+          6.25713651692552,
+          2.54999995231628
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -3.2719494456475795,
+          2.9851870712779407
+        ]
+      },
+      {
+        "source_body": "B055204",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -3.2719494456475795,
+          0.0,
+          0.0,
+          6.25713651692552,
+          2.5
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -3.2719494456475795,
+          2.9851870712779407
+        ]
+      },
+      {
+        "source_body": "B055301",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -11.011999845504759,
+          0.0,
+          0.0,
+          7.72805039975288,
+          2.2000000476837203
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -11.011999845504759,
+          -3.2839494457518787
+        ]
+      },
+      {
+        "source_body": "B055304",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -11.011999845504759,
+          0.0,
+          0.0,
+          7.72805039975288,
+          2.14000010490417
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -11.011999845504759,
+          -3.2839494457518787
+        ]
+      },
+      {
+        "source_body": "B055401",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -15.0,
+          0.0,
+          0.0,
+          30.0,
+          2.92000007629394
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -15.0,
+          15.0
+        ]
+      },
+      {
+        "source_body": "B055404",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -15.0,
+          0.0,
+          0.0,
+          30.0,
+          2.90000009536743
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -15.0,
+          15.0
+        ]
+      },
+      {
+        "source_body": "B055501",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          15.009000228834301,
+          0.0,
+          0.0,
+          0.0020000000949949,
+          2.92000007629394
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          15.009000228834301,
+          15.011000228929296
+        ]
+      },
+      {
+        "source_body": "B055601",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -23.5,
+          0.0,
+          0.0,
+          40.0,
+          3.77600002288818
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -23.5,
+          16.5
+        ]
+      },
+      {
+        "source_body": "B055604",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -23.5,
+          0.0,
+          0.0,
+          40.0,
+          3.71000003814697
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -23.5,
+          16.5
+        ]
+      },
+      {
+        "source_body": "B055701",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          16.500000458210735,
+          0.0,
+          0.0,
+          0.0399999991059303,
+          3.77600002288818
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          16.500000458210735,
+          16.540000457316665
+        ]
+      },
+      {
+        "source_body": "B055801",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -21.700000762939453,
+          0.0,
+          0.0,
+          43.400001525878906,
+          9.899999618530272
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -21.700000762939453,
+          21.700000762939453
+        ]
+      },
+      {
+        "source_body": "B055804",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -21.700000762939453,
+          0.0,
+          0.0,
+          43.400001525878906,
+          9.399999618530272
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -21.700000762939453,
+          21.700000762939453
+        ]
+      },
+      {
+        "source_body": "B059001",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -17.0,
+          0.0,
+          0.0,
+          40.0,
+          4.999000072479251
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -17.0,
+          23.0
+        ]
+      },
+      {
+        "source_body": "B059004",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -17.0,
+          0.0,
+          0.0,
+          40.0,
+          4.59999990463257
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -17.0,
+          23.0
+        ]
+      },
+      {
+        "source_body": "B059101",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -17.0,
+          0.0,
+          0.0,
+          40.0,
+          5.400000095367431
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -17.0,
+          23.0
+        ]
+      },
+      {
+        "source_body": "B059104",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -17.0,
+          0.0,
+          0.0,
+          40.0,
+          5.00099992752075
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -17.0,
+          23.0
+        ]
+      },
+      {
+        "source_body": "B059301",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -17.0,
+          0.0,
+          0.0,
+          42.0,
+          4.59999990463257
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -17.0,
+          25.0
+        ]
+      },
+      {
+        "source_body": "B059304",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -17.0,
+          0.0,
+          0.0,
+          42.0,
+          4.30000019073486
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -17.0,
+          25.0
+        ]
+      },
+      {
+        "source_body": "B059401",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -17.0,
+          0.0,
+          0.0,
+          42.0,
+          5.69999980926514
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -17.0,
+          25.0
+        ]
+      },
+      {
+        "source_body": "B059404",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -17.0,
+          0.0,
+          0.0,
+          42.0,
+          5.40079975128174
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -17.0,
+          25.0
+        ]
+      },
+      {
+        "source_body": "B059501",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -17.0,
+          0.0,
+          0.0,
+          40.0,
+          5.40079975128174
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -17.0,
+          23.0
+        ]
+      },
+      {
+        "source_body": "B059604",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -17.0,
+          0.0,
+          0.0,
+          42.0,
+          4.28999996185303
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -17.0,
+          25.0
+        ]
+      },
+      {
+        "source_body": "B059701",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          24.59999923408027,
+          0.0,
+          0.0,
+          0.40000000596046403,
+          5.80000019073486
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          24.59999923408027,
+          24.999999240040733
+        ]
+      },
+      {
+        "source_body": "B059704",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          24.59999923408027,
+          0.0,
+          0.0,
+          0.40000000596046403,
+          5.70100021362305
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          24.59999923408027,
+          24.999999240040733
+        ]
+      },
+      {
+        "source_body": "B059801",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          24.5,
+          0.0,
+          0.0,
+          0.5,
+          4.65100002288818
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          24.5,
+          25.0
+        ]
+      },
+      {
+        "source_body": "B059804",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          24.5,
+          0.0,
+          0.0,
+          0.5,
+          4.60099983215332
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          24.5,
+          25.0
+        ]
+      },
+      {
+        "source_body": "B059901",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          24.5,
+          0.0,
+          0.0,
+          0.5,
+          4.28800010681152
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          24.5,
+          25.0
+        ]
+      },
+      {
+        "source_body": "B059904",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          24.5,
+          0.0,
+          0.0,
+          0.5,
+          4.23799991607666
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          24.5,
+          25.0
+        ]
+      },
+      {
+        "source_body": "B060001",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          24.59999923408027,
+          0.0,
+          0.0,
+          0.40000000596046403,
+          5.39900016784668
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          24.59999923408027,
+          24.999999240040733
+        ]
+      },
+      {
+        "source_body": "B060004",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          24.59999923408027,
+          0.0,
+          0.0,
+          0.40000000596046403,
+          4.6550002098083505
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          24.59999923408027,
+          24.999999240040733
+        ]
+      },
+      {
+        "source_body": "B060101",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          25.009999465197343,
+          0.0,
+          0.0,
+          0.10000000149011601,
+          5.80000019073486
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          25.009999465197343,
+          25.10999946668746
+        ]
+      },
+      {
+        "source_body": "B060104",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          25.009999465197343,
+          0.0,
+          0.0,
+          0.10000000149011601,
+          4.6550002098083505
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          25.009999465197343,
+          25.10999946668746
+        ]
+      },
+      {
+        "source_body": "B060201",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          25.000100707635273,
+          0.0,
+          0.0,
+          0.05000000074505811,
+          4.65100002288818
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          25.000100707635273,
+          25.05010070838033
+        ]
+      },
+      {
+        "source_body": "B060204",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          25.000100707635273,
+          0.0,
+          0.0,
+          0.05000000074505811,
+          4.23799991607666
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          25.000100707635273,
+          25.05010070838033
+        ]
+      },
+      {
+        "source_body": "B060301",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          23.009999990463253,
+          0.0,
+          0.0,
+          1.48000001907349,
+          4.94000005722046
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          23.009999990463253,
+          24.490000009536743
+        ]
+      },
+      {
+        "source_body": "B060304",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          23.009999990463253,
+          0.0,
+          0.0,
+          1.48000001907349,
+          4.59999990463257
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          23.009999990463253,
+          24.490000009536743
+        ]
+      },
+      {
+        "source_body": "B060401",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          23.009999990463253,
+          0.0,
+          0.0,
+          1.48000001907349,
+          4.999000072479251
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          23.009999990463253,
+          24.490000009536743
+        ]
+      },
+      {
+        "source_body": "B060404",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          23.009999990463253,
+          0.0,
+          0.0,
+          1.48000001907349,
+          4.94999980926514
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          23.009999990463253,
+          24.490000009536743
+        ]
+      },
+      {
+        "source_body": "B060501",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          23.009999215602832,
+          0.0,
+          0.0,
+          1.58000004291534,
+          5.39900016784668
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          23.009999215602832,
+          24.589999258518173
+        ]
+      },
+      {
+        "source_body": "B060504",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          23.009999215602832,
+          0.0,
+          0.0,
+          1.58000004291534,
+          5.19999980926514
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          23.009999215602832,
+          24.589999258518173
+        ]
+      },
+      {
+        "source_body": "B060601",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -22.25,
+          0.0,
+          0.0,
+          50.5,
+          8.49899959564209
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -22.25,
+          28.25
+        ]
+      },
+      {
+        "source_body": "B060604",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -22.25,
+          0.0,
+          0.0,
+          50.5,
+          8.10000038146973
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -22.25,
+          28.25
+        ]
+      },
+      {
+        "source_body": "B060701",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -22.25,
+          0.0,
+          0.0,
+          50.5,
+          8.899999618530272
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -22.25,
+          28.25
+        ]
+      },
+      {
+        "source_body": "B060704",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -22.25,
+          0.0,
+          0.0,
+          50.5,
+          8.50100040435791
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -22.25,
+          28.25
+        ]
+      },
+      {
+        "source_body": "B060901",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -22.25,
+          0.0,
+          0.0,
+          52.5,
+          8.10000038146973
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -22.25,
+          30.25
+        ]
+      },
+      {
+        "source_body": "B060904",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -22.25,
+          0.0,
+          0.0,
+          52.5,
+          7.800000190734861
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -22.25,
+          30.25
+        ]
+      },
+      {
+        "source_body": "B061001",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -22.25,
+          0.0,
+          0.0,
+          52.5,
+          9.19999980926514
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -22.25,
+          30.25
+        ]
+      },
+      {
+        "source_body": "B061004",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -22.25,
+          0.0,
+          0.0,
+          52.5,
+          8.90100002288818
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -22.25,
+          30.25
+        ]
+      },
+      {
+        "source_body": "B061101",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -22.25,
+          0.0,
+          0.0,
+          50.5,
+          8.90100002288818
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -22.25,
+          28.25
+        ]
+      },
+      {
+        "source_body": "B061204",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -22.25,
+          0.0,
+          0.0,
+          52.5,
+          7.789999961853031
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -22.25,
+          30.25
+        ]
+      },
+      {
+        "source_body": "B061301",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          29.849999234080364,
+          0.0,
+          0.0,
+          0.40000000596046403,
+          9.300000190734862
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          29.849999234080364,
+          30.24999924004083
+        ]
+      },
+      {
+        "source_body": "B061304",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          29.849999234080364,
+          0.0,
+          0.0,
+          0.40000000596046403,
+          9.20100021362305
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          29.849999234080364,
+          30.24999924004083
+        ]
+      },
+      {
+        "source_body": "B061401",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          29.75,
+          0.0,
+          0.0,
+          0.5,
+          8.15100002288818
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          29.75,
+          30.25
+        ]
+      },
+      {
+        "source_body": "B061404",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          29.75,
+          0.0,
+          0.0,
+          0.5,
+          8.10099983215332
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          29.75,
+          30.25
+        ]
+      },
+      {
+        "source_body": "B061501",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          29.75,
+          0.0,
+          0.0,
+          0.5,
+          7.788000106811521
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          29.75,
+          30.25
+        ]
+      },
+      {
+        "source_body": "B061504",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          29.75,
+          0.0,
+          0.0,
+          0.5,
+          7.73799991607666
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          29.75,
+          30.25
+        ]
+      },
+      {
+        "source_body": "B061601",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          29.849999234080364,
+          0.0,
+          0.0,
+          0.40000000596046403,
+          8.89900016784668
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          29.849999234080364,
+          30.24999924004083
+        ]
+      },
+      {
+        "source_body": "B061604",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          29.849999234080364,
+          0.0,
+          0.0,
+          0.40000000596046403,
+          8.15499973297119
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          29.849999234080364,
+          30.24999924004083
+        ]
+      },
+      {
+        "source_body": "B061701",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          30.259999465197343,
+          0.0,
+          0.0,
+          0.10000000149011601,
+          9.300000190734862
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          30.259999465197343,
+          30.35999946668746
+        ]
+      },
+      {
+        "source_body": "B061704",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          30.259999465197343,
+          0.0,
+          0.0,
+          0.10000000149011601,
+          8.15499973297119
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          30.259999465197343,
+          30.35999946668746
+        ]
+      },
+      {
+        "source_body": "B061801",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          30.250100707635273,
+          0.0,
+          0.0,
+          0.05000000074505811,
+          8.15100002288818
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          30.250100707635273,
+          30.30010070838033
+        ]
+      },
+      {
+        "source_body": "B061804",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          30.250100707635273,
+          0.0,
+          0.0,
+          0.05000000074505811,
+          7.73799991607666
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          30.250100707635273,
+          30.30010070838033
+        ]
+      },
+      {
+        "source_body": "B061901",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          28.259999990463253,
+          0.0,
+          0.0,
+          1.48000001907349,
+          8.439999580383299
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          28.259999990463253,
+          29.740000009536743
+        ]
+      },
+      {
+        "source_body": "B061904",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          28.259999990463253,
+          0.0,
+          0.0,
+          1.48000001907349,
+          8.10000038146973
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          28.259999990463253,
+          29.740000009536743
+        ]
+      },
+      {
+        "source_body": "B062001",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          28.259999990463253,
+          0.0,
+          0.0,
+          1.48000001907349,
+          8.49899959564209
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          28.259999990463253,
+          29.740000009536743
+        ]
+      },
+      {
+        "source_body": "B062004",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          28.259999990463253,
+          0.0,
+          0.0,
+          1.48000001907349,
+          8.44999980926514
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          28.259999990463253,
+          29.740000009536743
+        ]
+      },
+      {
+        "source_body": "B062101",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          28.259999215602928,
+          0.0,
+          0.0,
+          1.58000004291534,
+          8.89900016784668
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          28.259999215602928,
+          29.83999925851827
+        ]
+      },
+      {
+        "source_body": "B062104",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          28.259999215602928,
+          0.0,
+          0.0,
+          1.58000004291534,
+          8.69999980926514
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          28.259999215602928,
+          29.83999925851827
+        ]
+      },
+      {
+        "source_body": "B069801",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          299.90000605583225,
+          0.0,
+          0.0,
+          0.0987926721572876,
+          3.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          299.90000605583225,
+          299.99879872798954
+        ]
+      },
+      {
+        "source_body": "B069901",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          303.0611988306049,
+          0.0,
+          0.0,
+          1.00159525871277,
+          3.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          303.0611988306049,
+          304.06279408931766
+        ]
+      },
+      {
+        "source_body": "B070001",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          307.125194191933,
+          0.0,
+          0.0,
+          0.17481195926666301,
+          3.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          307.125194191933,
+          307.3000061511997
+        ]
+      },
+      {
+        "source_body": "B086301",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          325.0249996185303,
+          0.0,
+          0.0,
+          21.2000007629395,
+          5.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          325.0249996185303,
+          346.2250003814698
+        ]
+      },
+      {
+        "source_body": "B088201",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -93.40000152587889,
+          0.0,
+          0.0,
+          3.0,
+          44.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -93.40000152587889,
+          -90.40000152587889
+        ]
+      },
+      {
+        "source_body": "B088204",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -93.40000152587889,
+          0.0,
+          0.0,
+          3.0,
+          10.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -93.40000152587889,
+          -90.40000152587889
+        ]
+      },
+      {
+        "source_body": "B088301",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -93.95000457763669,
+          0.0,
+          0.0,
+          0.5,
+          44.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -93.95000457763669,
+          -93.45000457763669
+        ]
+      },
+      {
+        "source_body": "B088304",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -93.95000457763669,
+          0.0,
+          0.0,
+          0.5,
+          10.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -93.95000457763669,
+          -93.45000457763669
+        ]
+      },
+      {
+        "source_body": "B088401",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -94.5000076293945,
+          0.0,
+          0.0,
+          0.5,
+          46.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -94.5000076293945,
+          -94.0000076293945
+        ]
+      },
+      {
+        "source_body": "B088404",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -94.5000076293945,
+          0.0,
+          0.0,
+          0.5,
+          10.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -94.5000076293945,
+          -94.0000076293945
+        ]
+      },
+      {
+        "source_body": "B088501",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -97.5500106811523,
+          0.0,
+          0.0,
+          3.0,
+          46.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -97.5500106811523,
+          -94.5500106811523
+        ]
+      },
+      {
+        "source_body": "B088504",
+        "source_kind": "RCC",
+        "axis": "z",
+        "source_parameters": [
+          0.0,
+          0.0,
+          -97.5500106811523,
+          0.0,
+          0.0,
+          3.0,
+          10.0
+        ],
+        "radial_kind": "ZCC",
+        "axial_bounds_cm": [
+          -97.5500106811523,
+          -94.5500106811523
+        ]
+      }
+    ]
+  },
+  "casc_interfaces": {
+    "policy": "source_proven_CASC_GMMR_contact_PLOM_anchored_exported_thickness",
+    "source": "docs/reference/fortran/prog/laggen/src/lagcalo.F",
+    "source_sha256": "a65f86b6ff2669824fc3dcd0fd5f10f9935361ff420fdc7f666d3a48590b04ab",
+    "source_definition": "lagcalo.F:19-49; Pb half-z=.15 at 0,+/-4.5 cm; Mylar half-z=.05 at +/- .2,4.3,4.7 cm",
+    "validated_modules": 16,
+    "validated_contacts": 96,
+    "sensitive_complement_change": "GMMR translation also changes the CASC scintillator complement in the outer thin slabs",
+    "corrections": [
+      {
+        "module_path": "/LAGR:1/CASC:1",
+        "mylar_region": "R0705",
+        "mylar_path": "/LAGR:1/CASC:1/GMMR:1",
+        "mylar_body": "B070501",
+        "lead_region": "R0703",
+        "lead_body": "B070301",
+        "side": -1,
+        "old_bounds_cm": [
+          -153.649993896484,
+          -134.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6250001899898,
+          331.7250001914799
+        ],
+        "new_bounds_cm": [
+          -153.649993896484,
+          -134.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6249999925494,
+          331.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:1",
+        "mylar_region": "R0706",
+        "mylar_path": "/LAGR:1/CASC:1/GMMR:2",
+        "mylar_body": "B070601",
+        "lead_region": "R0703",
+        "lead_body": "B070301",
+        "side": 1,
+        "old_bounds_cm": [
+          -153.649993896484,
+          -134.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          332.0249998085201,
+          332.1249998100102
+        ],
+        "new_bounds_cm": [
+          -153.649993896484,
+          -134.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          332.02500000596046,
+          332.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:1",
+        "mylar_region": "R0707",
+        "mylar_path": "/LAGR:1/CASC:1/GMMR:3",
+        "mylar_body": "B070701",
+        "lead_region": "R0702",
+        "lead_body": "B070201",
+        "side": -1,
+        "old_bounds_cm": [
+          -153.649993896484,
+          -134.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999962747,
+          336.2249999977648
+        ],
+        "new_bounds_cm": [
+          -153.649993896484,
+          -134.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999925494,
+          336.22499999403954
+        ],
+        "shift_cm": -3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:1",
+        "mylar_region": "R0708",
+        "mylar_path": "/LAGR:1/CASC:1/GMMR:4",
+        "mylar_body": "B070801",
+        "lead_region": "R0702",
+        "lead_body": "B070201",
+        "side": 1,
+        "old_bounds_cm": [
+          -153.649993896484,
+          -134.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          336.5250000022352,
+          336.6250000037253
+        ],
+        "new_bounds_cm": [
+          -153.649993896484,
+          -134.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          336.52500000596046,
+          336.6250000074506
+        ],
+        "shift_cm": 3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:1",
+        "mylar_region": "R0709",
+        "mylar_path": "/LAGR:1/CASC:1/GMMR:5",
+        "mylar_body": "B070901",
+        "lead_region": "R0704",
+        "lead_body": "B070401",
+        "side": -1,
+        "old_bounds_cm": [
+          -153.649993896484,
+          -134.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6250001899898,
+          340.7250001914799
+        ],
+        "new_bounds_cm": [
+          -153.649993896484,
+          -134.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6249999925494,
+          340.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:1",
+        "mylar_region": "R0710",
+        "mylar_path": "/LAGR:1/CASC:1/GMMR:6",
+        "mylar_body": "B071001",
+        "lead_region": "R0704",
+        "lead_body": "B070401",
+        "side": 1,
+        "old_bounds_cm": [
+          -153.649993896484,
+          -134.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          341.0249998085201,
+          341.1249998100102
+        ],
+        "new_bounds_cm": [
+          -153.649993896484,
+          -134.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          341.02500000596046,
+          341.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:2",
+        "mylar_region": "R0715",
+        "mylar_path": "/LAGR:1/CASC:2/GMMR:1",
+        "mylar_body": "B071501",
+        "lead_region": "R0713",
+        "lead_body": "B071301",
+        "side": -1,
+        "old_bounds_cm": [
+          -134.429992675781,
+          -115.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6250001899898,
+          331.7250001914799
+        ],
+        "new_bounds_cm": [
+          -134.429992675781,
+          -115.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6249999925494,
+          331.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:2",
+        "mylar_region": "R0716",
+        "mylar_path": "/LAGR:1/CASC:2/GMMR:2",
+        "mylar_body": "B071601",
+        "lead_region": "R0713",
+        "lead_body": "B071301",
+        "side": 1,
+        "old_bounds_cm": [
+          -134.429992675781,
+          -115.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          332.0249998085201,
+          332.1249998100102
+        ],
+        "new_bounds_cm": [
+          -134.429992675781,
+          -115.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          332.02500000596046,
+          332.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:2",
+        "mylar_region": "R0717",
+        "mylar_path": "/LAGR:1/CASC:2/GMMR:3",
+        "mylar_body": "B071701",
+        "lead_region": "R0712",
+        "lead_body": "B071201",
+        "side": -1,
+        "old_bounds_cm": [
+          -134.429992675781,
+          -115.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999962747,
+          336.2249999977648
+        ],
+        "new_bounds_cm": [
+          -134.429992675781,
+          -115.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999925494,
+          336.22499999403954
+        ],
+        "shift_cm": -3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:2",
+        "mylar_region": "R0718",
+        "mylar_path": "/LAGR:1/CASC:2/GMMR:4",
+        "mylar_body": "B071801",
+        "lead_region": "R0712",
+        "lead_body": "B071201",
+        "side": 1,
+        "old_bounds_cm": [
+          -134.429992675781,
+          -115.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          336.5250000022352,
+          336.6250000037253
+        ],
+        "new_bounds_cm": [
+          -134.429992675781,
+          -115.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          336.52500000596046,
+          336.6250000074506
+        ],
+        "shift_cm": 3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:2",
+        "mylar_region": "R0719",
+        "mylar_path": "/LAGR:1/CASC:2/GMMR:5",
+        "mylar_body": "B071901",
+        "lead_region": "R0714",
+        "lead_body": "B071401",
+        "side": -1,
+        "old_bounds_cm": [
+          -134.429992675781,
+          -115.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6250001899898,
+          340.7250001914799
+        ],
+        "new_bounds_cm": [
+          -134.429992675781,
+          -115.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6249999925494,
+          340.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:2",
+        "mylar_region": "R0720",
+        "mylar_path": "/LAGR:1/CASC:2/GMMR:6",
+        "mylar_body": "B072001",
+        "lead_region": "R0714",
+        "lead_body": "B071401",
+        "side": 1,
+        "old_bounds_cm": [
+          -134.429992675781,
+          -115.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          341.0249998085201,
+          341.1249998100102
+        ],
+        "new_bounds_cm": [
+          -134.429992675781,
+          -115.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          341.02500000596046,
+          341.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:3",
+        "mylar_region": "R0725",
+        "mylar_path": "/LAGR:1/CASC:3/GMMR:1",
+        "mylar_body": "B072501",
+        "lead_region": "R0723",
+        "lead_body": "B072301",
+        "side": -1,
+        "old_bounds_cm": [
+          -115.20999145507801,
+          -96.20999145507801,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6250001899898,
+          331.7250001914799
+        ],
+        "new_bounds_cm": [
+          -115.20999145507801,
+          -96.20999145507801,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6249999925494,
+          331.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:3",
+        "mylar_region": "R0726",
+        "mylar_path": "/LAGR:1/CASC:3/GMMR:2",
+        "mylar_body": "B072601",
+        "lead_region": "R0723",
+        "lead_body": "B072301",
+        "side": 1,
+        "old_bounds_cm": [
+          -115.20999145507801,
+          -96.20999145507801,
+          -148.20000004768372,
+          151.79999995231628,
+          332.0249998085201,
+          332.1249998100102
+        ],
+        "new_bounds_cm": [
+          -115.20999145507801,
+          -96.20999145507801,
+          -148.20000004768372,
+          151.79999995231628,
+          332.02500000596046,
+          332.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:3",
+        "mylar_region": "R0727",
+        "mylar_path": "/LAGR:1/CASC:3/GMMR:3",
+        "mylar_body": "B072701",
+        "lead_region": "R0722",
+        "lead_body": "B072201",
+        "side": -1,
+        "old_bounds_cm": [
+          -115.20999145507801,
+          -96.20999145507801,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999962747,
+          336.2249999977648
+        ],
+        "new_bounds_cm": [
+          -115.20999145507801,
+          -96.20999145507801,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999925494,
+          336.22499999403954
+        ],
+        "shift_cm": -3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:3",
+        "mylar_region": "R0728",
+        "mylar_path": "/LAGR:1/CASC:3/GMMR:4",
+        "mylar_body": "B072801",
+        "lead_region": "R0722",
+        "lead_body": "B072201",
+        "side": 1,
+        "old_bounds_cm": [
+          -115.20999145507801,
+          -96.20999145507801,
+          -148.20000004768372,
+          151.79999995231628,
+          336.5250000022352,
+          336.6250000037253
+        ],
+        "new_bounds_cm": [
+          -115.20999145507801,
+          -96.20999145507801,
+          -148.20000004768372,
+          151.79999995231628,
+          336.52500000596046,
+          336.6250000074506
+        ],
+        "shift_cm": 3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:3",
+        "mylar_region": "R0729",
+        "mylar_path": "/LAGR:1/CASC:3/GMMR:5",
+        "mylar_body": "B072901",
+        "lead_region": "R0724",
+        "lead_body": "B072401",
+        "side": -1,
+        "old_bounds_cm": [
+          -115.20999145507801,
+          -96.20999145507801,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6250001899898,
+          340.7250001914799
+        ],
+        "new_bounds_cm": [
+          -115.20999145507801,
+          -96.20999145507801,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6249999925494,
+          340.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:3",
+        "mylar_region": "R0730",
+        "mylar_path": "/LAGR:1/CASC:3/GMMR:6",
+        "mylar_body": "B073001",
+        "lead_region": "R0724",
+        "lead_body": "B072401",
+        "side": 1,
+        "old_bounds_cm": [
+          -115.20999145507801,
+          -96.20999145507801,
+          -148.20000004768372,
+          151.79999995231628,
+          341.0249998085201,
+          341.1249998100102
+        ],
+        "new_bounds_cm": [
+          -115.20999145507801,
+          -96.20999145507801,
+          -148.20000004768372,
+          151.79999995231628,
+          341.02500000596046,
+          341.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:4",
+        "mylar_region": "R0735",
+        "mylar_path": "/LAGR:1/CASC:4/GMMR:1",
+        "mylar_body": "B073501",
+        "lead_region": "R0733",
+        "lead_body": "B073301",
+        "side": -1,
+        "old_bounds_cm": [
+          -95.9899978637695,
+          -76.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6250001899898,
+          331.7250001914799
+        ],
+        "new_bounds_cm": [
+          -95.9899978637695,
+          -76.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6249999925494,
+          331.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:4",
+        "mylar_region": "R0736",
+        "mylar_path": "/LAGR:1/CASC:4/GMMR:2",
+        "mylar_body": "B073601",
+        "lead_region": "R0733",
+        "lead_body": "B073301",
+        "side": 1,
+        "old_bounds_cm": [
+          -95.9899978637695,
+          -76.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          332.0249998085201,
+          332.1249998100102
+        ],
+        "new_bounds_cm": [
+          -95.9899978637695,
+          -76.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          332.02500000596046,
+          332.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:4",
+        "mylar_region": "R0737",
+        "mylar_path": "/LAGR:1/CASC:4/GMMR:3",
+        "mylar_body": "B073701",
+        "lead_region": "R0732",
+        "lead_body": "B073201",
+        "side": -1,
+        "old_bounds_cm": [
+          -95.9899978637695,
+          -76.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999962747,
+          336.2249999977648
+        ],
+        "new_bounds_cm": [
+          -95.9899978637695,
+          -76.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999925494,
+          336.22499999403954
+        ],
+        "shift_cm": -3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:4",
+        "mylar_region": "R0738",
+        "mylar_path": "/LAGR:1/CASC:4/GMMR:4",
+        "mylar_body": "B073801",
+        "lead_region": "R0732",
+        "lead_body": "B073201",
+        "side": 1,
+        "old_bounds_cm": [
+          -95.9899978637695,
+          -76.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          336.5250000022352,
+          336.6250000037253
+        ],
+        "new_bounds_cm": [
+          -95.9899978637695,
+          -76.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          336.52500000596046,
+          336.6250000074506
+        ],
+        "shift_cm": 3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:4",
+        "mylar_region": "R0739",
+        "mylar_path": "/LAGR:1/CASC:4/GMMR:5",
+        "mylar_body": "B073901",
+        "lead_region": "R0734",
+        "lead_body": "B073401",
+        "side": -1,
+        "old_bounds_cm": [
+          -95.9899978637695,
+          -76.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6250001899898,
+          340.7250001914799
+        ],
+        "new_bounds_cm": [
+          -95.9899978637695,
+          -76.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6249999925494,
+          340.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:4",
+        "mylar_region": "R0740",
+        "mylar_path": "/LAGR:1/CASC:4/GMMR:6",
+        "mylar_body": "B074001",
+        "lead_region": "R0734",
+        "lead_body": "B073401",
+        "side": 1,
+        "old_bounds_cm": [
+          -95.9899978637695,
+          -76.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          341.0249998085201,
+          341.1249998100102
+        ],
+        "new_bounds_cm": [
+          -95.9899978637695,
+          -76.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          341.02500000596046,
+          341.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:5",
+        "mylar_region": "R0745",
+        "mylar_path": "/LAGR:1/CASC:5/GMMR:1",
+        "mylar_body": "B074501",
+        "lead_region": "R0743",
+        "lead_body": "B074301",
+        "side": -1,
+        "old_bounds_cm": [
+          -76.76999664306639,
+          -57.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6250001899898,
+          331.7250001914799
+        ],
+        "new_bounds_cm": [
+          -76.76999664306639,
+          -57.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6249999925494,
+          331.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:5",
+        "mylar_region": "R0746",
+        "mylar_path": "/LAGR:1/CASC:5/GMMR:2",
+        "mylar_body": "B074601",
+        "lead_region": "R0743",
+        "lead_body": "B074301",
+        "side": 1,
+        "old_bounds_cm": [
+          -76.76999664306639,
+          -57.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          332.0249998085201,
+          332.1249998100102
+        ],
+        "new_bounds_cm": [
+          -76.76999664306639,
+          -57.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          332.02500000596046,
+          332.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:5",
+        "mylar_region": "R0747",
+        "mylar_path": "/LAGR:1/CASC:5/GMMR:3",
+        "mylar_body": "B074701",
+        "lead_region": "R0742",
+        "lead_body": "B074201",
+        "side": -1,
+        "old_bounds_cm": [
+          -76.76999664306639,
+          -57.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999962747,
+          336.2249999977648
+        ],
+        "new_bounds_cm": [
+          -76.76999664306639,
+          -57.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999925494,
+          336.22499999403954
+        ],
+        "shift_cm": -3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:5",
+        "mylar_region": "R0748",
+        "mylar_path": "/LAGR:1/CASC:5/GMMR:4",
+        "mylar_body": "B074801",
+        "lead_region": "R0742",
+        "lead_body": "B074201",
+        "side": 1,
+        "old_bounds_cm": [
+          -76.76999664306639,
+          -57.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          336.5250000022352,
+          336.6250000037253
+        ],
+        "new_bounds_cm": [
+          -76.76999664306639,
+          -57.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          336.52500000596046,
+          336.6250000074506
+        ],
+        "shift_cm": 3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:5",
+        "mylar_region": "R0749",
+        "mylar_path": "/LAGR:1/CASC:5/GMMR:5",
+        "mylar_body": "B074901",
+        "lead_region": "R0744",
+        "lead_body": "B074401",
+        "side": -1,
+        "old_bounds_cm": [
+          -76.76999664306639,
+          -57.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6250001899898,
+          340.7250001914799
+        ],
+        "new_bounds_cm": [
+          -76.76999664306639,
+          -57.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6249999925494,
+          340.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:5",
+        "mylar_region": "R0750",
+        "mylar_path": "/LAGR:1/CASC:5/GMMR:6",
+        "mylar_body": "B075001",
+        "lead_region": "R0744",
+        "lead_body": "B074401",
+        "side": 1,
+        "old_bounds_cm": [
+          -76.76999664306639,
+          -57.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          341.0249998085201,
+          341.1249998100102
+        ],
+        "new_bounds_cm": [
+          -76.76999664306639,
+          -57.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          341.02500000596046,
+          341.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:6",
+        "mylar_region": "R0755",
+        "mylar_path": "/LAGR:1/CASC:6/GMMR:1",
+        "mylar_body": "B075501",
+        "lead_region": "R0753",
+        "lead_body": "B075301",
+        "side": -1,
+        "old_bounds_cm": [
+          -57.549995422363295,
+          -38.549995422363295,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6250001899898,
+          331.7250001914799
+        ],
+        "new_bounds_cm": [
+          -57.549995422363295,
+          -38.549995422363295,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6249999925494,
+          331.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:6",
+        "mylar_region": "R0756",
+        "mylar_path": "/LAGR:1/CASC:6/GMMR:2",
+        "mylar_body": "B075601",
+        "lead_region": "R0753",
+        "lead_body": "B075301",
+        "side": 1,
+        "old_bounds_cm": [
+          -57.549995422363295,
+          -38.549995422363295,
+          -148.20000004768372,
+          151.79999995231628,
+          332.0249998085201,
+          332.1249998100102
+        ],
+        "new_bounds_cm": [
+          -57.549995422363295,
+          -38.549995422363295,
+          -148.20000004768372,
+          151.79999995231628,
+          332.02500000596046,
+          332.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:6",
+        "mylar_region": "R0757",
+        "mylar_path": "/LAGR:1/CASC:6/GMMR:3",
+        "mylar_body": "B075701",
+        "lead_region": "R0752",
+        "lead_body": "B075201",
+        "side": -1,
+        "old_bounds_cm": [
+          -57.549995422363295,
+          -38.549995422363295,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999962747,
+          336.2249999977648
+        ],
+        "new_bounds_cm": [
+          -57.549995422363295,
+          -38.549995422363295,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999925494,
+          336.22499999403954
+        ],
+        "shift_cm": -3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:6",
+        "mylar_region": "R0758",
+        "mylar_path": "/LAGR:1/CASC:6/GMMR:4",
+        "mylar_body": "B075801",
+        "lead_region": "R0752",
+        "lead_body": "B075201",
+        "side": 1,
+        "old_bounds_cm": [
+          -57.549995422363295,
+          -38.549995422363295,
+          -148.20000004768372,
+          151.79999995231628,
+          336.5250000022352,
+          336.6250000037253
+        ],
+        "new_bounds_cm": [
+          -57.549995422363295,
+          -38.549995422363295,
+          -148.20000004768372,
+          151.79999995231628,
+          336.52500000596046,
+          336.6250000074506
+        ],
+        "shift_cm": 3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:6",
+        "mylar_region": "R0759",
+        "mylar_path": "/LAGR:1/CASC:6/GMMR:5",
+        "mylar_body": "B075901",
+        "lead_region": "R0754",
+        "lead_body": "B075401",
+        "side": -1,
+        "old_bounds_cm": [
+          -57.549995422363295,
+          -38.549995422363295,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6250001899898,
+          340.7250001914799
+        ],
+        "new_bounds_cm": [
+          -57.549995422363295,
+          -38.549995422363295,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6249999925494,
+          340.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:6",
+        "mylar_region": "R0760",
+        "mylar_path": "/LAGR:1/CASC:6/GMMR:6",
+        "mylar_body": "B076001",
+        "lead_region": "R0754",
+        "lead_body": "B075401",
+        "side": 1,
+        "old_bounds_cm": [
+          -57.549995422363295,
+          -38.549995422363295,
+          -148.20000004768372,
+          151.79999995231628,
+          341.0249998085201,
+          341.1249998100102
+        ],
+        "new_bounds_cm": [
+          -57.549995422363295,
+          -38.549995422363295,
+          -148.20000004768372,
+          151.79999995231628,
+          341.02500000596046,
+          341.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:7",
+        "mylar_region": "R0765",
+        "mylar_path": "/LAGR:1/CASC:7/GMMR:1",
+        "mylar_body": "B076501",
+        "lead_region": "R0763",
+        "lead_body": "B076301",
+        "side": -1,
+        "old_bounds_cm": [
+          -38.3299980163574,
+          -19.3299980163574,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6250001899898,
+          331.7250001914799
+        ],
+        "new_bounds_cm": [
+          -38.3299980163574,
+          -19.3299980163574,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6249999925494,
+          331.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:7",
+        "mylar_region": "R0766",
+        "mylar_path": "/LAGR:1/CASC:7/GMMR:2",
+        "mylar_body": "B076601",
+        "lead_region": "R0763",
+        "lead_body": "B076301",
+        "side": 1,
+        "old_bounds_cm": [
+          -38.3299980163574,
+          -19.3299980163574,
+          -148.20000004768372,
+          151.79999995231628,
+          332.0249998085201,
+          332.1249998100102
+        ],
+        "new_bounds_cm": [
+          -38.3299980163574,
+          -19.3299980163574,
+          -148.20000004768372,
+          151.79999995231628,
+          332.02500000596046,
+          332.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:7",
+        "mylar_region": "R0767",
+        "mylar_path": "/LAGR:1/CASC:7/GMMR:3",
+        "mylar_body": "B076701",
+        "lead_region": "R0762",
+        "lead_body": "B076201",
+        "side": -1,
+        "old_bounds_cm": [
+          -38.3299980163574,
+          -19.3299980163574,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999962747,
+          336.2249999977648
+        ],
+        "new_bounds_cm": [
+          -38.3299980163574,
+          -19.3299980163574,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999925494,
+          336.22499999403954
+        ],
+        "shift_cm": -3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:7",
+        "mylar_region": "R0768",
+        "mylar_path": "/LAGR:1/CASC:7/GMMR:4",
+        "mylar_body": "B076801",
+        "lead_region": "R0762",
+        "lead_body": "B076201",
+        "side": 1,
+        "old_bounds_cm": [
+          -38.3299980163574,
+          -19.3299980163574,
+          -148.20000004768372,
+          151.79999995231628,
+          336.5250000022352,
+          336.6250000037253
+        ],
+        "new_bounds_cm": [
+          -38.3299980163574,
+          -19.3299980163574,
+          -148.20000004768372,
+          151.79999995231628,
+          336.52500000596046,
+          336.6250000074506
+        ],
+        "shift_cm": 3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:7",
+        "mylar_region": "R0769",
+        "mylar_path": "/LAGR:1/CASC:7/GMMR:5",
+        "mylar_body": "B076901",
+        "lead_region": "R0764",
+        "lead_body": "B076401",
+        "side": -1,
+        "old_bounds_cm": [
+          -38.3299980163574,
+          -19.3299980163574,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6250001899898,
+          340.7250001914799
+        ],
+        "new_bounds_cm": [
+          -38.3299980163574,
+          -19.3299980163574,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6249999925494,
+          340.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:7",
+        "mylar_region": "R0770",
+        "mylar_path": "/LAGR:1/CASC:7/GMMR:6",
+        "mylar_body": "B077001",
+        "lead_region": "R0764",
+        "lead_body": "B076401",
+        "side": 1,
+        "old_bounds_cm": [
+          -38.3299980163574,
+          -19.3299980163574,
+          -148.20000004768372,
+          151.79999995231628,
+          341.0249998085201,
+          341.1249998100102
+        ],
+        "new_bounds_cm": [
+          -38.3299980163574,
+          -19.3299980163574,
+          -148.20000004768372,
+          151.79999995231628,
+          341.02500000596046,
+          341.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:8",
+        "mylar_region": "R0775",
+        "mylar_path": "/LAGR:1/CASC:8/GMMR:1",
+        "mylar_body": "B077501",
+        "lead_region": "R0773",
+        "lead_body": "B077301",
+        "side": -1,
+        "old_bounds_cm": [
+          -19.10999870300293,
+          -0.10999870300292969,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6250001899898,
+          331.7250001914799
+        ],
+        "new_bounds_cm": [
+          -19.10999870300293,
+          -0.10999870300292969,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6249999925494,
+          331.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:8",
+        "mylar_region": "R0776",
+        "mylar_path": "/LAGR:1/CASC:8/GMMR:2",
+        "mylar_body": "B077601",
+        "lead_region": "R0773",
+        "lead_body": "B077301",
+        "side": 1,
+        "old_bounds_cm": [
+          -19.10999870300293,
+          -0.10999870300292969,
+          -148.20000004768372,
+          151.79999995231628,
+          332.0249998085201,
+          332.1249998100102
+        ],
+        "new_bounds_cm": [
+          -19.10999870300293,
+          -0.10999870300292969,
+          -148.20000004768372,
+          151.79999995231628,
+          332.02500000596046,
+          332.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:8",
+        "mylar_region": "R0777",
+        "mylar_path": "/LAGR:1/CASC:8/GMMR:3",
+        "mylar_body": "B077701",
+        "lead_region": "R0772",
+        "lead_body": "B077201",
+        "side": -1,
+        "old_bounds_cm": [
+          -19.10999870300293,
+          -0.10999870300292969,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999962747,
+          336.2249999977648
+        ],
+        "new_bounds_cm": [
+          -19.10999870300293,
+          -0.10999870300292969,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999925494,
+          336.22499999403954
+        ],
+        "shift_cm": -3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:8",
+        "mylar_region": "R0778",
+        "mylar_path": "/LAGR:1/CASC:8/GMMR:4",
+        "mylar_body": "B077801",
+        "lead_region": "R0772",
+        "lead_body": "B077201",
+        "side": 1,
+        "old_bounds_cm": [
+          -19.10999870300293,
+          -0.10999870300292969,
+          -148.20000004768372,
+          151.79999995231628,
+          336.5250000022352,
+          336.6250000037253
+        ],
+        "new_bounds_cm": [
+          -19.10999870300293,
+          -0.10999870300292969,
+          -148.20000004768372,
+          151.79999995231628,
+          336.52500000596046,
+          336.6250000074506
+        ],
+        "shift_cm": 3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:8",
+        "mylar_region": "R0779",
+        "mylar_path": "/LAGR:1/CASC:8/GMMR:5",
+        "mylar_body": "B077901",
+        "lead_region": "R0774",
+        "lead_body": "B077401",
+        "side": -1,
+        "old_bounds_cm": [
+          -19.10999870300293,
+          -0.10999870300292969,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6250001899898,
+          340.7250001914799
+        ],
+        "new_bounds_cm": [
+          -19.10999870300293,
+          -0.10999870300292969,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6249999925494,
+          340.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:8",
+        "mylar_region": "R0780",
+        "mylar_path": "/LAGR:1/CASC:8/GMMR:6",
+        "mylar_body": "B078001",
+        "lead_region": "R0774",
+        "lead_body": "B077401",
+        "side": 1,
+        "old_bounds_cm": [
+          -19.10999870300293,
+          -0.10999870300292969,
+          -148.20000004768372,
+          151.79999995231628,
+          341.0249998085201,
+          341.1249998100102
+        ],
+        "new_bounds_cm": [
+          -19.10999870300293,
+          -0.10999870300292969,
+          -148.20000004768372,
+          151.79999995231628,
+          341.02500000596046,
+          341.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:9",
+        "mylar_region": "R0785",
+        "mylar_path": "/LAGR:1/CASC:9/GMMR:1",
+        "mylar_body": "B078501",
+        "lead_region": "R0783",
+        "lead_body": "B078301",
+        "side": -1,
+        "old_bounds_cm": [
+          0.11000061035155895,
+          19.11000061035156,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6250001899898,
+          331.7250001914799
+        ],
+        "new_bounds_cm": [
+          0.11000061035155895,
+          19.11000061035156,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6249999925494,
+          331.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:9",
+        "mylar_region": "R0786",
+        "mylar_path": "/LAGR:1/CASC:9/GMMR:2",
+        "mylar_body": "B078601",
+        "lead_region": "R0783",
+        "lead_body": "B078301",
+        "side": 1,
+        "old_bounds_cm": [
+          0.11000061035155895,
+          19.11000061035156,
+          -148.20000004768372,
+          151.79999995231628,
+          332.0249998085201,
+          332.1249998100102
+        ],
+        "new_bounds_cm": [
+          0.11000061035155895,
+          19.11000061035156,
+          -148.20000004768372,
+          151.79999995231628,
+          332.02500000596046,
+          332.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:9",
+        "mylar_region": "R0787",
+        "mylar_path": "/LAGR:1/CASC:9/GMMR:3",
+        "mylar_body": "B078701",
+        "lead_region": "R0782",
+        "lead_body": "B078201",
+        "side": -1,
+        "old_bounds_cm": [
+          0.11000061035155895,
+          19.11000061035156,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999962747,
+          336.2249999977648
+        ],
+        "new_bounds_cm": [
+          0.11000061035155895,
+          19.11000061035156,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999925494,
+          336.22499999403954
+        ],
+        "shift_cm": -3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:9",
+        "mylar_region": "R0788",
+        "mylar_path": "/LAGR:1/CASC:9/GMMR:4",
+        "mylar_body": "B078801",
+        "lead_region": "R0782",
+        "lead_body": "B078201",
+        "side": 1,
+        "old_bounds_cm": [
+          0.11000061035155895,
+          19.11000061035156,
+          -148.20000004768372,
+          151.79999995231628,
+          336.5250000022352,
+          336.6250000037253
+        ],
+        "new_bounds_cm": [
+          0.11000061035155895,
+          19.11000061035156,
+          -148.20000004768372,
+          151.79999995231628,
+          336.52500000596046,
+          336.6250000074506
+        ],
+        "shift_cm": 3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:9",
+        "mylar_region": "R0789",
+        "mylar_path": "/LAGR:1/CASC:9/GMMR:5",
+        "mylar_body": "B078901",
+        "lead_region": "R0784",
+        "lead_body": "B078401",
+        "side": -1,
+        "old_bounds_cm": [
+          0.11000061035155895,
+          19.11000061035156,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6250001899898,
+          340.7250001914799
+        ],
+        "new_bounds_cm": [
+          0.11000061035155895,
+          19.11000061035156,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6249999925494,
+          340.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:9",
+        "mylar_region": "R0790",
+        "mylar_path": "/LAGR:1/CASC:9/GMMR:6",
+        "mylar_body": "B079001",
+        "lead_region": "R0784",
+        "lead_body": "B078401",
+        "side": 1,
+        "old_bounds_cm": [
+          0.11000061035155895,
+          19.11000061035156,
+          -148.20000004768372,
+          151.79999995231628,
+          341.0249998085201,
+          341.1249998100102
+        ],
+        "new_bounds_cm": [
+          0.11000061035155895,
+          19.11000061035156,
+          -148.20000004768372,
+          151.79999995231628,
+          341.02500000596046,
+          341.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:10",
+        "mylar_region": "R0795",
+        "mylar_path": "/LAGR:1/CASC:10/GMMR:1",
+        "mylar_body": "B079501",
+        "lead_region": "R0793",
+        "lead_body": "B079301",
+        "side": -1,
+        "old_bounds_cm": [
+          19.329999923705998,
+          38.329999923706,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6250001899898,
+          331.7250001914799
+        ],
+        "new_bounds_cm": [
+          19.329999923705998,
+          38.329999923706,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6249999925494,
+          331.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:10",
+        "mylar_region": "R0796",
+        "mylar_path": "/LAGR:1/CASC:10/GMMR:2",
+        "mylar_body": "B079601",
+        "lead_region": "R0793",
+        "lead_body": "B079301",
+        "side": 1,
+        "old_bounds_cm": [
+          19.329999923705998,
+          38.329999923706,
+          -148.20000004768372,
+          151.79999995231628,
+          332.0249998085201,
+          332.1249998100102
+        ],
+        "new_bounds_cm": [
+          19.329999923705998,
+          38.329999923706,
+          -148.20000004768372,
+          151.79999995231628,
+          332.02500000596046,
+          332.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:10",
+        "mylar_region": "R0797",
+        "mylar_path": "/LAGR:1/CASC:10/GMMR:3",
+        "mylar_body": "B079701",
+        "lead_region": "R0792",
+        "lead_body": "B079201",
+        "side": -1,
+        "old_bounds_cm": [
+          19.329999923705998,
+          38.329999923706,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999962747,
+          336.2249999977648
+        ],
+        "new_bounds_cm": [
+          19.329999923705998,
+          38.329999923706,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999925494,
+          336.22499999403954
+        ],
+        "shift_cm": -3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:10",
+        "mylar_region": "R0798",
+        "mylar_path": "/LAGR:1/CASC:10/GMMR:4",
+        "mylar_body": "B079801",
+        "lead_region": "R0792",
+        "lead_body": "B079201",
+        "side": 1,
+        "old_bounds_cm": [
+          19.329999923705998,
+          38.329999923706,
+          -148.20000004768372,
+          151.79999995231628,
+          336.5250000022352,
+          336.6250000037253
+        ],
+        "new_bounds_cm": [
+          19.329999923705998,
+          38.329999923706,
+          -148.20000004768372,
+          151.79999995231628,
+          336.52500000596046,
+          336.6250000074506
+        ],
+        "shift_cm": 3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:10",
+        "mylar_region": "R0799",
+        "mylar_path": "/LAGR:1/CASC:10/GMMR:5",
+        "mylar_body": "B079901",
+        "lead_region": "R0794",
+        "lead_body": "B079401",
+        "side": -1,
+        "old_bounds_cm": [
+          19.329999923705998,
+          38.329999923706,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6250001899898,
+          340.7250001914799
+        ],
+        "new_bounds_cm": [
+          19.329999923705998,
+          38.329999923706,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6249999925494,
+          340.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:10",
+        "mylar_region": "R0800",
+        "mylar_path": "/LAGR:1/CASC:10/GMMR:6",
+        "mylar_body": "B080001",
+        "lead_region": "R0794",
+        "lead_body": "B079401",
+        "side": 1,
+        "old_bounds_cm": [
+          19.329999923705998,
+          38.329999923706,
+          -148.20000004768372,
+          151.79999995231628,
+          341.0249998085201,
+          341.1249998100102
+        ],
+        "new_bounds_cm": [
+          19.329999923705998,
+          38.329999923706,
+          -148.20000004768372,
+          151.79999995231628,
+          341.02500000596046,
+          341.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:11",
+        "mylar_region": "R0805",
+        "mylar_path": "/LAGR:1/CASC:11/GMMR:1",
+        "mylar_body": "B080501",
+        "lead_region": "R0803",
+        "lead_body": "B080301",
+        "side": -1,
+        "old_bounds_cm": [
+          38.549999237060504,
+          57.549999237060504,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6250001899898,
+          331.7250001914799
+        ],
+        "new_bounds_cm": [
+          38.549999237060504,
+          57.549999237060504,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6249999925494,
+          331.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:11",
+        "mylar_region": "R0806",
+        "mylar_path": "/LAGR:1/CASC:11/GMMR:2",
+        "mylar_body": "B080601",
+        "lead_region": "R0803",
+        "lead_body": "B080301",
+        "side": 1,
+        "old_bounds_cm": [
+          38.549999237060504,
+          57.549999237060504,
+          -148.20000004768372,
+          151.79999995231628,
+          332.0249998085201,
+          332.1249998100102
+        ],
+        "new_bounds_cm": [
+          38.549999237060504,
+          57.549999237060504,
+          -148.20000004768372,
+          151.79999995231628,
+          332.02500000596046,
+          332.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:11",
+        "mylar_region": "R0807",
+        "mylar_path": "/LAGR:1/CASC:11/GMMR:3",
+        "mylar_body": "B080701",
+        "lead_region": "R0802",
+        "lead_body": "B080201",
+        "side": -1,
+        "old_bounds_cm": [
+          38.549999237060504,
+          57.549999237060504,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999962747,
+          336.2249999977648
+        ],
+        "new_bounds_cm": [
+          38.549999237060504,
+          57.549999237060504,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999925494,
+          336.22499999403954
+        ],
+        "shift_cm": -3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:11",
+        "mylar_region": "R0808",
+        "mylar_path": "/LAGR:1/CASC:11/GMMR:4",
+        "mylar_body": "B080801",
+        "lead_region": "R0802",
+        "lead_body": "B080201",
+        "side": 1,
+        "old_bounds_cm": [
+          38.549999237060504,
+          57.549999237060504,
+          -148.20000004768372,
+          151.79999995231628,
+          336.5250000022352,
+          336.6250000037253
+        ],
+        "new_bounds_cm": [
+          38.549999237060504,
+          57.549999237060504,
+          -148.20000004768372,
+          151.79999995231628,
+          336.52500000596046,
+          336.6250000074506
+        ],
+        "shift_cm": 3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:11",
+        "mylar_region": "R0809",
+        "mylar_path": "/LAGR:1/CASC:11/GMMR:5",
+        "mylar_body": "B080901",
+        "lead_region": "R0804",
+        "lead_body": "B080401",
+        "side": -1,
+        "old_bounds_cm": [
+          38.549999237060504,
+          57.549999237060504,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6250001899898,
+          340.7250001914799
+        ],
+        "new_bounds_cm": [
+          38.549999237060504,
+          57.549999237060504,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6249999925494,
+          340.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:11",
+        "mylar_region": "R0810",
+        "mylar_path": "/LAGR:1/CASC:11/GMMR:6",
+        "mylar_body": "B081001",
+        "lead_region": "R0804",
+        "lead_body": "B080401",
+        "side": 1,
+        "old_bounds_cm": [
+          38.549999237060504,
+          57.549999237060504,
+          -148.20000004768372,
+          151.79999995231628,
+          341.0249998085201,
+          341.1249998100102
+        ],
+        "new_bounds_cm": [
+          38.549999237060504,
+          57.549999237060504,
+          -148.20000004768372,
+          151.79999995231628,
+          341.02500000596046,
+          341.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:12",
+        "mylar_region": "R0815",
+        "mylar_path": "/LAGR:1/CASC:12/GMMR:1",
+        "mylar_body": "B081501",
+        "lead_region": "R0813",
+        "lead_body": "B081301",
+        "side": -1,
+        "old_bounds_cm": [
+          57.76999664306639,
+          76.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6250001899898,
+          331.7250001914799
+        ],
+        "new_bounds_cm": [
+          57.76999664306639,
+          76.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6249999925494,
+          331.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:12",
+        "mylar_region": "R0816",
+        "mylar_path": "/LAGR:1/CASC:12/GMMR:2",
+        "mylar_body": "B081601",
+        "lead_region": "R0813",
+        "lead_body": "B081301",
+        "side": 1,
+        "old_bounds_cm": [
+          57.76999664306639,
+          76.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          332.0249998085201,
+          332.1249998100102
+        ],
+        "new_bounds_cm": [
+          57.76999664306639,
+          76.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          332.02500000596046,
+          332.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:12",
+        "mylar_region": "R0817",
+        "mylar_path": "/LAGR:1/CASC:12/GMMR:3",
+        "mylar_body": "B081701",
+        "lead_region": "R0812",
+        "lead_body": "B081201",
+        "side": -1,
+        "old_bounds_cm": [
+          57.76999664306639,
+          76.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999962747,
+          336.2249999977648
+        ],
+        "new_bounds_cm": [
+          57.76999664306639,
+          76.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999925494,
+          336.22499999403954
+        ],
+        "shift_cm": -3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:12",
+        "mylar_region": "R0818",
+        "mylar_path": "/LAGR:1/CASC:12/GMMR:4",
+        "mylar_body": "B081801",
+        "lead_region": "R0812",
+        "lead_body": "B081201",
+        "side": 1,
+        "old_bounds_cm": [
+          57.76999664306639,
+          76.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          336.5250000022352,
+          336.6250000037253
+        ],
+        "new_bounds_cm": [
+          57.76999664306639,
+          76.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          336.52500000596046,
+          336.6250000074506
+        ],
+        "shift_cm": 3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:12",
+        "mylar_region": "R0819",
+        "mylar_path": "/LAGR:1/CASC:12/GMMR:5",
+        "mylar_body": "B081901",
+        "lead_region": "R0814",
+        "lead_body": "B081401",
+        "side": -1,
+        "old_bounds_cm": [
+          57.76999664306639,
+          76.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6250001899898,
+          340.7250001914799
+        ],
+        "new_bounds_cm": [
+          57.76999664306639,
+          76.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6249999925494,
+          340.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:12",
+        "mylar_region": "R0820",
+        "mylar_path": "/LAGR:1/CASC:12/GMMR:6",
+        "mylar_body": "B082001",
+        "lead_region": "R0814",
+        "lead_body": "B081401",
+        "side": 1,
+        "old_bounds_cm": [
+          57.76999664306639,
+          76.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          341.0249998085201,
+          341.1249998100102
+        ],
+        "new_bounds_cm": [
+          57.76999664306639,
+          76.76999664306639,
+          -148.20000004768372,
+          151.79999995231628,
+          341.02500000596046,
+          341.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:13",
+        "mylar_region": "R0825",
+        "mylar_path": "/LAGR:1/CASC:13/GMMR:1",
+        "mylar_body": "B082501",
+        "lead_region": "R0823",
+        "lead_body": "B082301",
+        "side": -1,
+        "old_bounds_cm": [
+          76.9899978637695,
+          95.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6250001899898,
+          331.7250001914799
+        ],
+        "new_bounds_cm": [
+          76.9899978637695,
+          95.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6249999925494,
+          331.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:13",
+        "mylar_region": "R0826",
+        "mylar_path": "/LAGR:1/CASC:13/GMMR:2",
+        "mylar_body": "B082601",
+        "lead_region": "R0823",
+        "lead_body": "B082301",
+        "side": 1,
+        "old_bounds_cm": [
+          76.9899978637695,
+          95.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          332.0249998085201,
+          332.1249998100102
+        ],
+        "new_bounds_cm": [
+          76.9899978637695,
+          95.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          332.02500000596046,
+          332.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:13",
+        "mylar_region": "R0827",
+        "mylar_path": "/LAGR:1/CASC:13/GMMR:3",
+        "mylar_body": "B082701",
+        "lead_region": "R0822",
+        "lead_body": "B082201",
+        "side": -1,
+        "old_bounds_cm": [
+          76.9899978637695,
+          95.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999962747,
+          336.2249999977648
+        ],
+        "new_bounds_cm": [
+          76.9899978637695,
+          95.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999925494,
+          336.22499999403954
+        ],
+        "shift_cm": -3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:13",
+        "mylar_region": "R0828",
+        "mylar_path": "/LAGR:1/CASC:13/GMMR:4",
+        "mylar_body": "B082801",
+        "lead_region": "R0822",
+        "lead_body": "B082201",
+        "side": 1,
+        "old_bounds_cm": [
+          76.9899978637695,
+          95.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          336.5250000022352,
+          336.6250000037253
+        ],
+        "new_bounds_cm": [
+          76.9899978637695,
+          95.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          336.52500000596046,
+          336.6250000074506
+        ],
+        "shift_cm": 3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:13",
+        "mylar_region": "R0829",
+        "mylar_path": "/LAGR:1/CASC:13/GMMR:5",
+        "mylar_body": "B082901",
+        "lead_region": "R0824",
+        "lead_body": "B082401",
+        "side": -1,
+        "old_bounds_cm": [
+          76.9899978637695,
+          95.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6250001899898,
+          340.7250001914799
+        ],
+        "new_bounds_cm": [
+          76.9899978637695,
+          95.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6249999925494,
+          340.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:13",
+        "mylar_region": "R0830",
+        "mylar_path": "/LAGR:1/CASC:13/GMMR:6",
+        "mylar_body": "B083001",
+        "lead_region": "R0824",
+        "lead_body": "B082401",
+        "side": 1,
+        "old_bounds_cm": [
+          76.9899978637695,
+          95.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          341.0249998085201,
+          341.1249998100102
+        ],
+        "new_bounds_cm": [
+          76.9899978637695,
+          95.9899978637695,
+          -148.20000004768372,
+          151.79999995231628,
+          341.02500000596046,
+          341.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:14",
+        "mylar_region": "R0835",
+        "mylar_path": "/LAGR:1/CASC:14/GMMR:1",
+        "mylar_body": "B083501",
+        "lead_region": "R0833",
+        "lead_body": "B083301",
+        "side": -1,
+        "old_bounds_cm": [
+          96.209999084473,
+          115.209999084473,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6250001899898,
+          331.7250001914799
+        ],
+        "new_bounds_cm": [
+          96.209999084473,
+          115.209999084473,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6249999925494,
+          331.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:14",
+        "mylar_region": "R0836",
+        "mylar_path": "/LAGR:1/CASC:14/GMMR:2",
+        "mylar_body": "B083601",
+        "lead_region": "R0833",
+        "lead_body": "B083301",
+        "side": 1,
+        "old_bounds_cm": [
+          96.209999084473,
+          115.209999084473,
+          -148.20000004768372,
+          151.79999995231628,
+          332.0249998085201,
+          332.1249998100102
+        ],
+        "new_bounds_cm": [
+          96.209999084473,
+          115.209999084473,
+          -148.20000004768372,
+          151.79999995231628,
+          332.02500000596046,
+          332.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:14",
+        "mylar_region": "R0837",
+        "mylar_path": "/LAGR:1/CASC:14/GMMR:3",
+        "mylar_body": "B083701",
+        "lead_region": "R0832",
+        "lead_body": "B083201",
+        "side": -1,
+        "old_bounds_cm": [
+          96.209999084473,
+          115.209999084473,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999962747,
+          336.2249999977648
+        ],
+        "new_bounds_cm": [
+          96.209999084473,
+          115.209999084473,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999925494,
+          336.22499999403954
+        ],
+        "shift_cm": -3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:14",
+        "mylar_region": "R0838",
+        "mylar_path": "/LAGR:1/CASC:14/GMMR:4",
+        "mylar_body": "B083801",
+        "lead_region": "R0832",
+        "lead_body": "B083201",
+        "side": 1,
+        "old_bounds_cm": [
+          96.209999084473,
+          115.209999084473,
+          -148.20000004768372,
+          151.79999995231628,
+          336.5250000022352,
+          336.6250000037253
+        ],
+        "new_bounds_cm": [
+          96.209999084473,
+          115.209999084473,
+          -148.20000004768372,
+          151.79999995231628,
+          336.52500000596046,
+          336.6250000074506
+        ],
+        "shift_cm": 3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:14",
+        "mylar_region": "R0839",
+        "mylar_path": "/LAGR:1/CASC:14/GMMR:5",
+        "mylar_body": "B083901",
+        "lead_region": "R0834",
+        "lead_body": "B083401",
+        "side": -1,
+        "old_bounds_cm": [
+          96.209999084473,
+          115.209999084473,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6250001899898,
+          340.7250001914799
+        ],
+        "new_bounds_cm": [
+          96.209999084473,
+          115.209999084473,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6249999925494,
+          340.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:14",
+        "mylar_region": "R0840",
+        "mylar_path": "/LAGR:1/CASC:14/GMMR:6",
+        "mylar_body": "B084001",
+        "lead_region": "R0834",
+        "lead_body": "B083401",
+        "side": 1,
+        "old_bounds_cm": [
+          96.209999084473,
+          115.209999084473,
+          -148.20000004768372,
+          151.79999995231628,
+          341.0249998085201,
+          341.1249998100102
+        ],
+        "new_bounds_cm": [
+          96.209999084473,
+          115.209999084473,
+          -148.20000004768372,
+          151.79999995231628,
+          341.02500000596046,
+          341.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:15",
+        "mylar_region": "R0845",
+        "mylar_path": "/LAGR:1/CASC:15/GMMR:1",
+        "mylar_body": "B084501",
+        "lead_region": "R0843",
+        "lead_body": "B084301",
+        "side": -1,
+        "old_bounds_cm": [
+          115.429992675781,
+          134.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6250001899898,
+          331.7250001914799
+        ],
+        "new_bounds_cm": [
+          115.429992675781,
+          134.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6249999925494,
+          331.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:15",
+        "mylar_region": "R0846",
+        "mylar_path": "/LAGR:1/CASC:15/GMMR:2",
+        "mylar_body": "B084601",
+        "lead_region": "R0843",
+        "lead_body": "B084301",
+        "side": 1,
+        "old_bounds_cm": [
+          115.429992675781,
+          134.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          332.0249998085201,
+          332.1249998100102
+        ],
+        "new_bounds_cm": [
+          115.429992675781,
+          134.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          332.02500000596046,
+          332.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:15",
+        "mylar_region": "R0847",
+        "mylar_path": "/LAGR:1/CASC:15/GMMR:3",
+        "mylar_body": "B084701",
+        "lead_region": "R0842",
+        "lead_body": "B084201",
+        "side": -1,
+        "old_bounds_cm": [
+          115.429992675781,
+          134.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999962747,
+          336.2249999977648
+        ],
+        "new_bounds_cm": [
+          115.429992675781,
+          134.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999925494,
+          336.22499999403954
+        ],
+        "shift_cm": -3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:15",
+        "mylar_region": "R0848",
+        "mylar_path": "/LAGR:1/CASC:15/GMMR:4",
+        "mylar_body": "B084801",
+        "lead_region": "R0842",
+        "lead_body": "B084201",
+        "side": 1,
+        "old_bounds_cm": [
+          115.429992675781,
+          134.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          336.5250000022352,
+          336.6250000037253
+        ],
+        "new_bounds_cm": [
+          115.429992675781,
+          134.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          336.52500000596046,
+          336.6250000074506
+        ],
+        "shift_cm": 3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:15",
+        "mylar_region": "R0849",
+        "mylar_path": "/LAGR:1/CASC:15/GMMR:5",
+        "mylar_body": "B084901",
+        "lead_region": "R0844",
+        "lead_body": "B084401",
+        "side": -1,
+        "old_bounds_cm": [
+          115.429992675781,
+          134.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6250001899898,
+          340.7250001914799
+        ],
+        "new_bounds_cm": [
+          115.429992675781,
+          134.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6249999925494,
+          340.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:15",
+        "mylar_region": "R0850",
+        "mylar_path": "/LAGR:1/CASC:15/GMMR:6",
+        "mylar_body": "B085001",
+        "lead_region": "R0844",
+        "lead_body": "B084401",
+        "side": 1,
+        "old_bounds_cm": [
+          115.429992675781,
+          134.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          341.0249998085201,
+          341.1249998100102
+        ],
+        "new_bounds_cm": [
+          115.429992675781,
+          134.429992675781,
+          -148.20000004768372,
+          151.79999995231628,
+          341.02500000596046,
+          341.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:16",
+        "mylar_region": "R0855",
+        "mylar_path": "/LAGR:1/CASC:16/GMMR:1",
+        "mylar_body": "B085501",
+        "lead_region": "R0853",
+        "lead_body": "B085301",
+        "side": -1,
+        "old_bounds_cm": [
+          134.649993896484,
+          153.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6250001899898,
+          331.7250001914799
+        ],
+        "new_bounds_cm": [
+          134.649993896484,
+          153.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          331.6249999925494,
+          331.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:16",
+        "mylar_region": "R0856",
+        "mylar_path": "/LAGR:1/CASC:16/GMMR:2",
+        "mylar_body": "B085601",
+        "lead_region": "R0853",
+        "lead_body": "B085301",
+        "side": 1,
+        "old_bounds_cm": [
+          134.649993896484,
+          153.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          332.0249998085201,
+          332.1249998100102
+        ],
+        "new_bounds_cm": [
+          134.649993896484,
+          153.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          332.02500000596046,
+          332.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:16",
+        "mylar_region": "R0857",
+        "mylar_path": "/LAGR:1/CASC:16/GMMR:3",
+        "mylar_body": "B085701",
+        "lead_region": "R0852",
+        "lead_body": "B085201",
+        "side": -1,
+        "old_bounds_cm": [
+          134.649993896484,
+          153.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999962747,
+          336.2249999977648
+        ],
+        "new_bounds_cm": [
+          134.649993896484,
+          153.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          336.1249999925494,
+          336.22499999403954
+        ],
+        "shift_cm": -3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:16",
+        "mylar_region": "R0858",
+        "mylar_path": "/LAGR:1/CASC:16/GMMR:4",
+        "mylar_body": "B085801",
+        "lead_region": "R0852",
+        "lead_body": "B085201",
+        "side": 1,
+        "old_bounds_cm": [
+          134.649993896484,
+          153.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          336.5250000022352,
+          336.6250000037253
+        ],
+        "new_bounds_cm": [
+          134.649993896484,
+          153.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          336.52500000596046,
+          336.6250000074506
+        ],
+        "shift_cm": 3.725290298461914e-09,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 1.6763806343078613e-08,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:16",
+        "mylar_region": "R0859",
+        "mylar_path": "/LAGR:1/CASC:16/GMMR:5",
+        "mylar_body": "B085901",
+        "lead_region": "R0854",
+        "lead_body": "B085401",
+        "side": -1,
+        "old_bounds_cm": [
+          134.649993896484,
+          153.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6250001899898,
+          340.7250001914799
+        ],
+        "new_bounds_cm": [
+          134.649993896484,
+          153.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          340.6249999925494,
+          340.72499999403954
+        ],
+        "shift_cm": -1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      },
+      {
+        "module_path": "/LAGR:1/CASC:16",
+        "mylar_region": "R0860",
+        "mylar_path": "/LAGR:1/CASC:16/GMMR:6",
+        "mylar_body": "B086001",
+        "lead_region": "R0854",
+        "lead_body": "B085401",
+        "side": 1,
+        "old_bounds_cm": [
+          134.649993896484,
+          153.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          341.0249998085201,
+          341.1249998100102
+        ],
+        "new_bounds_cm": [
+          134.649993896484,
+          153.649993896484,
+          -148.20000004768372,
+          151.79999995231628,
+          341.02500000596046,
+          341.1250000074506
+        ],
+        "shift_cm": 1.9744038581848145e-07,
+        "exported_thickness_cm": 0.10000000149011612,
+        "float32_export_bound_cm": 2.477318048477173e-07,
+        "float64_construction_bound_cm": 4.9045212335840915e-12
+      }
+    ]
+  },
+  "status": "candidate_pending_native_navigation"
+}

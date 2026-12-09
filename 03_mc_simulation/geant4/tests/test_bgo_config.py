@@ -8,7 +8,7 @@ import struct
 import pytest
 
 ROOT=Path(__file__).resolve().parents[3]
-SPEC=importlib.util.spec_from_file_location('bgo_config',ROOT/'03_mc_simulation/geant4/bgo_config.py')
+SPEC=importlib.util.spec_from_file_location('bgo_config',ROOT/'03_mc_simulation/geant4/tests/reference_import/bgo_config.py')
 CONFIG=importlib.util.module_from_spec(SPEC); SPEC.loader.exec_module(CONFIG)
 DATA=ROOT/'docs/reference/fortran/prog/data'
 

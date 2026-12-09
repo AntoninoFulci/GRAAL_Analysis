@@ -12,7 +12,8 @@ SAMPLE_NAMES = ('raw_bdt', 'raw_bdt_core', 'raw_bdt_tails')
 
 
 def compare_candle_samples(samples, points, exposures, energy_edges, phi_edges, *, estimator,
-                           selected_phi_bins=None, replicas=0, seed=1208, run_strata=None, workers=1):
+                           selected_phi_bins=None, replicas=0, seed=1208, run_strata=None, workers=1,
+                           azimuth_policy="pair_sum"):
     """Keep missing covariance missing; optional bootstrap holds the fitted contour fixed.
 
     Runs are drawn once for all three overlapping samples and their exposure
@@ -29,7 +30,8 @@ def compare_candle_samples(samples, points, exposures, energy_edges, phi_edges, 
         for row in rows:
             row['delta_run_error'] = None
         comparisons[label] = dict(sample_names=names, rows=rows, bootstrap=None)
-    report = dict(schema=1, sample_counts={name: len(samples[name]) for name in SAMPLE_NAMES},
+    report = dict(schema=1, azimuth_policy=azimuth_policy,
+                  sample_counts={name: len(samples[name]) for name in SAMPLE_NAMES},
                   comparisons=comparisons, uncertainty_status='not_evaluated',
                   contour_uncertainty='not_evaluated; fitted contour held fixed',
                   interpretation='selection diagnostic; no independence assumption for full/core',
@@ -50,7 +52,8 @@ def compare_candle_samples(samples, points, exposures, energy_edges, phi_edges, 
         for name in SAMPLE_NAMES:
             result = extract_sample(sample_name=name, events=replica_samples[name],
                 exposures=replica_exposures, estimator=estimator, retain_ratio_objects=False,
-                energy_edges=energy_edges, phi_edges=phi_edges, selected_phi_bins=selected_phi_bins)
+                energy_edges=energy_edges, phi_edges=phi_edges, selected_phi_bins=selected_phi_bins,
+                azimuth_policy=azimuth_policy)
             lookups[name] = point_map(result.points)
         return np.array([lookups[name][key].point.sigma
                          if key in lookups[name] and lookups[name][key].point.diagnostics.converged else np.nan

@@ -21,7 +21,7 @@ def evidence(tmp_path_factory):
     (output/'forward-reconstruction-oracle-counts.json').write_text(json.dumps(dict(original_source_comparisons=dict(COMPARISONS),guarded_random_domains=dict(UNSUPPORTED)),indent=2)+'\n')
 
 def module(name):
-    spec=importlib.util.spec_from_file_location(name,G4/('tests/generate_forward_kernels.py' if name=='generator' else 'forward_config.py'))
+    spec=importlib.util.spec_from_file_location(name,G4/('tests/generate_forward_kernels.py' if name=='generator' else 'tests/reference_import/forward_config.py'))
     m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
 
 def run(args,**kw):
@@ -55,6 +55,7 @@ def payload(case,cfg):
 
 def compare(case,bins,cfg):
     p=payload(case,cfg);modern=run([bins[0]],input=p);old=run([bins[1]],input=p)
+    assert run([bins[0], "on"],input=p)==modern, "provenance changed native numerical fields/order"
     a,b=modern.split(),old.split();assert len(a)==len(b),(case,modern,old)
     for i,(x,y) in enumerate(zip(a,b)):
         try: fx,fy=float(x),float(y)
@@ -134,7 +135,7 @@ def test_undefined_source_paths_are_not_oracle_goldens(bins,cfg):
     for case in cases:assert 'UNSUPPORTED' in run([bins[0]],input=payload(case,cfg))
 
 def test_config_explicit_run_geometry_and_atomic_tables(tmp_path):
-    spec=importlib.util.spec_from_file_location('reconstruction_config',G4/'forward_reconstruction_config.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+    spec=importlib.util.spec_from_file_location('reconstruction_config',G4/'tests/reference_import/forward_reconstruction_config.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
     data=ROOT/'docs/reference/fortran/prog/data'
     with pytest.raises(TypeError):m.read_selected26_forward_reconstruction(data)
     for bad in (True,-1,65536,4300.0):
@@ -151,11 +152,45 @@ def test_config_explicit_run_geometry_and_atomic_tables(tmp_path):
     with pytest.raises(FileExistsError):m.write_forward_reconstruction_config(data,target,source_run=4300)
     assert not list(tmp_path.glob('*.partial'))
 
-def test_source_run1321_only_rejects_traversed_undefined_alignment(bins,cfg):
+def test_source_run1321_uses_nominal_mc_endpoints(bins,cfg):
     for case in (dict(mode=2),dict(mode=2,s=[shower_digit(cfg,8)]),dict(mode=2,s=[[8,0,0,0,0]],p=[pc()],h=[wall_digit(cfg,13)])):
         case['config']=[94.4,134.4,301.53,1321,0,1];compare(case,bins,cfg)
     case=dict(mode=2,s=[shower_digit(cfg,8)],p=[pc()],h=[wall_digit(cfg,13)],config=[94.4,134.4,301.53,1321,0,1])
-    assert 'RUSSWALL.alignment' in run([bins[0]],input=payload(case,cfg))
+    # The original selects exactly the same four nominal coordinates before
+    # run 833. Compare that defined MC branch as an independent oracle.
+    nominal = dict(case, config=[94.4,134.4,301.53,832,0,1])
+    assert run([bins[0]], input=payload(case,cfg)) == compare(nominal,bins,cfg)
+
+
+def test_measured_one_plane_thresholds_mc1321(bins,cfg):
+    config=[94.4,134.4,301.53,1321,0,1]
+    for distance, expected in ((0,1),(15,2)):
+        case=dict(mode=1,h=[wall_digit(cfg,12),wall_digit(cfg,13,pos=distance)],config=config)
+        result=run([bins[0]],input=payload(case,cfg))
+        assert result.startswith(f'W {expected} 2 0 '), result
+        assert (' -11 ' in result)==(expected==1)
+        for other in ([94.4,134.4,301.53,1321,0,0],[94.4,134.4,301.53,1324,0,1]):
+            assert 'WALL_CLUS.TH_DIF' in run([bins[0]],input=payload(dict(case,config=other),cfg))
+    # An inert W1 row initializes the archived MC energy threshold and
+    # contributes no coincidence. Run 832 supplies nominal endpoints.
+    case=dict(mode=2,v=[wall_digit(cfg,13,plane=1)],s=[shower_digit(cfg,8)],p=[pc()],config=config)
+    oracle=dict(case,h=[[1,0,0,0,0]],config=[94.4,134.4,301.53,832,0,1])
+    assert run([bins[0]],input=payload(case,cfg)) == compare(oracle,bins,cfg)
+    assert 'RUSSWALL.EOWLIM' in run([bins[0]],input=payload(dict(case,config=[94.4,134.4,301.53,1321,0,0]),cfg))
+
+
+def test_russwall_alignment_recovers_only_a_measured_planar_orsay_match(bins,cfg):
+    case = dict(h=[wall_digit(cfg,14,0)], v=[wall_digit(cfg,14,0,plane=1)],
+                s=[shower_digit(cfg,8)], p=[pc(2,2)], config=[94,134.4,300,1324,0,1])
+    result = run([bins[0]], input=payload(case,cfg))
+    assert 'UNSUPPORTED RUSSWALL.alignment' in result
+    orsay = compare(dict(case, s=[]),bins,cfg)
+    assert 'AM 6 1 1 0' in orsay
+    assert '\nA ' in result
+    assert result.split('\nA ', 1)[1] == orsay.split('\nA ', 1)[1]
+    unmatched = run([bins[0]], input=payload(dict(case,p=[pc(45,45)]),cfg))
+    assert 'UNSUPPORTED RUSSWALL.alignment' in unmatched
+    assert 'UNSUPPORTED measured forward reconstruction dependency unavailable' in unmatched
 
 def test_association_first_tie_and_no_endpoint_reuse(bins,cfg):
     c=dict(mode=3,p=[pc(),pc()],wall=[wc(),wc()],rw=[rw(),rw()])

@@ -13,7 +13,7 @@ from tests.test_digitize import ROOT, SCHEMAS as BASE_SCHEMAS, STEP_INTS, STEP_D
 from mc_simulation.geant4 import cylinders as launcher
 from mc_simulation.geant4.cylinder_config import write_cylinder_config
 
-DATA = Path(__file__).resolve().parents[1] / "docs/reference/fortran/prog/data"
+DATA = Path(__file__).resolve().parents[1] / "data/geant4_response/selected26_legacy09_v1"
 SCHEMAS = copy.deepcopy(BASE_SCHEMAS)
 SCHEMAS["cylinder_step_context"] = dict(run="int32", event="int32", source_step_entry="uint64", callback_index="uint64", passive_epoch="uint64")
 CONTEXT = dict(schema_version=1, scope="all_central_sensitive_steps", source_tree="detector_steps", source_entry_origin=0,
@@ -146,6 +146,31 @@ def test_empty_input_preserves_each_event_and_noise(native,config,tmp_path,event
     assert len(table(response,"cylinder_tracks")["run"])==0
 
 
+def test_sixth_accepted_wire_returns_known_empty_tracks(native,config,tmp_path):
+    steps = []
+    # Five and five intersections, then six and one, then seven and seven.
+    for event, chamber_counts in enumerate(((5,5), (6,1), (7,7))):
+        for chamber, count in enumerate(chamber_counts, start=1):
+            radius = 50. if chamber==1 else 85.
+            for i in range(count):
+                phi = 2*math.pi*(i+.27)/count
+                xy = dict(pre_x_mm=radius*math.cos(phi), pre_y_mm=radius*math.sin(phi))
+                steps.extend([step(f"CYL{chamber}", event, **xy),
+                              step(f"CYG{2*chamber}", event, edep_MeV=.003, **xy)])
+    source = write_input(tmp_path/"input.root", fixtures(steps, passive={0:1,1:1,2:1}, events=3))
+    result = run(native, source, config, tmp_path/"out")
+    assert result.returncode==0, result.stderr
+    response = tmp_path/"out/cylinders.root"
+    ledger = table(response, "cylinder_events")
+    assert ledger["tracking_unsupported"].tolist()==[0,0,0]
+    assert ledger["tracking_status"].tolist()==[0,100,200]
+    assert ledger["tracks"].tolist()==[5,0,0]
+    assert ledger["status"].tolist()==["diagnostic_complete"]*3
+    with uproot.open(response) as root:
+        assert json.loads(str(root["metadata"]))["association_limit_empty"] is True
+        assert json.loads(str(root["summary"]))["unsupported_events"]==0
+
+
 @pytest.mark.parametrize("case",["cross_event_assignment","passive_discard","unresolved","unknown","invalid_index","overflow"])
 def test_saved_state_cross_event_and_unsupported_never_track(native,config,tmp_path,case):
     if case=="overflow":
@@ -245,7 +270,7 @@ def test_config_types_metadata_and_fixed_profile(native,config,tmp_path,case):
     elif case=="scalar_wrong_type": scalars["nfc1"]=scalars["nfc1"].astype("float64")
     elif case=="config_mode": metadata["mode"]="legacy09_diagnostic"
     elif case=="unsupported_scalar": scalars["sigct"][0]=metadata["sigct"]=0.
-    elif case=="source_hash": metadata["sources"][9]["sha256"]="bad"
+    elif case=="source_hash": metadata["reference_sources"][9]["sha256"]="bad"
     text=json.dumps(metadata)
     if case=="json_duplicate": text=text[:-1]+',"mode":"selected26_old_cyl_diagnostic"}'
     elif case=="json_malformed": text="{bad"
@@ -294,7 +319,7 @@ def test_launcher_sha256_root_provenance(native,tmp_path):
     assert provenance["config_sha256"]==launcher.sha256(response.parent.parent/"cylinder_config.root")
     assert provenance["executable_sha256"]==launcher.sha256(native)
     assert any(p.endswith("NewPlan.hh") for p in provenance["code_sha256"])
-    for path,digest in {**provenance["code_sha256"],**provenance["legacy_source_sha256"]}.items():
+    for path,digest in {**provenance["code_sha256"],**provenance["configuration_source_sha256"]}.items():
         assert launcher.sha256(path)==digest
     with pytest.raises(FileExistsError): launcher.reconstruct(source,DATA,tmp_path/"launch",native,123)
 

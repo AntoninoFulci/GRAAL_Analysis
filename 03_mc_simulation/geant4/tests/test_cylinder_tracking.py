@@ -198,7 +198,7 @@ def test_original_associations_sharing_ties_cuts_and_overflows(binaries):
     cases = [{"config": controlled(), "wires": wires, "strips": strips}
              for wires in ([[1], [1]], [[128], [192]], [[1, 2], [1, 2]],
                            [[1, 1], [1, 1]], [[1, 2, 3, 4, 5], [1, 2, 3, 4, 5]],
-                           [[1, 2, 3, 4, 5, 6], [1]], [[1] * 21, [1]],
+                           [[1, 2, 3, 4, 5, 6], [1]], [list(range(1,7))]*2, [[1] * 21, [1]],
                            [[1], [1] * 21])]
     # DPHI equality is accepted, DZ equality rejected (binary32 neighbors).
     for dphi in [neighbor(.46875, -1), .46875, neighbor(.46875, 1)]:

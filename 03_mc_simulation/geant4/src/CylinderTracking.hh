@@ -61,8 +61,14 @@ inline Config old_cyl_simulation_config() {
 }
 enum Unsupported : std::uint32_t {
   Supported=0, InvalidConfig=1u, InvalidDigit=2u, RawCapacityExceeded=4u,
-  CathodeCandidateScratchOverflow=8u, NonFiniteArithmetic=16u
+  CathodeCandidateScratchOverflow=8u, // Historical output bit.
+  NonFiniteArithmetic=16u
 };
+// ASSOCIATION_CYLINDRES clears the affected chamber on its sixth accepted
+// association. ASSOCIATION_CHAMBRES then returns a defined empty track list.
+inline bool association_limit(int legacy_status) {
+  return legacy_status==100 || legacy_status==200;
+}
 struct Cluster {
   int multiplicity=0;
   float center_cm=0,charge=0;
@@ -200,11 +206,13 @@ inline std::vector<Cluster> cathode(const std::vector<StripDigit>& input,
 }
 inline std::vector<Association> associate(const std::vector<Cluster>& first,
     const std::vector<Cluster>& second,const std::vector<Group>& groups,
-    const Config& config,int chamber,int& status,std::uint32_t& unsupported) {
+    const Config& config,int chamber,int& status) {
   std::vector<Association> out;
   if(first.empty() || second.empty() || groups.empty()) return out;
   struct Candidate { int index; float z; };
   for(std::size_t w=0;w<groups.size();++w) {
+    // Size the temporary indices for the cathode clusters being compared.
+    // The five-association limit applies after the minimum-|dz| test.
     std::array<std::vector<Candidate>,2> candidates;
     for(int p=0;p<2;++p) {
       const auto& clusters=p==0?first:second;
@@ -218,9 +226,6 @@ inline std::vector<Association> associate(const std::vector<Cluster>& first,
             candidates[p].push_back({static_cast<int>(k),z});
         }
       }
-      // IND_BAND{1,2}_TEMP is declared length5 in the ORIGINAL routine,
-      // even though its other scratch arrays are length20.
-      if(candidates[p].size()>5) { unsupported|=CathodeCandidateScratchOverflow; return {}; }
     }
     float dz_min=1000000.f; int i1=-1,i2=-1;
     for(std::size_t i=0;i<candidates[0].size();++i)
@@ -282,7 +287,7 @@ inline Reconstruction reconstruct(const Digits& digits,const Config& config) {
       if(phi>=360.f) phi=phi-360.f;
       out.groups[ch].push_back({1,phi,i});
     }
-    out.associations[ch]=detail::associate(out.clusters[2*ch],out.clusters[2*ch+1],out.groups[ch],config,ch,out.association_status[ch],out.unsupported);
+    out.associations[ch]=detail::associate(out.clusters[2*ch],out.clusters[2*ch+1],out.groups[ch],config,ch,out.association_status[ch]);
   }
   if(!out.unsupported) {
     struct Pair { int first,second; float delta; };

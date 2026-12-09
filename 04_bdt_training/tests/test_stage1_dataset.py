@@ -311,3 +311,93 @@ def test_dataset_rejects_incomplete_or_invalid_loss_seed_policy(tmp_path, seed, 
     dataset = replace(dataset, metadata=replace(dataset.metadata, loss_seed=seed, loss_seed_policy=policy))
     with pytest.raises(ValueError, match="loss.seed|seed.policy"):
         stage1_dataset.save_stage1_dataset(tmp_path / "invalid.npz", dataset)
+
+
+def test_geant4_metadata_requires_identity_and_round_trips(tmp_path):
+    detector = dict(schema=1, backend='geant4', input_manifest_sha256='a' * 64,
+                    selection_stage='h85_pre_stage1', response_status='diagnostic_uncertified',
+                    channels=['eta_pi0', 'pi0pi0'])
+    expected = _dataset()
+    rows = stage1_dataset.Stage1Rows(
+        origin_id=np.array([f"{'b' * 64}:{i}" for i in range(20)]),
+        channel=np.where(expected.y == 1, "eta_pi0", "pi0pi0"), profile=np.full(20, "uv"),
+        detector_variant=np.full(20, "synthetic"), split=np.tile([0, 1, 2, 0, 1], 4))
+    expected = replace(expected, rows=rows, split_origins=rows.origin_id, split_assignment=rows.split, split_channels=rows.channel, metadata=replace(expected.metadata, detector_training=detector,
+        beam_profile="uv", energy_min_gev=1.1, energy_max_gev=1.5))
+    path = tmp_path / 'observed.npz'
+    stage1_dataset.save_stage1_dataset(path, expected)
+    actual = stage1_dataset.load_stage1_dataset(path)
+    assert actual.metadata.detector_training == detector
+    assert actual.rows.reconstructed_beam_energy_gev is None
+    with np.load(path) as stored:
+        assert "reconstructed_beam_energy_gev" not in stored
+    with pytest.raises(ValueError):
+        stage1_dataset.save_stage1_dataset(path, replace(expected, metadata=replace(expected.metadata, detector_training={**detector, 'input_manifest_sha256': 'bad'})))
+
+
+def test_final_weighted_roundtrip_rechecks_cell_counts_and_beam_precision(tmp_path):
+    from graal_common.stage1.training_support import MIN_FINAL_TRAIN_PER_CELL, required_channels
+
+    channels = sorted(required_channels("vis"))
+    edges = np.linspace(.9313, 1.1, 18)
+    centers = (edges[:-1] + edges[1:]) / 2
+    just_below = np.nextafter(edges[1], -np.inf)
+    assert np.float32(just_below) == np.float32(edges[1])
+    one_channel = np.r_[just_below, np.repeat(centers, MIN_FINAL_TRAIN_PER_CELL),
+                        edges[0], edges[-1]]
+    energy = np.tile(one_channel, len(channels))
+    split = np.tile(np.r_[np.zeros(len(one_channel) - 2, dtype=np.int8), 1, 2], len(channels))
+    labels = np.repeat(channels, len(one_channel))
+    origins = np.arange(len(energy)).astype(str)
+    rows = stage1_dataset.Stage1Rows(
+        origin_id=origins, channel=labels, profile=np.full(len(energy), "vis"),
+        detector_variant=np.full(len(energy), "geant4_diagnostic"), split=split,
+        reconstructed_beam_energy_gev=energy,
+    )
+    support = dict(
+        profile="vis", minimum_train_per_cell=MIN_FINAL_TRAIN_PER_CELL, energy_edges_gev=edges.tolist(),
+        counts={name: dict(train=[MIN_FINAL_TRAIN_PER_CELL + 1] + [MIN_FINAL_TRAIN_PER_CELL] * 16,
+                           validation=[1] + [0] * 16, test=[0] * 16 + [1]) for name in channels},
+    )
+    response = dict(run=1321, period="1998_uv", acquisition_run=1964, acquisition_period="1999_vis")
+    detector = dict(
+        schema=2, backend="geant4", input_manifest_sha256="a" * 64,
+        selection_stage="h85_pre_stage1", response_status="diagnostic_uncertified", channels=channels,
+        response_sources={name: response for name in channels}, final_weighted_support=support,
+    )
+    metadata = replace(
+        _dataset().metadata, beam_profile="vis", energy_min_gev=edges[0], energy_max_gev=edges[-1],
+        detector_training=detector,
+    )
+    X = np.zeros((len(energy), 26), dtype=np.float32)
+    beam_feature = FEATURE_NAMES_S1.index("beam_E")
+    X[:, beam_feature] = energy
+    dataset = stage1_dataset.Stage1Dataset(
+        X, (labels == "eta_pi0").astype(np.int8), np.ones(len(energy)),
+        metadata, rows, origins, split, labels,
+    )
+    path = tmp_path / "final.npz"
+    stage1_dataset.save_stage1_dataset(path, dataset)
+    actual = stage1_dataset.load_stage1_dataset(path)
+    np.testing.assert_array_equal(actual.rows.reconstructed_beam_energy_gev, energy)
+    assert actual.rows.reconstructed_beam_energy_gev.dtype == np.float64
+
+    with np.load(path) as stored:
+        mutated = dict(stored)
+    counts = support["counts"][channels[0]]["train"]
+    counts[0], counts[1] = counts[1], counts[0]
+    mutated["detector_training"] = np.array(json.dumps(detector))
+    np.savez(path, **mutated)
+    with pytest.raises(ValueError, match="cell counts disagree"):
+        stage1_dataset.load_stage1_dataset(path)
+    counts[0], counts[1] = counts[1], counts[0]
+    mutated["detector_training"] = np.array(json.dumps(detector))
+
+    mutated["reconstructed_beam_energy_gev"][0] = edges[1]
+    np.savez(path, **mutated)
+    with pytest.raises(ValueError, match="cell counts disagree"):
+        stage1_dataset.load_stage1_dataset(path)
+    mutated["reconstructed_beam_energy_gev"][0] = centers[0]
+    np.savez(path, **mutated)
+    with pytest.raises(ValueError, match="disagrees with beam_E"):
+        stage1_dataset.load_stage1_dataset(path)

@@ -1,0 +1,75 @@
+{
+  "format": "graal-pid-contour",
+  "schema": 1,
+  "profile": "pion_ow_sim",
+  "coordinates": {
+    "x": {
+      "observable": "tof_trf(1)",
+      "unit": "ns"
+    },
+    "y": {
+      "observable": "de_trf(1)",
+      "unit": "MeV"
+    }
+  },
+  "points": [
+    [
+      8.706390380859375,
+      6.139400005340576
+    ],
+    [
+      9.438859939575195,
+      4.469950199127197
+    ],
+    [
+      10.922599792480469,
+      5.262939929962158
+    ],
+    [
+      12.293600082397461,
+      8.560099601745605
+    ],
+    [
+      11.16670036315918,
+      11.189499855041504
+    ],
+    [
+      9.570329666137695,
+      11.940699577331543
+    ],
+    [
+      8.894200325012207,
+      9.812190055847168
+    ],
+    [
+      8.687600135803223,
+      6.181139945983887
+    ]
+  ],
+  "reference_sources": [
+    {
+      "path": "cut/pion_ow_sim.cut",
+      "sha256": "09351000de1d55b72efe26fc215c80f0cfecd0834bab1f3d015e1221129aab55"
+    },
+    {
+      "path": "src/cut_2d.F",
+      "sha256": "97acd5e9f872f062b7e605400d50066afe6d9a09a8e30a5c7003d55a286843ba"
+    },
+    {
+      "path": "src/check_cut_2d_ow.F",
+      "sha256": "7b0cbfcbad2d55563e6029735bd1a6cf7564a4de36928134c9d2db16dc87b890"
+    },
+    {
+      "path": "src/track_forw_classify.F",
+      "sha256": "a68b8b1d9f5307fa7b45ee3cea899a5ed912b905032234fe313391fd2b6c9435"
+    },
+    {
+      "path": "src/define_cut_2d.F",
+      "sha256": "466810795c99dc9b562e19b835383766a8d1cd4477533ff329950451fc5d86aa"
+    },
+    {
+      "path": "include/out_cut2d.inc",
+      "sha256": "5b071ebdf9482b045e1738d1003093b0c78b4925b406ac7ac055b09c28f89418"
+    }
+  ]
+}

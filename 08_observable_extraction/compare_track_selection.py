@@ -30,6 +30,7 @@ from observable_extraction.comparison import (
 from observable_extraction.io.reconstructed_events import read_comparison_sample as _read
 from observable_extraction.plotting.comparison import write_comparison_pdf as _write_figures
 from observable_extraction.core.binning import PHI_EDGES_RAD
+from observable_extraction.core.kinematics import AZIMUTH_POLICIES, validate_azimuth_policy
 from observable_extraction.core.gate_comparison import (
     align_points, difference_errors, selected_cutflow, phi_retention as _phi_retention,
 )
@@ -123,19 +124,20 @@ def read_track_mask(path, tree_name):
     return mask, reasons, audit
 
 
-def compare_samples(before, after, exposures, periods, edges, *, replicas, seed, workers=1):
+def compare_samples(before, after, exposures, periods, edges, *, replicas, seed, workers=1, azimuth_policy="pair_sum"):
     """Reuse nominal estimators with a common exposure universe and run draws."""
     validate_workers(workers)
+    azimuth_policy = validate_azimuth_policy(azimuth_policy)
     if replicas < 2:
         raise ValueError("at least two paired diagnostic replicas required")
     edges = np.asarray(edges, dtype=float)
     samples = dict(before=before, after=after)
-    fitted = _extract(samples, exposures, edges, workers=workers)
+    fitted = _extract(samples, exposures, edges, workers=workers, azimuth_policy=azimuth_policy)
     rows = align_points(fitted["before"], fitted["after"], edges, sample_names=NAMES)
     keys = [row["key"] for row in rows if row["status"] == "both_estimable"]
     strata = {exp.run_number: periods[exp.run_number] for exp in exposures.values()}
     diagnostic, values, replica_keys, draws = bootstrap_comparison(
-        samples, exposures, strata, keys, edges, replicas, seed, sample_names=NAMES, workers=workers)
+        samples, exposures, strata, keys, edges, replicas, seed, sample_names=NAMES, workers=workers, azimuth_policy=azimuth_policy)
     errors = difference_errors(diagnostic)
     for row in rows:
         error = errors.get(row["key"])
@@ -143,12 +145,12 @@ def compare_samples(before, after, exposures, periods, edges, *, replicas, seed,
         row["delta_over_run_error"] = (float(row["delta"] / error)
                                        if error is not None and error > 0 else None)
     report = dict(
-        schema=1, sample_names=NAMES, selection=DEFINITION,
+        schema=1, sample_names=NAMES, selection=DEFINITION, azimuth_policy=azimuth_policy,
         energy_edges_gev=edges.tolist(), phi_edges_rad=PHI_EDGES_RAD.tolist(),
         event_counts={name: len(events) for name, events in samples.items()},
         exposure=exposure_summary(exposures), exposure_universe=sorted(strata),
         cutflow=selected_cutflow(before, after, exposures, periods, edges, sample_names=NAMES),
-        phi_counts=_phi_retention(samples, edges), rows=rows,
+        phi_counts=_phi_retention(samples, edges, azimuth_policy=azimuth_policy), rows=rows,
         coverage=dict(Counter(row["status"] for row in rows)), bootstrap=diagnostic,
         migration="none: retained events keep original pairing, vectors and bins",
         background="identically uncorrected; no nominal background fraction reused",
@@ -161,6 +163,7 @@ def compare_samples(before, after, exposures, periods, edges, *, replicas, seed,
 
 
 def run(args):
+    azimuth_policy = validate_azimuth_policy(getattr(args, "azimuth_policy", "pair_sum"))
     workers = validate_workers(args.workers)
     if args.output_dir.exists():
         raise FileExistsError(f"preserve existing study; choose new output directory: {args.output_dir}")
@@ -199,13 +202,13 @@ def run(args):
     print(f"{args.profile}/{args.sample}: raw {len(events)} -> {int(mask.sum())}; "
           f"sigma eligible {len(before)} -> {len(after)}", flush=True)
     report, arrays = compare_samples(before, after, exposures, periods, profile.energy_edges_gev,
-                                     replicas=args.replicas, seed=args.seed, workers=workers)
+                                     replicas=args.replicas, seed=args.seed, workers=workers, azimuth_policy=azimuth_policy)
     per_period = {}
     for period, members in groups.items():
         period_exposures = {key: value for key, value in exposures.items() if value.run_number in members}
         samples = {name: sample.take(np.isin(sample.run_number, members))
                    for name, sample in zip(NAMES, (before, after))}
-        fitted = _extract(samples, period_exposures, profile.energy_edges_gev, workers=workers)
+        fitted = _extract(samples, period_exposures, profile.energy_edges_gev, workers=workers, azimuth_policy=azimuth_policy)
         per_period[period] = dict(
             event_counts={name: len(sample) for name, sample in samples.items()},
             rows=align_points(fitted["before"], fitted["after"], profile.energy_edges_gev, sample_names=NAMES),
@@ -233,6 +236,7 @@ def run(args):
 
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--azimuth-policy", choices=AZIMUTH_POLICIES, default="pair_sum")
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--sample", choices=("raw", "raw_bdt"), default="raw_bdt")
     parser.add_argument("--profile", choices=("uv", "vis"), required=True)

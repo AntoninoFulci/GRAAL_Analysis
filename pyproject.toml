@@ -24,6 +24,7 @@ graal-analysis-site = "graal_workflow.analysis_site:main"
 
 [project.optional-dependencies]
 test = ["pytest>=8.0", "tomli>=2; python_version < '3.11'"]
+pid-neural = ["torch==2.10.0", "tabicl==2.2.0"]
 
 # The pipeline dirs are numbered so their order is visible on disk, but a
 # Python package name cannot start with a digit. This maps one onto the other.

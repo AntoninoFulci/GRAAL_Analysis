@@ -12,6 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from observable_extraction.io.root_output import OutputPoint
+from observable_extraction.plotting.azimuth import label_azimuth_policy
 from observable_extraction.core.binning import PHI_EDGES_RAD, validate_edges, wrap_phi_rad
 from observable_extraction.plotting.figure4 import EnergyRow, profile_energy_rows, uncertainty_bar_label
 
@@ -47,7 +48,7 @@ def _mass_center(point: OutputPoint) -> float:
     return 0.5 * (point.point.mass_low_gev + point.point.mass_high_gev)
 
 
-def write_period_stability_pdf(path, points_by_period, rows, *, sample, estimator):
+def write_period_stability_pdf(path, points_by_period, rows, *, sample, estimator, azimuth_policy="pair_sum"):
     """Compare identical bins across disjoint periods; never draw pooled pulls."""
     figure, axes = plt.subplots(len(rows), 3, figsize=(12, 3 * len(rows) + 1),
                                 squeeze=False, constrained_layout=True)
@@ -73,6 +74,7 @@ def write_period_stability_pdf(path, points_by_period, rows, *, sample, estimato
     _legend_below(figure, axes)
     figure.suptitle('Period stability — conditional/propagated errors; final inference suspended\n'
                     'Shared global nuisances correlated; no pooled comparison or significance test')
+    label_azimuth_policy(figure, azimuth_policy)
     _save(path, figure)
 
 
@@ -215,10 +217,12 @@ def write_profile_estimator_comparison_pdf(
     rows: Sequence[EnergyRow],
     *,
     sample: str = "raw_bdt",
+    azimuth_policy: str = "pair_sum",
 ) -> None:
     figure, _ = build_profile_estimator_comparison(
         points_by_profile, rows, sample=sample
     )
+    label_azimuth_policy(figure, azimuth_policy)
     _save(path, figure)
 
 
@@ -228,10 +232,12 @@ def write_profile_fit_diagnostics_pdf(
     rows: Sequence[EnergyRow],
     *,
     sample: str = "raw_bdt",
+    azimuth_policy: str = "pair_sum",
 ) -> None:
     figure, _ = build_profile_fit_diagnostics(
         points_by_profile, rows, sample=sample
     )
+    label_azimuth_policy(figure, azimuth_policy)
     _save(path, figure)
 
 
@@ -240,6 +246,7 @@ def write_point_comparison_pdf(
     points: Sequence[OutputPoint],
     *,
     group_by: str,
+    azimuth_policy: str = "pair_sum",
 ) -> None:
     """Compare samples or estimators without changing fitted values."""
     if group_by not in {"sample", "estimator"}:
@@ -288,6 +295,7 @@ def write_point_comparison_pdf(
     axes[0].set_ylabel(r"Beam asymmetry $\Sigma$")
     _legend_below(figure, axes)
     figure.suptitle(f"Comparison by {group_by}\n" + uncertainty_bar_label(points), fontsize=10)
+    label_azimuth_policy(figure, azimuth_policy)
     _save(path, figure)
 
 
@@ -370,6 +378,7 @@ def write_false_asymmetry_controls_pdf(
     *,
     phi_edges: np.ndarray = PHI_EDGES_RAD,
     exposure_summary: Mapping | None = None,
+    azimuth_policy: str = "pair_sum",
 ) -> None:
     """Store BREM azimuth controls; no BREM event enters Sigma extraction."""
     phi_edges = validate_edges(phi_edges)
@@ -395,6 +404,7 @@ def write_false_asymmetry_controls_pdf(
                    f"{exposure_summary['brem_strata']} measured strata / "
                    f"{len(exposure_summary['brem_runs'])} runs")
     figure.suptitle(f"Unpolarized BREM azimuth controls\n{denominator}")
+    label_azimuth_policy(figure, azimuth_policy)
     _save(path, figure)
 
 

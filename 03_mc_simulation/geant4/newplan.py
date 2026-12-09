@@ -12,17 +12,17 @@ from mc_simulation.geant4.legacy_response import write_newplan_config
 from mc_simulation.geant4.digitize import sha256, _write_provenance
 
 MODULE = Path(__file__).resolve().parent
-DEFAULT_DATA = MODULE.parents[1] / "docs/reference/fortran/prog/data"
+from mc_simulation.geant4.response_data import DEFAULT_DATA, verify_sources
 
 
-def reconstruct(input_root, legacy_data, output, executable):
+def reconstruct(input_root, response_data, output, executable):
     """No rebuild or input mutation. Publish chamber diagnostics only after SHA256 rechecks."""
     input_root, executable = Path(input_root).resolve(strict=True), Path(executable).resolve(strict=True)
     output = Path(output).resolve()
     # Atomic directory creation provides the launcher-wide no-overwrite boundary.
     output.mkdir(parents=False, exist_ok=False)
     config = output / "newplan_config.root"
-    sources = [MODULE / "newplan.py", MODULE / "legacy_response.py", MODULE / "src/newplan.cc",
+    sources = [MODULE / "newplan.py", MODULE / "response_data.py", MODULE / "legacy_response.py", MODULE / "src/newplan.cc",
                MODULE / "src/NewPlan.hh", MODULE / "src/RootOutput.hh", MODULE / "src/RootInput.hh", MODULE / "src/TransportStorage.hh", MODULE / "digitize.py"]
     provenance = {
         "input_path": str(input_root), "input_sha256": sha256(input_root),
@@ -31,11 +31,13 @@ def reconstruct(input_root, legacy_data, output, executable):
         "mode": "selected26_newplan_diagnostic", "physics_validation": False, "physical_validation": False,
         "hash_policy": "actual files; source hashes identify present sources, binary hash identifies executed build",
     }
-    write_newplan_config(legacy_data, config)
+    applied_config = write_newplan_config(response_data, config)
+    provenance['configuration_source_sha256'] = {row['path']: row['sha256'] for row in applied_config['sources']}
     with uproot.update(config) as root:
         root["launcher_provenance"] = json.dumps(provenance, sort_keys=True)
     config_digest = sha256(config)
     staging = output / "tracking.pending"
+    verify_sources(applied_config)
     result = subprocess.run([str(executable), str(input_root), str(config), str(staging)],
                             capture_output=True, text=True, check=False)
     # Retain stdout/stderr as diagnostic evidence, never a substitute success file.
@@ -64,6 +66,7 @@ def reconstruct(input_root, legacy_data, output, executable):
         if sha256(executable) != provenance["executable_sha256"] or any(
                 sha256(path) != digest for path, digest in provenance["code_sha256"].items()):
             raise RuntimeError("Executable/source changed before publication; tracking invalidated")
+        verify_sources(applied_config)
         staging.rename(output / "tracking")
     except BaseException:
         if response.exists():
@@ -76,12 +79,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=["selected26_newplan_diagnostic"], required=True)
     parser.add_argument("--input", type=Path, required=True)
-    parser.add_argument("--legacy-data", type=Path, default=DEFAULT_DATA)
+    parser.add_argument("--response-data", "--legacy-data", dest="response_data", type=Path, default=DEFAULT_DATA)
     parser.add_argument("--output", type=Path, required=True, help="new directory; response is tracking/tracking.root")
     parser.add_argument("--executable", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
-        path = reconstruct(args.input, args.legacy_data, args.output, args.executable)
+        path = reconstruct(args.input, args.response_data, args.output, args.executable)
     except (OSError, ValueError, RuntimeError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1

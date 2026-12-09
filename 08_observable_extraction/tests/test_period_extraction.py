@@ -11,7 +11,7 @@ from calibration.run_manifest import RunRecord, write_manifest
 from observable_extraction import period_workflow, workflow
 from observable_extraction import beam_asymmetry
 from observable_extraction.extraction import ExtractionBundle
-from observable_extraction.core.models import FluxExposure
+from observable_extraction.core.models import FluxExposure, SIGMA_FLUX_POLICY
 from observable_extraction.io.reconstructed_events import EventArrays
 from observable_extraction.io.root_input import read_output_points, read_output_uncertainties, read_output_contract
 from observable_extraction.tests.test_beam_asymmetry_cli import _synthetic_events
@@ -93,9 +93,9 @@ def test_flux_audit_records_missing_state_and_all_missing_is_representable(tmp_p
     assert audit['813']['status'] == 'missing_flux'
 
 
-@pytest.mark.parametrize("best_binning", [False, True])
+@pytest.mark.parametrize("best_binning,estimator", [(False, "ratio"), (True, "ratio"), (True, "likelihood")])
 @pytest.mark.parametrize("workers", [1, 2])
-def test_period_workflow_shares_engine_preserves_empty_periods_and_closes(tmp_path, monkeypatch, best_binning, workers):
+def test_period_workflow_shares_engine_preserves_empty_periods_and_closes(tmp_path, monkeypatch, best_binning, estimator, workers):
     # This test mocks input ROOT I/O; real energy-domain guards have dedicated tests.
     monkeypatch.setattr(period_workflow, "_validate_energy_inputs", lambda args: None)
     nominal = tmp_path / 'nominal.root'
@@ -136,11 +136,11 @@ def test_period_workflow_shares_engine_preserves_empty_periods_and_closes(tmp_pa
     assert beam_asymmetry.main([
         '--by-period', '--raw-bdt', str(nominal), '--raw', str(tmp_path / 'absent.root'),
         '--flux-file', str(flux), '--run-manifest', str(manifest), '--output-dir', str(output),
-        '--estimator', 'ratio',
+        '--estimator', estimator,
         '--candle-mass-half-width', '0.05',
         '--candle-balance-seed', '20261024',
         '--workers', str(workers),
-        *(['--best-binning'] if best_binning else []),
+        *([] if best_binning else ['--no-best-binning']),
     ]) == 0
     index = json.loads((output / 'periods/index.json').read_text())
     assert index['flux_policy'] == 'paired_pol_independent_brem'
@@ -170,7 +170,10 @@ def test_period_workflow_shares_engine_preserves_empty_periods_and_closes(tmp_pa
     }
     assert all({point.sample for point in points} == {'raw_bdt'}
                for points in per_points)
-    if not best_binning:
+    if estimator == 'likelihood':
+        assert all(p.estimator == 'likelihood' and p.phi_bins == 0 for group in per_points for p in group)
+        assert not read_output_contract(output / 'beam_asymmetry.root').best_binning
+    elif not best_binning:
         assert per_points[0][0].point.sigma == pytest.approx(.4 / .9549, abs=.01)
         assert per_points[1][0].point.sigma == pytest.approx(-.25 / .9549, abs=.01)
     else:
@@ -180,7 +183,7 @@ def test_period_workflow_shares_engine_preserves_empty_periods_and_closes(tmp_pa
         path = output / f'periods/{name}/beam_asymmetry.root'
         assert read_output_points(path) == ()
         assert read_output_uncertainties(path).matrices == {}
-        assert read_output_contract(path).phi_bin_divisor == (None if best_binning else .9549)
+        assert read_output_contract(path).phi_bin_divisor == (None if best_binning and estimator == 'ratio' else .9549)
         source = ROOT.TFile.Open(str(path))
         metadata = json.loads(source.Get('extraction_metadata').GetTitle())
         assert metadata['status'] == 'not_estimable'
@@ -274,3 +277,5 @@ def test_unconverged_period_fit_is_recorded_but_not_published(tmp_path, monkeypa
     assert payload.points == ()
     assert payload.extraction_metadata['status'] == 'not_estimable'
     assert payload.extraction_metadata['failed_fit_keys'][0]['mass_bin'] == 0
+    assert read_output_contract(args.output_dir / 'beam_asymmetry.root').flux_policy == SIGMA_FLUX_POLICY
+    assert not read_output_contract(args.output_dir / 'beam_asymmetry.root').best_binning

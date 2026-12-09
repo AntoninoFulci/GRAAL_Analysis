@@ -190,6 +190,7 @@ def _background_asymmetries(
     phi_edges: np.ndarray = PHI_EDGES_RAD,
     selected_phi_bins: dict | None = None,
     workers: int = 1,
+    azimuth_policy: str = "pair_sum",
 ) -> dict[tuple[str, str, int, int], OutputPoint]:
     regions = _sideband_regions(broad_events)
     hard_events = broad_events.take(regions == Region.HARD_SIDEBAND)
@@ -204,6 +205,7 @@ def _background_asymmetries(
         energy_edges=energy_edges,
         phi_edges=phi_edges,
         workers=workers,
+        azimuth_policy=azimuth_policy,
         **({"selected_phi_bins": selected_phi_bins} if selected_phi_bins is not None else {}),
     )
     return {

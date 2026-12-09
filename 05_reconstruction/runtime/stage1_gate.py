@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from graal_common.physics.beam_profiles import BeamProfile, UV_PROFILE
+from graal_common.physics.beam_profiles import BEAM_PROFILES, BeamProfile, UV_PROFILE
 from graal_common.physics.channels import ETA_PI0_HYP, HYPOTHESES, Hypothesis
 from graal_common.stage1.artifacts import (
     MODEL_FILE,
@@ -26,14 +26,29 @@ from graal_common.stage1.artifacts import (
     Stage1ArtifactPaths,
     Stage1Provenance,
 )
-from graal_common.stage1.features import compute_stage1_features
+from graal_common.stage1.features import N_FEATURES_S1, compute_stage1_features, feature_names
 
-DEFAULT_MODEL_DIR = (
-    Path(__file__).resolve().parents[2]
-    / "04_bdt_training"
-    / "artifacts"
-    / "stage1"
-)
+MODEL_VARIANTS = ("geant4", "phase-space")
+MODEL_ROOT = Path(__file__).resolve().parents[2] / "results/_cache/bdt_models"
+
+
+def resolve_model_dir(profile, variant="geant4", model_dir=None, *, repo_root=None) -> Path:
+    """Resolve a named, profile-specific bundle; explicit paths take precedence."""
+    if model_dir is not None:
+        return Path(model_dir)
+    if profile not in BEAM_PROFILES:
+        raise ValueError("--profile uv|vis is required unless --model-dir is explicit")
+    if variant not in MODEL_VARIANTS:
+        raise ValueError(f"unknown BDT variant: {variant!r}")
+    root = MODEL_ROOT if repo_root is None else Path(repo_root) / "results/_cache/bdt_models"
+    return root / variant.replace("-", "_") / profile
+
+
+def _valid_energy_range(bounds) -> bool:
+    return (isinstance(bounds, (tuple, list, np.ndarray)) and len(bounds) == 2
+            and all(not isinstance(x, (bool, np.bool_)) and isinstance(x, (int, float, np.number))
+                    and np.isfinite(x) for x in bounds)
+            and 0 < bounds[0] < bounds[1])
 
 
 class Stage1Gate:
@@ -58,15 +73,14 @@ class Stage1Gate:
         self.supported_profiles = supported_profiles
 
     @classmethod
-    def load(cls, model_dir: Path = DEFAULT_MODEL_DIR) -> "Stage1Gate":
+    def load(cls, model_dir: Path) -> "Stage1Gate":
         artifacts = Stage1ArtifactPaths.from_directory(model_dir)
 
         if not artifacts.model.exists():
             raise FileNotFoundError(
                 f"stage-1 model not found: {artifacts.model}. "
-                "Run scripts/run_pipeline.py to train profile-specific models, "
-                "or use reconstruct_eta_pi0_chi2.py for analysis without the "
-                "BDT gate."
+                "Install the validated profile-specific bundle or supply --model-dir. "
+                "No alternative model is selected automatically."
             )
         if not artifacts.threshold.exists():
             raise FileNotFoundError(
@@ -89,9 +103,15 @@ class Stage1Gate:
         model.set_params(n_jobs=1)
         model.get_booster().set_param({"nthread": 1})
         threshold = float(artifacts.threshold.read_text().strip())
+        if not np.isfinite(threshold) or not 0 <= threshold <= 1:
+            raise ValueError("stage-1 threshold must be finite and in [0, 1]")
 
         provenance = Stage1Provenance.from_json(artifacts.provenance.read_text())
         hypothesis = HYPOTHESES[provenance.hypothesis]
+        if provenance.feature_names != tuple(feature_names(hypothesis)):
+            raise ValueError("stage-1 feature names/order differ from the canonical 26-feature schema")
+        if model.get_booster().num_features() != N_FEATURES_S1:
+            raise ValueError("stage-1 model must have exactly 26 features")
         signal_channel = provenance.signal_channel
 
         print(
@@ -133,11 +153,19 @@ class Stage1Gate:
             )
 
     def check_profile(self, expected: BeamProfile, *, energy_range_gev=None) -> None:
-        """Refuse a model trained for another beam profile or energy range."""
-        requested = expected.energy_range_gev if energy_range_gev is None else tuple(energy_range_gev)
+        """Require the same profile and a requested domain within training bounds.
+
+        Restricting the selected events to a subset of the certified training
+        domain is valid; extrapolating is not. The stored training bounds remain
+        unchanged so reconstruction provenance distinguishes both domains.
+        """
+        requested = expected.energy_range_gev if energy_range_gev is None else energy_range_gev
+        if not _valid_energy_range(requested):
+            raise ValueError(f"invalid requested energy range {requested}")
+        requested = tuple(requested)
         if self.supported_profiles is not None:
             bounds = self.supported_profiles.get(expected.name)
-            if (bounds is None or len(requested) != 2 or not np.isfinite(requested).all()
+            if (not _valid_energy_range(bounds)
                     or not bounds[0] <= requested[0] < requested[1] <= bounds[1]):
                 raise ValueError(f"shared Stage-1 model does not cover profile {expected.name!r} range {requested}")
             return
@@ -152,9 +180,10 @@ class Stage1Gate:
                 f"Stage-1 model profile {self.beam_profile!r} does not match "
                 f"requested profile {expected.name!r}"
             )
-        if self.energy_range_gev != requested:
+        if (not _valid_energy_range(self.energy_range_gev)
+                or not self.energy_range_gev[0] <= requested[0] < requested[1] <= self.energy_range_gev[1]):
             raise ValueError(
-                f"Stage-1 model energy range {self.energy_range_gev} does not match "
+                f"Stage-1 model energy range {self.energy_range_gev} does not cover "
                 f"requested range {requested}"
             )
 

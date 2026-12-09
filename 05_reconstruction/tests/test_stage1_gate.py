@@ -135,7 +135,8 @@ def test_load_raises_when_the_model_is_missing(tmp_path):
 
     message = str(caught.value)
     assert "bdt_stage1.json" in message
-    assert "scripts/run_pipeline.py" in message
+    assert "validated profile-specific bundle" in message
+    assert "No alternative model" in message
     assert "run_pipeline.sh" not in message
 
 
@@ -196,7 +197,7 @@ def test_legacy_model_remains_accepted_for_uv():
     gate.check_profile(UV_PROFILE)
 
 
-def test_profiled_model_requires_exact_energy_bounds():
+def test_profiled_model_rejects_extrapolation():
     gate = Stage1Gate(
         FakeModel(0.9),
         0.5,
@@ -206,3 +207,53 @@ def test_profiled_model_requires_exact_energy_bounds():
 
     with pytest.raises(ValueError, match="energy range"):
         gate.check_profile(VIS_PROFILE)
+
+
+@pytest.mark.parametrize("profile,bounds", [(UV_PROFILE, (0.93, 1.5)), (VIS_PROFILE, (0.93, 1.1))])
+def test_profiled_model_accepts_common_domain_inside_training(profile, bounds):
+    gate = Stage1Gate(FakeModel(0.9), 0.5, beam_profile=profile.name, energy_range_gev=bounds)
+    gate.check_profile(profile)
+    assert gate.energy_range_gev == bounds  # The training provenance is not rewritten.
+
+
+@pytest.mark.parametrize("bounds", [None, 1.0, (float("nan"), 1.5), (0.93, float("inf")), (1.5, 0.93), (0.93,), (True, 1.5)])
+def test_profiled_model_rejects_missing_or_malformed_training_domain(bounds):
+    gate = Stage1Gate(FakeModel(0.9), 0.5, beam_profile="uv", energy_range_gev=bounds)
+    with pytest.raises(ValueError, match="energy range"):
+        gate.check_profile(UV_PROFILE)
+
+
+@pytest.mark.parametrize("requested", [1.0, (0.9, 1.5), (1.1, 1.6), (1.2, 1.1), (float("nan"), 1.5), (1.1, float("inf")), (True, 1.5)])
+def test_profiled_model_rejects_invalid_requested_domain(requested):
+    gate = Stage1Gate(FakeModel(0.9), 0.5, beam_profile="uv", energy_range_gev=(0.93, 1.5))
+    with pytest.raises(ValueError, match="energy range"):
+        gate.check_profile(UV_PROFILE, energy_range_gev=requested)
+
+
+def test_model_resolver_requires_profile_without_explicit_override(tmp_path):
+    from reconstruction.runtime.stage1_gate import resolve_model_dir
+    with pytest.raises(ValueError, match="--profile"):
+        resolve_model_dir(None)
+    assert resolve_model_dir(None, model_dir=tmp_path) == tmp_path
+
+
+@pytest.mark.parametrize("profile", ["uv", "vis"])
+def test_model_resolver_default_and_named_variant(profile):
+    from pathlib import Path
+    from reconstruction.runtime.stage1_gate import resolve_model_dir
+    root = Path(__file__).resolve().parents[2] / "results/_cache/bdt_models"
+    assert resolve_model_dir(profile) == root / "geant4" / profile
+    assert resolve_model_dir(profile, "phase-space") == root / "phase_space" / profile
+
+
+def test_gate_loader_requires_an_explicit_resolved_path():
+    with pytest.raises(TypeError, match="model_dir"):
+        Stage1Gate.load()
+
+
+def test_model_resolver_honors_source_checkout_root(tmp_path):
+    from reconstruction.runtime.stage1_gate import resolve_model_dir
+    assert resolve_model_dir("vis", repo_root=tmp_path) == tmp_path / "results/_cache/bdt_models/geant4/vis"
+    assert resolve_model_dir("uv", "phase-space", repo_root=tmp_path) == tmp_path / "results/_cache/bdt_models/phase_space/uv"
+    explicit = tmp_path / "explicit"
+    assert resolve_model_dir(None, model_dir=explicit, repo_root=tmp_path) == explicit

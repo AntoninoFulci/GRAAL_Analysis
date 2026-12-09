@@ -25,6 +25,7 @@ REASONS = dict(central_unavailable=1, forward_unavailable=2, tagger_unavailable=
                trigger_unavailable=8, trigger_rejected=16)
 KEYS = dict(run='int32', event='int32')
 EVENT_KEYS = dict(KEYS, source_entry='uint64')
+BGO_DIRECTIONS = dict(Thet_bgo_track='bgo_theta_deg', Phi_bgo_track='bgo_phi_deg')
 
 
 def validate_acquisition(period, acquisition_run, polarization):
@@ -202,6 +203,8 @@ def _central(path, transport, source, watched, period, acquisition_run):
                  _integer(summary,'unsupported_events') == int(np.count_nonzero(~ok)), 'Central summary counts mismatch')
         fields = {k:'int32' for k in ('association_index','bgo','barrel','cylinder','type')}
         fields.update({k:'float64' for k in ('bgo_energy_GeV','dedx_MeV','theta_deg','phi_deg')})
+        if all(name in f['central_associations'] for name in BGO_DIRECTIONS.values()):
+            fields.update(dict.fromkeys(BGO_DIRECTIONS.values(), 'float64'))
         rows, groups = _objects(f,'central_associations',fields,source,'association_index',ev['associations'])
     _range(rows['type'],1,30,'central type')
     for key in ('bgo_energy_GeV','dedx_MeV'):
@@ -210,6 +213,12 @@ def _central(path, transport, source, watched, period, acquisition_run):
     _range(rows['theta_deg'],-1,180,'central theta')
     _require(np.all((rows['theta_deg']>=0)|(rows['theta_deg']==-1)), 'Invalid central angle sentinel')
     _range(rows['phi_deg'],-360,360,'central phi')
+    if 'bgo_theta_deg' in rows:
+        has_bgo = rows['bgo'] > 0
+        _range(rows['bgo_theta_deg'][has_bgo], 0, 180, 'BGO theta')
+        _range(rows['bgo_phi_deg'][has_bgo], -360, 360, 'BGO phi')
+        for name in BGO_DIRECTIONS.values():
+            _require(np.all(rows[name][~has_bgo] == -1), 'Invalid absent BGO direction')
     for i, group in enumerate(groups):
         expected = ('diagnostic_ca_rejected' if ev['ca_source_nero'][i] else 'diagnostic_objects' if group else 'diagnostic_no_object') if ok[i] else 'unsupported_central'
         _require(ev['status'][i] == expected, 'Invalid central status string')
@@ -238,8 +247,19 @@ def _forward(path, transport, source, watched, acquisition_run):
             _range(ev[domain+'_reconstruction_status'],0,3,domain+' reconstruction status')
         _range(ev['association_status'],0,3,'forward association status')
         ok = ev['association_status']==0
-        supported = (ev['planar_available']==1)&(ev['wall_response_available']==1)&(ev['shower_response_available']==1)&(ev['wall_reconstruction_status']==0)&(ev['shower_reconstruction_status']==0)
-        _require(np.all(~ok|supported),'Valid forward association with unavailable inputs')
+        measured = ((ev['planar_available'] == 1) & (ev['wall_response_available'] == 1)
+                    & (ev['shower_response_available'] == 1) & (ev['wall_reconstruction_status'] == 0))
+        orsay_only = ok & (ev['shower_reconstruction_status'] != 0)
+        _require(np.all(~ok | measured), 'Valid forward association with unavailable inputs')
+        if np.any(orsay_only):
+            status = _table(f, 'forward_status', dict(KEYS, stage='string', status='int32', reason='string'))
+            shower = {k: values[status['stage'] == 'shower'] for k, values in status.items()}
+            _ledger(shower, source)
+            _require(np.array_equal(shower['status'], ev['shower_reconstruction_status'])
+                     and np.all(shower['status'][orsay_only] == 3)
+                     and np.all(shower['reason'][orsay_only] == 'RUSSWALL.alignment')
+                     and np.all(ev['shower_clusters'][orsay_only] == 0),
+                     'Camera-Orsay recovery requires an undefined RUSSWALL alignment')
         for key in ('particles','matches'):
             _range(ev[key],0,90,key)
             _require(np.all(ev[key][~ok]==0),'Unavailable forward event has objects')
@@ -263,6 +283,12 @@ def _forward(path, transport, source, watched, acquisition_run):
                     else 'diagnostic_particles' if group else 'diagnostic_no_particle') if ok[i] else 'unsupported_forward'
         _require(ev['status'][i] == expected, 'Forward status string mismatch')
         _range(particles['source_match_index'][group],1,len(mg),'forward one-based source match')
+        if orsay_only[i]:
+            masks = matches['mask'][mg]
+            candidate_links = particles['source_match_index'][group]
+            _require(bool(group) and not counts['wall_multiplicity_rejected'][i]
+                     and np.array_equal(np.sort(candidate_links), np.flatnonzero(masks == 6) + 1),
+                     'Camera-Orsay recovery requires a particle for each measured camera-wall match')
         for key,capacity,bit in [('planar',ev['planar_tracks'][i],4),('wall',ev['wall_clusters'][i],2),('shower',ev['shower_clusters'][i],1)]:
             _range(matches[key][mg],0,int(capacity),'forward '+key+' reference')
             _require(np.array_equal((matches['mask'][mg]&bit)!=0,matches[key][mg]>0),'Forward mask/reference mismatch')
@@ -357,12 +383,16 @@ def _write_h70(path, eligible, central, forward, tagger, acquisition_run, polari
     arrays={'Xstrip':('f','F','Ncstrip',128),'Eg_tag_strip':('f','F','Ncstrip',128),
             'Itipo_track':('i','I','Nass_3',291),'Index_trf':('B','b','Nparf',90),
             'Iass_trf':('B','b','N_traf',90)}
-    arrays.update({k:('f','F','Nass_3',291) for k in ('Eclusc_track','Dedx_track','Thet_centr_track','Phi_centr_track')})
+    _,c,cg=central[:3]; _,p,pg,m,mg,strange=forward[:6]; _,t,tg=tagger
+    central_floats=dict(Eclusc_track='bgo_energy_GeV',Dedx_track='dedx_MeV',
+                        Thet_centr_track='theta_deg',Phi_centr_track='phi_deg')
+    if all(name in c for name in BGO_DIRECTIONS.values()):
+        central_floats.update(BGO_DIRECTIONS)
+    arrays.update({k:('f','F','Nass_3',291) for k in central_floats})
     arrays.update({k:('f','F','Nparf',90) for k in ('Theta_trf','Phi_trf','Tof_trf','De_trf')})
     for name,(code,leaf,count,capacity) in arrays.items():
         buffers[name]=array(code,[0]*capacity); tree.Branch(name,buffers[name],f'{name}[{count}]/{leaf}')
-    _,c,cg=central[:3]; _,p,pg,m,mg,strange=forward[:6]; _,t,tg=tagger
-    mapping=[(c,cg,dict(Itipo_track='type',Eclusc_track='bgo_energy_GeV',Dedx_track='dedx_MeV',Thet_centr_track='theta_deg',Phi_centr_track='phi_deg')),
+    mapping=[(c,cg,dict(Itipo_track='type', **central_floats)),
              (p,pg,dict(Index_trf='source_match_index',Theta_trf='theta_deg',Phi_trf='phi_deg',Tof_trf='tof_ns',De_trf='de_MeV')),
              (m,mg,dict(Iass_trf='mask')),(t,tg,dict(Xstrip='xstrip',Eg_tag_strip='energy_GeV'))]
     try:
@@ -381,7 +411,8 @@ def _write_h70(path, eligible, central, forward, tagger, acquisition_run, polari
 
 
 def export_h70(input_root, central_root, forward_root, trigger_root, output, *, period,
-               acquisition_run, polarization, tagger_root=None, generation_ledger_root=None):
+               acquisition_run, polarization, tagger_root=None, generation_ledger_root=None,
+               response_source_run=None):
     """Publish minimal native h70 and every transport event, without truth fallback.
 
     Missing tagger means unavailable, distinct from an available zero-cluster
@@ -390,6 +421,17 @@ def export_h70(input_root, central_root, forward_root, trigger_root, output, *, 
     Returns ``output/raw/<period>/run<acquisition_run>.root``.
     """
     acquisition=validate_acquisition(period,acquisition_run,polarization)
+    if response_source_run is None:
+        response_source_run = acquisition_run
+        response_mapping = acquisition
+    else:
+        _require(type(response_source_run) is int and 0 < response_source_run <= 2**32-1,
+                 'Invalid response source run')
+        with (REPO/'config/support/run_manifest.csv').open(newline='') as stream:
+            matches = [r for r in csv.DictReader(stream) if int(r['run_number']) == response_source_run]
+        _require(len(matches) == 1, 'Response source run missing or ambiguous in repository mapping')
+        response_mapping = matches[0]
+    response_period = response_mapping['source_period']
     output=Path(os.path.abspath(output))
     if output.exists() or output.is_symlink():
         raise FileExistsError(f'Refusing to overwrite h70 output: {output}')
@@ -413,10 +455,10 @@ def export_h70(input_root, central_root, forward_root, trigger_root, output, *, 
     _require(np.all(source['bgo_edep_MeV']<=source['total_edep_MeV']+1e-9),'Transport BGO/total energy mismatch')
     for name,values in [('all_callbacks',source['steps']),('detector_steps',source['hit_steps']),('passive_callbacks',source['steps']-source['hit_steps'])]:
         _require(_integer(summary,name)==sum(map(int,values)),'Transport summary count mismatch')
-    central=_central(central_root,transport,source,watched,period,acquisition_run)
-    forward=_forward(forward_root,transport,source,watched,acquisition_run)
-    tagger=_tagger(tagger_root,transport,source,watched,acquisition_run)
-    trigger=_trigger(trigger_root,transport,source,watched,acquisition_run,forward_root,central[4])
+    central=_central(central_root,transport,source,watched,response_period,response_source_run)
+    forward=_forward(forward_root,transport,source,watched,response_source_run)
+    tagger=_tagger(tagger_root,transport,source,watched,response_source_run)
+    trigger=_trigger(trigger_root,transport,source,watched,response_source_run,forward_root,central[4])
     generation, weight_provenance = None, None
     if generation_ledger_root is not None:
         from mc_simulation.geant4.beam_ledger import read_beam_ledger
@@ -444,7 +486,7 @@ def export_h70(input_root, central_root, forward_root, trigger_root, output, *, 
     eligible=reason==0
     entry=np.full(size,-1,dtype='int64'); entry[eligible]=np.arange(int(eligible.sum()),dtype='int64')
     config=dict(schema=1,mode=MODE,period=period,acquisition_run=acquisition_run,polarization=polarization,
-                acquisition_mapping=acquisition,reason_bits=REASONS,physical_validation=False,physics_validation=False,
+                acquisition_mapping=acquisition, response_source=dict(run=response_source_run, period=response_period, mapping=response_mapping),reason_bits=REASONS,physical_validation=False,physics_validation=False,
                 weight_policy='unavailable: no immutable generation weight supplied',efficiency_validation=False,
                 tagger_policy='measured product only; absent input unavailable; Xstrip is mean strip index',
                 producer_policy='mixed diagnostic response profiles; no historical acquisition equivalence',
@@ -468,6 +510,7 @@ def export_h70(input_root, central_root, forward_root, trigger_root, output, *, 
                     central_association_status=central[3]['association_status'],central_bgo_status=central[3]['bgo_status'],
                     central_ca_source_nero=central[3]['ca_source_nero'],
                     forward_association_status=forward[6]['association_status'],
+                    forward_shower_reconstruction_status=forward[6]['shower_reconstruction_status'],
                     forward_wall_multiplicity_rejected=forward[7]['wall_multiplicity_rejected'],
                     trigger_itrig=trigger['itrig'],reason_bits=reason,h70_entry=entry,
                     weight_available=np.full(size,int(generation is not None),dtype='int32'),

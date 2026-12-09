@@ -16,7 +16,7 @@ ARCHIVE = ROOT / "docs/reference/fortran/prog"
 
 
 def load_config():
-    spec = importlib.util.spec_from_file_location("forward_config", G4 / "forward_config.py")
+    spec = importlib.util.spec_from_file_location("forward_config", G4 / "tests/reference_import/forward_config.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -117,6 +117,31 @@ def compare(cases, binaries, wall=None):
 
 def test_compaction_domain_overflow_and_negative_time(binaries):
     assert "forward response fixtures passed" in run([binaries[0], "--selftest"])
+
+
+def test_deposits_digitize_and_reconstruct_hole_bar_response(binaries):
+    """Characterize the inherited factor through the real reconstruction."""
+    spec = importlib.util.spec_from_file_location("chain_config", G4 / "tests/reference_import/forward_reconstruction_config.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    cfg = module.read_selected26_forward_reconstruction(ARCHIVE / "data", source_run=1321)
+    wall, rw, atten, geometry = (cfg[key] for key in ("wall", "simulation_rw", "attenuation", "reconstruction"))
+    values = [value for field in load_config().WALL_FIELDS for value in wall[field]]
+    values += rw["rt"] + rw["rb"] + [rw["ay"]] + rw["by"] + rw["bt"] + rw["ae"]
+    values += atten["attn"] + atten["atts"] + atten["atth"]
+    values += [geometry[key] for key in ("zp1_cm", "zp2_cm", "zp3_cm", "source_run", "rf_bunch", "simulation")]
+    payload = " ".join(format(value, ".9g") for value in values) + "\n"
+    rows = [list(map(float, row.split())) for row in run([binaries[0], "--response-chain"], input=payload).splitlines()]
+    assert [row[0] for row in rows] == [8, 13, 14]
+    assert rows[0][3] / 20 == pytest.approx(1, abs=.025)
+    for row in rows[1:]:
+        assert row[3] / 20 == pytest.approx(1 / 1.3, abs=.025)
+        assert row[4] == pytest.approx(rows[0][4], abs=.15)
+    unit = [list(map(float, row.split())) for row in run([binaries[0], "--response-chain", "unit"], input=payload).splitlines()]
+    assert unit[0] == rows[0]
+    for old, new in zip(rows[1:], unit[1:]):
+        assert new[3] / 20 == pytest.approx(1, abs=.025)
+        assert new[4] == pytest.approx(old[4], abs=.15)
 
 
 def test_original_empty_thresholds_channels_edges_and_timing(binaries):

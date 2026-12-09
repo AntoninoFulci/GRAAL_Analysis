@@ -41,6 +41,7 @@ def test_gamma_transport_scores_energy_and_records_diagnostic_scope(native, tmp_
     assert summary["events"] == 10
     assert summary["status"] == "diagnostic_transport_only"
     assert summary["physics_list"] == "FTFP_BERT_HP_EMZ"
+    assert summary["deexcitation_ignore_cut"] is True
     assert summary["em_range_cut_mm"] == 0.1
     assert summary["proton_range_cut_mm"] == 0
     materials = read_json(output / "transport.root", "materials")["materials"]
@@ -121,6 +122,7 @@ def test_replay_is_repeatable_and_preserves_existing_output(native, tmp_path):
         assert result.returncode == 0, result.stderr
     for name in ("events", "bgo_hits"):
         assert read_table(tmp_path / "one/transport.root", name) == read_table(tmp_path / "two/transport.root", name)
+    assert read_json(tmp_path / "one/transport.root")["deexcitation_ignore_cut"] is True
     assert read_text(tmp_path / "one/transport.root", "random_state_run_0") == read_text(
         tmp_path / "two/transport.root", "random_state_run_0")
     result = subprocess.run([*native, "--hepevt", str(primary), str(tmp_path / "one")],

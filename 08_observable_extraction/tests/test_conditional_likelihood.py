@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -170,3 +172,91 @@ def test_likelihood_grid_skips_twenty_events_with_only_one_polarization():
     )
 
     assert results == ()
+
+
+def test_acceptance_none_and_zero_preserve_legacy_fit_exactly():
+    args = (*_toy(0.3, events_per_stratum=300, seed=80), EXPOSURES)
+    legacy = fit_conditional_sigma(*args)
+    assert fit_conditional_sigma(*args, acceptance_log_ratio=None) == legacy
+    assert fit_conditional_sigma(
+        *args, acceptance_log_ratio=np.zeros_like(args[0])
+    ) == legacy
+
+
+def test_fixed_acceptance_offset_recovers_controlled_sigma_and_conditional_interval():
+    exposure = {(811, 17): replace(EXPOSURES[(811, 17)],
+        flux_vertical=100.0, flux_horizontal=100.0,
+        polarization_vertical=0.6, polarization_horizontal=0.6)}
+    count = 20_000
+    sigma, offset = 0.3, 0.4
+    probability = 1.0 / (1.0 + np.exp(-(
+        np.log1p(0.6 * sigma) - np.log1p(-0.6 * sigma) + offset
+    )))
+    states = np.full(count, 2)
+    states[:round(count * probability)] = 1
+    args = (np.zeros(count), states, np.full(count, 811),
+            np.full(count, 17), exposure)
+    fitted = fit_conditional_sigma(*args, acceptance_log_ratio=np.full(count, offset))
+    assert fitted.sigma == pytest.approx(sigma, abs=1e-4)
+    assert fitted.interval_low < sigma < fitted.interval_high
+    assert fit_conditional_sigma(*args).sigma > sigma + 0.2
+    # Evaluate the independent fixed-offset binomial likelihood at the endpoints.
+    def nll(value):
+        h = np.log1p(0.6 * value) - np.log1p(-0.6 * value) + offset
+        return np.sum(np.where(states == 1, np.logaddexp(0.0, -h),
+                               np.logaddexp(0.0, h)))
+    for endpoint in (fitted.interval_low, fitted.interval_high):
+        assert nll(endpoint) - fitted.nll == pytest.approx(0.5, abs=1e-8)
+
+
+def test_acceptance_vh_swap_reverses_sigma_and_offset_signs():
+    phi, states, runs, strips = _toy(0.2, events_per_stratum=500, seed=13)
+    offset = 0.07 * np.cos(2.0 * phi)
+    swapped = {key: replace(value,
+        flux_vertical=value.flux_horizontal, flux_horizontal=value.flux_vertical,
+        polarization_vertical=value.polarization_horizontal,
+        polarization_horizontal=value.polarization_vertical)
+        for key, value in EXPOSURES.items()}
+    fit = fit_conditional_sigma(phi, states, runs, strips, EXPOSURES,
+                                acceptance_log_ratio=offset)
+    reverse = fit_conditional_sigma(phi, 3 - states, runs, strips, swapped,
+                                    acceptance_log_ratio=-offset)
+    assert reverse.sigma == pytest.approx(-fit.sigma, abs=1e-7)
+    assert reverse.interval_low == pytest.approx(-fit.interval_high, abs=1e-7)
+    assert reverse.interval_high == pytest.approx(-fit.interval_low, abs=1e-7)
+    assert reverse.nll == pytest.approx(fit.nll, abs=1e-10)
+
+
+def test_extreme_finite_acceptance_offsets_avoid_probability_saturation():
+    phi, states, runs, strips = _toy(0.1, events_per_stratum=100, seed=5)
+    offset = np.where(np.arange(len(phi)) % 2, 1000.0, -1000.0)
+    with np.errstate(over="raise", divide="raise", invalid="raise"):
+        result = fit_conditional_sigma(phi, states, runs, strips, EXPOSURES,
+                                       acceptance_log_ratio=offset)
+    assert np.isfinite(result.nll)
+    assert np.isfinite(result.unbounded_nll)
+    assert -1.0 <= result.interval_low <= result.sigma <= result.interval_high <= 1.0
+
+
+def test_acceptance_offset_keeps_zero_base_rates_outside_likelihood_domain():
+    # At physical endpoints one base rate is exactly zero. The offset branch
+    # must reject those evaluations before taking logs, as the legacy owner does.
+    exposure = {(811, 17): replace(EXPOSURES[(811, 17)],
+        polarization_vertical=1.0, polarization_horizontal=1.0)}
+    count = 100
+    with np.errstate(over="raise", divide="raise", invalid="raise"):
+        result = fit_conditional_sigma(
+            np.zeros(count), np.tile([1, 2], count // 2),
+            np.full(count, 811), np.full(count, 17), exposure,
+            acceptance_log_ratio=np.full(count, 0.1))
+    assert -1.0 < result.interval_low < result.sigma < result.interval_high < 1.0
+    assert np.isfinite(result.unbounded_nll)
+
+
+@pytest.mark.parametrize("offset", [0.0, np.zeros((3, 1)), np.zeros(2),
+                                    [0.0, np.nan, 0.0], [0.0, np.inf, 0.0]])
+def test_invalid_acceptance_offset_is_rejected(offset):
+    with pytest.raises(ValueError, match="acceptance_log_ratio"):
+        fit_conditional_sigma(np.zeros(3), np.array([1, 2, 1]),
+                              np.full(3, 811), np.full(3, 17), EXPOSURES,
+                              acceptance_log_ratio=offset)

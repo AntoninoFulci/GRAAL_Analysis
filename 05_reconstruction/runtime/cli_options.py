@@ -40,7 +40,7 @@ def add_common_reconstruction_arguments(
         help="tree inside the selected files; 'auto' takes whichever "
         "known preselection tree is there (h85, or the older h80)",
     )
-    parser.add_argument("--chi2-cut", type=float, default=10.0)
+    parser.add_argument("--chi2-cut", type=float, default=RecoConfig.chi2_cut)
     parser.add_argument("--workers", type=_positive_workers, default=1,
                         help="independent reconstruction processes (default 1)")
     parser.add_argument(
@@ -52,7 +52,7 @@ def add_common_reconstruction_arguments(
     parser.add_argument(
         "--missing-mass-window",
         type=float,
-        default=0.06,
+        default=RecoConfig.missing_mass_window,
         help="half-width [GeV] of the missing-mass window around the "
         "partner; <= 0 disables the cut (default 0.06)",
     )

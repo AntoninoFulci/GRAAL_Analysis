@@ -180,6 +180,9 @@ def run(args: argparse.Namespace) -> int:
         raise RuntimeError(f"VIS ROOT file has no points: {args.vis_root}")
     uv_contract = _validate_profile_root("uv", args.uv_root, uv_points)
     vis_contract = _validate_profile_root("vis", args.vis_root, vis_points)
+    if uv_contract.azimuth_policy != vis_contract.azimuth_policy:
+        raise RuntimeError('UV/VIS ROOT azimuth policy does not match; regenerate both extractions consistently')
+    policy_options = {'azimuth_policy': uv_contract.azimuth_policy}
     if uv_contract.flux_policy != vis_contract.flux_policy:
         raise RuntimeError("UV/VIS ROOT flux policy does not match; regenerate both extractions consistently")
     if uv_contract.best_binning != vis_contract.best_binning:
@@ -215,6 +218,7 @@ def run(args: argparse.Namespace) -> int:
         published,
         rows,
         overlay_profiles=True,
+        **policy_options,
     )
     write_profile_figure4_comparison_pdf(
         args.output_dir / "asymmetry_uv_ajaka.pdf",
@@ -222,16 +226,19 @@ def run(args: argparse.Namespace) -> int:
         published,
         profile_energy_rows("uv", uv_contract.energy_edges_gev),
         overlay_profiles=True,
+        **policy_options,
     )
     write_profile_estimator_comparison_pdf(
         args.output_dir / "comparison_estimators.pdf",
         points_by_profile,
         rows,
+        **policy_options,
     )
     write_profile_fit_diagnostics_pdf(
         args.output_dir / "fit_diagnostics.pdf",
         ratio_by_profile,
         rows,
+        **policy_options,
     )
     if candle_enabled:
         for estimator in available_candle_estimators(points_by_profile):
@@ -240,6 +247,7 @@ def run(args: argparse.Namespace) -> int:
                 points_by_profile,
                 rows,
                 estimator=estimator,
+                **policy_options,
             )
     return 0
 

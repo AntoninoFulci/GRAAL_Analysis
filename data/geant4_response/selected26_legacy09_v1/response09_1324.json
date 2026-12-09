@@ -1,0 +1,461 @@
+{
+  "data": {
+    "applied_sources": [
+      {
+        "path": "base/data09.base",
+        "sha256": "87e5e77370f6dd59e58c3ef5575cefa372c679d7db9cd5fc9fdc12418c7aac06"
+      }
+    ],
+    "attenuation": [
+      [
+        0.19043666,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.31741112,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.28402221,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.19955666,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.23629668,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.16918345,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.23460224,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.22563669,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.23529223,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.21915667,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.3486467,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.11003499,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.31543559,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.45488775,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.72184223,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.23258775,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.27117336,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.19191812,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.19794065,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.19873601,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.32481557,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.17680867,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.26708665,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.17908844,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.28319222,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.21830778,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.22356232,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.42259109,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.16572,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.22934778,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.47443777,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.23117222,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "attenuation09": {
+      "law": "(x1*exp(x2*(-z))+x3*exp(x4*(-z)))/(x1*exp(x2*zc3)+x3*exp(x4*zc3))",
+      "policy": "GRAAL_09_ratio; do_not_substitute_GRAAL_07_08_single_exponential",
+      "supported_domain": "0<X1<=1; X3>=0; finite positive ratio on barrel; X1>1 replacement unsupported",
+      "unity_for_loaded_parameters": true,
+      "z_units": "cm"
+    },
+    "calibration_role": "six_family_structural_read_only; not_applied_to_legacy_simulation",
+    "control_barrel_tdc_windows": [
+      [
+        1081.0,
+        1305.0
+      ],
+      [
+        1046.0,
+        1270.0
+      ],
+      [
+        1071.0,
+        1295.0
+      ],
+      [
+        1076.0,
+        1300.0
+      ],
+      [
+        1016.0,
+        1240.0
+      ],
+      [
+        1061.0,
+        1285.0
+      ],
+      [
+        1076.0,
+        1300.0
+      ],
+      [
+        1081.0,
+        1305.0
+      ],
+      [
+        1281.0,
+        1505.0
+      ],
+      [
+        1056.0,
+        1280.0
+      ],
+      [
+        1086.0,
+        1310.0
+      ],
+      [
+        1351.0,
+        1575.0
+      ],
+      [
+        1156.0,
+        1380.0
+      ],
+      [
+        1106.0,
+        1330.0
+      ],
+      [
+        1106.0,
+        1330.0
+      ],
+      [
+        1331.0,
+        1555.0
+      ],
+      [
+        1111.0,
+        1335.0
+      ],
+      [
+        1061.0,
+        1285.0
+      ],
+      [
+        1046.0,
+        1270.0
+      ],
+      [
+        1061.0,
+        1285.0
+      ],
+      [
+        1051.0,
+        1275.0
+      ],
+      [
+        1076.0,
+        1300.0
+      ],
+      [
+        1086.0,
+        1310.0
+      ],
+      [
+        1046.0,
+        1270.0
+      ],
+      [
+        1076.0,
+        1300.0
+      ],
+      [
+        1081.0,
+        1305.0
+      ],
+      [
+        1056.0,
+        1280.0
+      ],
+      [
+        1016.0,
+        1240.0
+      ],
+      [
+        1056.0,
+        1280.0
+      ],
+      [
+        1046.0,
+        1270.0
+      ],
+      [
+        1091.0,
+        1315.0
+      ],
+      [
+        1091.0,
+        1315.0
+      ]
+    ],
+    "control_role": "validation_candidate_prior_use_unqualified",
+    "ddetof_s": 4.7e-10,
+    "debdis": 0.1458,
+    "dedxat": 1,
+    "detector_geometry_status": "unqualified_for_1998",
+    "dlight_cm_s": 18987341772.151897,
+    "dthres_GeV": 3.92e-05,
+    "electronics_mapping": {
+      "barrel": "copy=bar+100; ADC_VSN=34+(bar-1)//16; TDC_VSN=31+(bar-1)//16; sub=(bar-1)%16",
+      "bgo": "theta=(n-1)//32+1; phi=(n-1)%32+1; VSN=(n-1)//16; sub=(n-1)%16",
+      "sources": [
+        "laggen/src/lagcri.F",
+        "laggen/src/lagvrtx.F",
+        "decode/src/detectb.F",
+        "decode/src/ferabank.F"
+      ]
+    },
+    "historical_run": 1324,
+    "inspected_sources": [
+      {
+        "path": "calib_bgo/run1324.cal",
+        "sha256": "9c5473bff57422116438270179a6d2cfd29ce1513009a6f34265f991017dce10"
+      },
+      {
+        "path": "calib_bgo/run1324.ped",
+        "sha256": "137d9d748066b088e283f609836bf238cdb86cd95f7106bc9178f5676b2acef6"
+      },
+      {
+        "path": "calib_tag/calib_1324.dat",
+        "sha256": "8ec52cf2880d7d2cc826031dba358ed7327240dbb6033e98186c10cb6c322ce7"
+      },
+      {
+        "path": "calib_strip/calstrip_1324.dat",
+        "sha256": "5bbd7d684a7b59206683ce5ff125156a745af8a83a8517036409f7c9a0ccf4e4"
+      },
+      {
+        "path": "calib_barrel/calib_1324.dat",
+        "sha256": "6d6335307e68fdd1882ab670f8b8040965f9cf572ee0b1adbf94f698f9072b2c"
+      },
+      {
+        "path": "calib_wall/calib_1324.cal",
+        "sha256": "9b8bd438db77280d51e25ac8a0c3889de7ad84e823a9b3f2d593b6e964213e24"
+      }
+    ],
+    "legacy_period": "09",
+    "limitations": [
+      "Diagnostic configuration is not physics, trigger or efficiency validation",
+      "Frozen GRAAL_26 detector geometry remains unqualified for 1998",
+      "Masks, efficiencies, time-zero/RF and actual historical reconstruction options unresolved",
+      "Data-like electronics inversion, CBAR and nonlinear calibration are not implemented",
+      "Run1324 has known prior beam/target use; prospective response holdout remains conditional"
+    ],
+    "masks": {
+      "dead_channel_map": null,
+      "status": "unqualified",
+      "zero_pedestal_bgo_channels": [
+        262,
+        308
+      ],
+      "zero_pedestal_policy": "flag_identity_only; not_a_documented_dead_channel_flag"
+    },
+    "mode": "legacy09_diagnostic",
+    "period": "1998_uv",
+    "physics_validation": false,
+    "prior_beam_target_use": {
+      "holdout_scope": "prospective_response_only; not_independent_full_setup_validation",
+      "known_runs": [
+        1321,
+        1324
+      ],
+      "response_tuning_history": "not_fully_established",
+      "use": "both runs previously used for beam/target conditions and vertex diagnostics"
+    },
+    "response_conventions": {
+      "barrel": "legacy simulation ADC without CBAR; direct simulation TDC, not reversed data TDC",
+      "bgo": "legacy simulation rounded/saturated ADC; no gain, pedestal or nonlinearity correction",
+      "light_speed": "3.0e10 cm/s divided by data09 refractive-index divisor"
+    },
+    "scbgo": 2048.0,
+    "scdeb": 2048.0,
+    "schema": 1,
+    "sdetof": 2048.0,
+    "thres_GeV": 0.0022,
+    "vdetof_s": 1.163e-07,
+    "vscbgo_GeV": 1.2901,
+    "vscdeb_GeV": 0.02294,
+    "zc3_cm": 21.7
+  },
+  "profile": "response09_1324",
+  "reference_sources": [
+    {
+      "path": "docs/reference/fortran/prog/data/base/data09.base",
+      "sha256": "87e5e77370f6dd59e58c3ef5575cefa372c679d7db9cd5fc9fdc12418c7aac06"
+    },
+    {
+      "path": "docs/reference/fortran/prog/data/calib_bgo/run1324.cal",
+      "sha256": "9c5473bff57422116438270179a6d2cfd29ce1513009a6f34265f991017dce10"
+    },
+    {
+      "path": "docs/reference/fortran/prog/data/calib_bgo/run1324.ped",
+      "sha256": "137d9d748066b088e283f609836bf238cdb86cd95f7106bc9178f5676b2acef6"
+    },
+    {
+      "path": "docs/reference/fortran/prog/data/calib_tag/calib_1324.dat",
+      "sha256": "8ec52cf2880d7d2cc826031dba358ed7327240dbb6033e98186c10cb6c322ce7"
+    },
+    {
+      "path": "docs/reference/fortran/prog/data/calib_strip/calstrip_1324.dat",
+      "sha256": "5bbd7d684a7b59206683ce5ff125156a745af8a83a8517036409f7c9a0ccf4e4"
+    },
+    {
+      "path": "docs/reference/fortran/prog/data/calib_barrel/calib_1324.dat",
+      "sha256": "6d6335307e68fdd1882ab670f8b8040965f9cf572ee0b1adbf94f698f9072b2c"
+    },
+    {
+      "path": "docs/reference/fortran/prog/data/calib_wall/calib_1324.cal",
+      "sha256": "9b8bd438db77280d51e25ac8a0c3889de7ad84e823a9b3f2d593b6e964213e24"
+    }
+  ],
+  "schema": 1
+}

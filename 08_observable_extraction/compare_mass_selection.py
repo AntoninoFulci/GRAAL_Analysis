@@ -26,6 +26,7 @@ from observable_extraction.comparison import (
 )
 from observable_extraction.io.root_output import write_comparison_root
 from observable_extraction.core.binning import PHI_EDGES_RAD
+from observable_extraction.core.kinematics import AZIMUTH_POLICIES, validate_azimuth_policy
 from observable_extraction.core.gate_comparison import (
     align_points, difference_errors, selected_cutflow, phi_retention as _phi_retention,
 )
@@ -52,20 +53,21 @@ def selection_record(polygon):
                 mass_source="raw eta_mass/pi0_mass branches; certified no-fit reconstruction")
 
 
-def compare_mass_samples(before, exposures, periods, edges, polygon, *, replicas, seed, workers=1):
+def compare_mass_samples(before, exposures, periods, edges, polygon, *, replicas, seed, workers=1, azimuth_policy="pair_sum"):
     """Apply one mask, retain every exposure, and reuse common run draws."""
     validate_workers(workers)
+    azimuth_policy = validate_azimuth_policy(azimuth_policy)
     if replicas < 2:
         raise ValueError("at least two paired diagnostic replicas required")
     edges = np.asarray(edges, dtype=float)
     mask = mass_mask(before, polygon)
     samples = dict(before=before, after=before.take(mask))
-    fitted = _extract(samples, exposures, edges, workers=workers)
+    fitted = _extract(samples, exposures, edges, workers=workers, azimuth_policy=azimuth_policy)
     rows = align_points(fitted["before"], fitted["after"], edges, sample_names=NAMES)
     keys = [row["key"] for row in rows if row["status"] == "both_estimable"]
     strata = {exp.run_number: periods[exp.run_number] for exp in exposures.values()}
     diagnostic, values, replica_keys, draws = bootstrap_comparison(
-        samples, exposures, strata, keys, edges, replicas, seed, sample_names=NAMES, workers=workers)
+        samples, exposures, strata, keys, edges, replicas, seed, sample_names=NAMES, workers=workers, azimuth_policy=azimuth_policy)
     errors = difference_errors(diagnostic)
     for row in rows:
         error = errors.get(row["key"])
@@ -73,14 +75,14 @@ def compare_mass_samples(before, exposures, periods, edges, polygon, *, replicas
         row["delta_over_run_error"] = (float(row["delta"] / error)
                                        if error is not None and error > 0 else None)
     report = dict(
-        schema=1, sample_names=NAMES, selection=selection_record(polygon),
+        schema=1, sample_names=NAMES, selection=selection_record(polygon), azimuth_policy=azimuth_policy,
         energy_edges_gev=edges.tolist(), phi_edges_rad=PHI_EDGES_RAD.tolist(),
         event_counts={name: len(events) for name, events in samples.items()},
         nonfinite_raw_masses=int(np.count_nonzero(~(np.isfinite(before.eta_mass_gev)
                                                     & np.isfinite(before.pi0_mass_gev)))),
         exposure=exposure_summary(exposures), exposure_universe=sorted(strata),
         cutflow=selected_cutflow(before, samples["after"], exposures, periods, edges, sample_names=NAMES),
-        phi_counts=_phi_retention(samples, edges), rows=rows,
+        phi_counts=_phi_retention(samples, edges, azimuth_policy=azimuth_policy), rows=rows,
         coverage=dict(Counter(row["status"] for row in rows)), bootstrap=diagnostic,
         migration="none: surviving events keep original pairing, vectors, energy and mass bins",
         background="identically uncorrected; no nominal fraction reused",
@@ -156,6 +158,7 @@ def _mc_retention(path, tree, polygon, energy_range):
 
 
 def run(args):
+    azimuth_policy = validate_azimuth_policy(getattr(args, "azimuth_policy", "pair_sum"))
     workers = validate_workers(getattr(args, "workers", 1))
     if args.output_dir.exists():
         raise FileExistsError(f"preserve existing study; choose a new output directory: {args.output_dir}")
@@ -194,7 +197,7 @@ def run(args):
         before = select_sigma_events(events, exposures, energy_range=profile.energy_range_gev, drop_missing=True)
         report, comparison_arrays = compare_mass_samples(
             before, exposures, periods, profile.energy_edges_gev, polygon,
-            replicas=args.replicas, seed=args.seed, workers=workers)
+            replicas=args.replicas, seed=args.seed, workers=workers, azimuth_policy=azimuth_policy)
         arrays.update(comparison_arrays)
         report.update(run_quality=flux_audit["_run_quality"], flux_audit=flux_audit, reconstruction_cutflow=cutflow,
                       preselection_audit=selection_audit(events, exposures, profile.energy_range_gev),
@@ -202,7 +205,7 @@ def run(args):
                       mc_retention={name: _mc_retention(path, SAMPLES[args.sample].tree, polygon, profile.energy_range_gev)
                                     for name, path in (("signal", args.signal_mc), ("background", args.background_mc))})
         plot_events, plot_mask = before, arrays["selected_mask"]
-    report.update(profile=args.profile, sample=args.sample, command=args.command,
+    report.update(profile=args.profile, sample=args.sample, command=args.command, azimuth_policy=azimuth_policy,
                   inputs=identities, source_files=code_before, reconstruction_provenance=provenance,
                   versions=dict(python=sys.version, numpy=np.__version__, root=ROOT.gROOT.GetVersion()),
                   mask_identity="raw_entry_mask indexes input TTree entries; selected_mask indexes ordered sigma preselection")
@@ -223,6 +226,7 @@ def build_parser():
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("plot", "compare"):
         command = commands.add_parser(name)
+        command.add_argument("--azimuth-policy", choices=AZIMUTH_POLICIES, default="pair_sum")
         command.add_argument("--input", type=Path, required=True)
         command.add_argument("--sample", choices=("raw", "raw_bdt"), default="raw_bdt")
         command.add_argument("--profile", choices=("uv", "vis"), required=True)

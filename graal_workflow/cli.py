@@ -16,6 +16,7 @@ from graal_common.physics.beam_profiles import get_beam_profile
 from graal_common.physics.energy_binning import EnergyBinning, load_energy_config
 from graal_common.physics.channels import get_channel
 from observable_extraction.core.binning import PHI_BIN_CHOICES
+from observable_extraction.core.kinematics import AZIMUTH_POLICIES
 from . import artifact_manifest as cache
 from . import logging as console
 from .configuration import load_config
@@ -152,7 +153,7 @@ def print_run_summary(
             (f"{profile.upper()} BDT", relative(paths.bdt_dir(profile))),
         ))
     rows.extend((
-        ("Estrazione", f"ratio + likelihood; phi bins {'best 8/12/16' if getattr(args, 'best_binning', False) else args.phi_bins}; bootstrap 0; workers {getattr(args, 'extraction_workers', 1)}"),
+        ("Estrazione", f"ratio + likelihood; azimut {getattr(args, 'azimuth_policy', 'pair_sum')}; phi bins {'best 8/12/16' if getattr(args, 'best_binning', False) else args.phi_bins}; bootstrap 0; workers {getattr(args, 'extraction_workers', 1)}"),
         ("Plot", "UV, VIS e confronto combinato"),
     ))
     if config.name == "production":
@@ -188,6 +189,12 @@ def build_parser(*, require_mode: bool = True) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config_file", nargs="?", type=Path,
                         help="YAML launch defaults; explicit CLI options take precedence")
+    parser.add_argument("--legacy-phase-space-training", action="store_true",
+                        help="explicitly use the legacy phase-space MC/training workflow instead of the nominal preset")
+    parser.add_argument('--pairing-method', choices=('stage2', 'auto', 'chi2'), default='stage2',
+                        help='photon pairing after Stage 1 (default: stage2; auto is an alias)')
+    parser.add_argument('--include-chi2-comparison', action=argparse.BooleanOptionalAction, default=False,
+                        help='also reconstruct the ungated chi2 reference (default: off)')
     parser.add_argument("--repo-root", type=Path, help="GRAAL checkout containing native resources (required for wheel installs)")
     parser.add_argument(
         "--mode", required=require_mode, choices=("test_data", "production")
@@ -210,8 +217,10 @@ def build_parser(*, require_mode: bool = True) -> argparse.ArgumentParser:
     parser.add_argument("--force-bdt", action=argparse.BooleanOptionalAction, default=False, help="retrain production BDT")
     parser.add_argument("--phi-bins", type=int, choices=PHI_BIN_CHOICES, default=12,
                         help="azimuth bins for UV/VIS ratio fits (default: 12)")
-    parser.add_argument("--best-binning", action=argparse.BooleanOptionalAction, default=False,
-                        help="select each ratio point from simultaneous 8/12/16 phi-bin fits")
+    parser.add_argument("--azimuth-policy", choices=AZIMUTH_POLICIES, default="pair_sum",
+                        help="pair_sum (default), or experimental complementary azimuth for eta_pi0 and p_eta")
+    parser.add_argument("--best-binning", action=argparse.BooleanOptionalAction, default=True,
+                        help="select each ratio point from 8/12/16 phi-bin fits (default); --no-best-binning uses --phi-bins")
     parser.add_argument("--energy-config", type=Path, help="JSON UV/VIS energy grids; default: historical bins")
     parser.add_argument("--flux-study", choices=("off", "audit", "study"), default="off",
                         help="optional offline missing-flux stage (default: off)")
@@ -223,7 +232,7 @@ def build_parser(*, require_mode: bool = True) -> argparse.ArgumentParser:
     return parser
 
 
-def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+def parse_args(argv: Sequence[str] | None = None, *, default_repo_root: Path | None = None) -> argparse.Namespace:
     """Merge explicit CLI values over validated YAML defaults, then built-ins."""
     from .configuration import read_config
     from .stage_configuration import normalize_stage_configuration
@@ -232,10 +241,20 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = build_parser(require_mode=False)
     args = parser.parse_args(arguments)
     args.stage_configuration = None
+    implicit_preset = args.config_file is None and not args.legacy_phase_space_training
+    if args.legacy_phase_space_training and args.config_file is not None:
+        parser.error("--legacy-phase-space-training cannot be combined with a YAML configuration")
+    if implicit_preset:
+        checkout = resolve_repo_root(args.repo_root or default_repo_root)
+        args.config_file = checkout / "config/pipeline.yaml"
     if args.config_file is not None:
         try:
             values, source_text = read_config(args.config_file)
             if "schema_version" in values:
+                if implicit_preset and args.mode is not None:
+                    mode = mode_config(args.mode, checkout)
+                    values['campaign']['output_dir'] = str(mode.default_output)
+                    values['inputs']['preanalysis_dir'] = str(mode.preanalysis_dir)
                 # Suppressed defaults distinguish explicit flags, including false/default values.
                 explicit_parser = build_parser(require_mode=False)
                 for action in explicit_parser._actions:
@@ -243,6 +262,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
                         action.default = argparse.SUPPRESS
                 explicit = vars(explicit_parser.parse_args(arguments))
                 explicit.pop("config_file", None)
+                explicit.pop("legacy_phase_space_training", None)
                 overrides = explicit.pop("stage_overrides", [])
                 config = normalize_stage_configuration(
                     values, source=args.config_file, source_text=source_text,
@@ -306,8 +326,11 @@ def run(args: argparse.Namespace, *, repo_root: Path | None = None) -> int:
                 cache.validate_current_preanalysis(sorted(paths.preanalysis_dir.glob(pattern)))
         checked = preflight(config, paths)
         stages = build_pipeline_plan(config, paths, checked, phi_bins=args.phi_bins,
+                                     pairing_method=getattr(args, 'pairing_method', 'stage2'),
+                                     include_chi2_comparison=getattr(args, 'include_chi2_comparison', False),
                                      flux_study=flux_mode, flux_study_metadata=flux_metadata,
                                      best_binning=getattr(args, "best_binning", False),
+                                     azimuth_policy=getattr(args, "azimuth_policy", "pair_sum"),
                                      energy_binnings=load_energy_config(getattr(args, "energy_config", None)))
         stages = configure_resources(stages, cpus=cpus, seed=getattr(args, "seed", 42),
                                      extraction_workers=extraction_workers)
@@ -336,7 +359,11 @@ def run(args: argparse.Namespace, *, repo_root: Path | None = None) -> int:
 
 
 def main(argv: Sequence[str] | None = None, *, default_repo_root: Path | None = None) -> int:
-    args = parse_args(argv)
+    try:
+        args = parse_args(argv, default_repo_root=default_repo_root)
+    except PipelineError as exc:
+        console.emit(f"ERROR: {exc}", "error", stream=sys.stderr)
+        return 1
     if args.repo_root is None:
         args.repo_root = default_repo_root
     with console.color_mode(args.color):

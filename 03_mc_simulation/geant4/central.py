@@ -52,7 +52,7 @@ def _write_provenance(path, provenance):
 
 
 def _source_files():
-    sources = {MODULE / name for name in ("central.py", "bgo_config.py", "CMakeLists.txt")}
+    sources = {MODULE / name for name in ("central.py", "bgo_config.py", "response_data.py", "CMakeLists.txt")}
     pending = [MODULE / "src/central.cc"]
     while pending:
         path = pending.pop().resolve(strict=True)
@@ -119,12 +119,14 @@ def reconstruct(input_root, response_root, cylinders_root, config_root, output, 
         inputs.update(dependencies)
     with uproot.open(config_root) as root:
         configuration = _json(root["metadata"])
+    from mc_simulation.geant4.response_data import validate_configuration
+    validate_configuration(configuration)
     configuration_sources = {}
     for entry in configuration["sources"]:
         path = Path(entry["path"]).resolve(strict=True)
         digest = sha256(path)
         if digest != entry["sha256"]:
-            raise ValueError("Central original source changed while preparing configuration")
+            raise ValueError("Central configuration source changed while preparing configuration")
         configuration_sources[str(path)] = digest
     provenance = dict(mode=MODE, physical_validation=False, physics_validation=False, seed=seed,
                       transport_path=str(input_root), transport_sha256=inputs[str(input_root)],

@@ -196,7 +196,42 @@ def _bdt(directory, config, profile):
     _match("bdt.feature_count", N_FEATURES_S1, gate.model.get_booster().num_features())
 
 
-def _reconstruction(products, config, profile):
+def _validate_reconstruction_pairing(metadata, options, profile, energy_range, *, repo_root=None):
+    """Bind reused, owner-certified reconstruction to the requested pairing."""
+    from graal_common.physics.channels import M_PROTON
+    from reconstruction.runtime.provenance import file_identities
+    from reconstruction.runtime.stage2_pairing import RECEIPTS, resolve_stage2_model_dir
+
+    def hashes(records):
+        return {Path(row['path']).name: row['sha256'] for row in records}
+
+    selection = metadata.get('selection', {})
+    stage1_inputs = metadata.get('model_inputs')
+    requested = 'chi2' if options.get('pairing_method', 'stage2') == 'chi2' else 'stage2'
+    recorded = 'stage2' if 'pairing' in selection else 'chi2'
+    _match(f'stages.reconstruction.{profile}.pairing_method', requested, recorded)
+    directory = resolve_stage2_model_dir(
+        options.get('pairing_method', 'stage2'), options.get('stage2_model_dir'),
+        profile=profile, energy_range_gev=energy_range,
+        stage1_hashes=hashes(stage1_inputs) if stage1_inputs else None,
+        channel=metadata.get('channel'), partner_mass=selection.get('partner_mass_gev', M_PROTON),
+        repo_root=repo_root,
+    )
+    if directory is None:
+        return
+    if (directory.parent / 'promotion.json').is_file():
+        from reconstruction.runtime.stage2_release import load_promotion
+        promotion = load_promotion(directory)
+        paths = [directory.parent / name for name in promotion['files']]
+        paths.append(directory.parent / 'promotion.json')
+    else:
+        paths = [directory / 'model.json', directory / 'metadata.json',
+                 *(directory.parent / name for name in RECEIPTS)]
+    _match(f'inputs.reconstruction.{profile}.stage2_model_inputs',
+           hashes(file_identities(paths)), hashes(metadata['stage2_model_inputs']))
+
+
+def _reconstruction(products, config, profile, *, repo_root=None):
     from reconstruction.runtime.provenance import validate_reconstruction_selection, validate_energy_domain
     from observable_extraction.io.reconstructed_events import read_run_universe
     options = _options(config, "reconstruction", profile)
@@ -205,13 +240,18 @@ def _reconstruction(products, config, profile):
                 "missing", "eta_mass", "pi0_mass", "n_photons_input")
     universes = []
     warnings = []
-    for branch in ("chi2", "bdt"):
+    branches = ('chi2', 'bdt') if options.get('include_chi2_comparison', False) else ('bdt',)
+    for branch in branches:
+        if products.get(branch) is None:
+            raise ValueError(f'inputs.reconstruction.{profile}.{branch}: required reconstruction input missing')
         path = _require_path(products[branch])
         tree_name = f"reco_eta_pi0_{branch}"
         artifact_manifest.validate_root(path, tree_name, required, nonempty=False)
         with _root(path) as source:
             metadata = validate_reconstruction_selection(source, source.Get(tree_name))
         validate_energy_domain(metadata, profile, (edges[0], edges[-1]), requires_bdt=branch == "bdt")
+        _validate_reconstruction_pairing(metadata, options if branch == 'bdt' else {'pairing_method': 'chi2'},
+                                         profile, (edges[0], edges[-1]), repo_root=repo_root)
         recorded_range = tuple(metadata["selection"]["energy_range_gev"])
         if recorded_range != (edges[0], edges[-1]):
             warnings.append(f"inputs.reconstruction.{profile}.{branch}.energy_range_gev: "
@@ -226,7 +266,7 @@ def _reconstruction(products, config, profile):
             universes.append({(row["run"], row["polarization"]): row["input"] for row in rows})
         _production_marker(metadata, config)
         _root_markers(path, config)
-    if universes and universes[0] != universes[1]:
+    if len(universes) == 2 and universes[0] != universes[1]:
         raise ValueError("chi2 and BDT inclusive run/state input counts differ")
     return warnings
 
@@ -286,9 +326,11 @@ def _calibration(products, config, paths):
 
 def _extraction(path, config, profile):
     from observable_extraction.io.root_input import read_output_contract, read_output_points
-    from observable_extraction.core.binning import PAIR_NAMES, pair_mass_edges, phi_bin_divisor, phi_bin_origin
+    from observable_extraction.core.binning import PAIR_NAMES, pair_mass_edges, phi_bin_divisor, phi_bin_origin, effective_best_binning
     contract = read_output_contract(path)
     options = _options(config, "extraction", profile)
+    _match(f"stages.extraction.{profile}.azimuth_policy",
+           options.get("azimuth_policy", "pair_sum"), contract.azimuth_policy)
     if "candle_enabled" in options:
         _match(f"stages.extraction.{profile}.candle_enabled", options["candle_enabled"], contract.candle is not None)
     if contract.candle is not None:
@@ -301,7 +343,9 @@ def _extraction(path, config, profile):
                 _match(f"stages.extraction.{profile}.{key}", options[key], recorded)
     _match("extraction.profile", profile, contract.profile)
     _match(f"profiles.{profile}.energy_edges_gev", _edges(config, profile), contract.energy_edges_gev)
-    _match(f"stages.extraction.{profile}.best_binning", options.get("best_binning", False), contract.best_binning)
+    _match(f"stages.extraction.{profile}.best_binning",
+           effective_best_binning(options.get("estimator", "both"), options.get("best_binning", False)),
+           contract.best_binning)
     _match(f"stages.extraction.{profile}.phi_origin", "center_zero", phi_bin_origin(contract.phi_edges_rad))
     if not contract.best_binning:
         _match(f"stages.extraction.{profile}.phi_bins", options.get("phi_bins", 12), len(contract.phi_edges_rad) - 1)
@@ -349,7 +393,7 @@ def validate_product(kind: str, value: Path | dict, *, profile: str | None,
             else:
                 _bdt(directory, config, profile)
         elif kind == "reconstruction":
-            warnings.extend(_reconstruction(value, config, profile))
+            warnings.extend(_reconstruction(value, config, profile, repo_root=paths.repo_root))
         elif kind == "calibration":
             _calibration(value, config, paths)
         elif kind == "extraction":

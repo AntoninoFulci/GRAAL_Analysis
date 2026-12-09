@@ -58,12 +58,42 @@ def test_yaml_and_cli_paths_have_distinct_origins(tmp_path, monkeypatch):
     assert config.data['stages']['bdt']['uv']['hyperparams'] == Path.home() / 'parameters.json'
 
 
+def test_reconstruction_pairing_defaults_and_profile_override(tmp_path):
+    values = configuration()
+    values['stages']['reconstruction']['uv'] = {'stage2_model_dir': 'ranker'}
+    path = write_config(tmp_path, values)
+    config = parse_args([str(path), '--set', 'stages.reconstruction.vis.pairing_method=chi2']).stage_configuration.data
+    assert config['stages']['reconstruction']['uv']['pairing_method'] == 'stage2'
+    assert config['stages']['reconstruction']['uv']['include_chi2_comparison'] is False
+    assert config['stages']['reconstruction']['uv']['stage2_model_dir'] == tmp_path / 'ranker'
+    assert config['stages']['reconstruction']['vis']['pairing_method'] == 'chi2'
+    assert config['stages']['reconstruction']['vis']['stage2_model_dir'] is None
+
+
+def test_chi2_pairing_rejects_explicit_stage2_bundle(tmp_path, capsys):
+    values = configuration()
+    values['stages']['reconstruction']['uv'] = {'pairing_method': 'chi2', 'stage2_model_dir': 'ranker'}
+    with pytest.raises(SystemExit):
+        parse_args([str(write_config(tmp_path, values))])
+    assert 'cannot combine' in capsys.readouterr().err
+
+
+def test_pairing_and_comparison_cli_overrides_apply_to_both_profiles(tmp_path):
+    from graal_workflow.stage_configuration import normalize_stage_configuration
+    result = normalize_stage_configuration(configuration(), source=tmp_path/'config.yaml',
+        cli_overrides={'pairing_method': 'chi2', 'include_chi2_comparison': True})
+    for profile in ('uv', 'vis'):
+        assert result.data['stages']['reconstruction'][profile]['pairing_method'] == 'chi2'
+        assert result.data['stages']['reconstruction'][profile]['include_chi2_comparison'] is True
+
+
 @pytest.mark.parametrize('key,value,error', [
     ('execution.cpus', 0, 'execution.cpus'),
     ('execution.seed', True, 'execution.seed'),
     ('profiles.uv.energy_edges_gev', [1.2, 1.1], 'profiles.uv.energy_edges_gev'),
     ('profiles.vis.energy_edges_gev', [1.2, 1.5], 'profiles.vis.energy_edges_gev'),
     ('stages.reconstruction.common.chi2_cut', float('nan'), 'chi2_cut'),
+    ('stages.reconstruction.common.pairing_method', 'unknown', 'pairing_method'),
     ('stages.bdt.common.validation_fraction', 1.0, 'validation_fraction'),
     ('stages.extraction.common.phi_bins', 7, 'phi_bins'),
     ('stages.selection.common.force', True, 'force'),
@@ -120,10 +150,10 @@ def test_cli_force_overrides_both_profiles_and_set_last(tmp_path):
 
 
 def test_legacy_check_has_no_structured_configuration():
-    args = parse_args(['--mode', 'test_data', '--check'])
+    args = parse_args(['--legacy-phase-space-training', '--mode', 'test_data', '--check'])
     assert args.check is True and args.stage_configuration is None
     with pytest.raises(SystemExit):
-        parse_args(['--mode', 'test_data', '--set', 'execution.cpus=2'])
+        parse_args(['--legacy-phase-space-training', '--mode', 'test_data', '--set', 'execution.cpus=2'])
 
 
 def test_common_set_overrides_both_profiles_without_aliasing(tmp_path):
@@ -187,11 +217,13 @@ def test_master_seed_zero_is_rejected_before_planning(tmp_path, capsys):
     assert 'execution.seed' in capsys.readouterr().err
 
 
-@pytest.mark.parametrize('field,value', [('phi_bins', 8), ('best_binning', True),
+@pytest.mark.parametrize('field,value', [('phi_bins', 8), ('best_binning', False),
                                          ('candle_enabled', False), ('candle_mass_half_width_gev', 0.1)])
 def test_comparison_requires_compatible_profile_definitions(tmp_path, capsys, field, value):
     values = configuration()
     values['stages']['comparison']['enabled'] = True
+    if field == 'phi_bins':
+        values['stages']['extraction']['common']['best_binning'] = False
     values['stages']['extraction']['uv'] = {field: value}
     with pytest.raises(SystemExit):
         parse_args([str(write_config(tmp_path, values))])
@@ -202,6 +234,14 @@ def test_comparison_does_not_restrict_independent_mass_bins_or_seeds(tmp_path):
     values = configuration()
     values['stages']['comparison']['enabled'] = True
     values['stages']['extraction']['uv'] = {'mass_bins': 20, 'bootstrap_seed': 1, 'candle_balance_seed': 2}
+    assert parse_args([str(write_config(tmp_path, values))]).stage_configuration is not None
+
+
+def test_likelihood_comparison_ignores_inapplicable_best_binning_flag(tmp_path):
+    values = configuration()
+    values['stages']['comparison']['enabled'] = True
+    values['stages']['extraction']['common']['estimator'] = 'likelihood'
+    values['stages']['extraction']['uv'] = {'best_binning': False}
     assert parse_args([str(write_config(tmp_path, values))]).stage_configuration is not None
 
 

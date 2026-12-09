@@ -38,6 +38,20 @@ __pycache__/
 !/data/theory/fix2010/parameters_solution_i.json
 !/data/theory/fix2010/source_manifest.json
 
+# Portable detector reference bundle, required by the Geant4 response runtime.
+!/data/geant4_response/
+/data/geant4_response/*
+!/data/geant4_response/selected26_legacy09_v1/
+/data/geant4_response/selected26_legacy09_v1/*
+!/data/geant4_response/selected26_legacy09_v1/*.json
+
+# Portable MC PID contours; archived PAW/Fortran is conversion/test input only.
+!/data/mc_pid/
+/data/mc_pid/*
+!/data/mc_pid/etadeu_v1/
+/data/mc_pid/etadeu_v1/*
+!/data/mc_pid/etadeu_v1/*.json
+
 /results/
 /results.zip
 

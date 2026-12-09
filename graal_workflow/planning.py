@@ -9,6 +9,7 @@ from graal_common.physics.beam_profiles import get_beam_profile
 from graal_common.physics.energy_binning import EnergyBinning
 from graal_common.physics.channels import get_channel
 from observable_extraction.core.binning import phi_edges_rad
+from observable_extraction.core.kinematics import validate_azimuth_policy
 from .models import ModeConfig, PipelineError, PipelinePaths, PreflightResult, Stage, ArtifactGroup, PipelinePlan, PROFILE_PATTERNS, UV_CHANNELS, VIS_CHANNELS
 
 
@@ -291,15 +292,21 @@ def build_pipeline_plan(
     python_executable: str = sys.executable,
     phi_bins: int = 12,
     energy_binnings: dict[str, EnergyBinning] | None = None,
-    best_binning: bool = False,
+    best_binning: bool = True,
+    azimuth_policy: str = 'pair_sum',
     flux_study: str = "off",
     flux_study_metadata: Path | None = None,
+    pairing_method: str = 'stage2',
+    include_chi2_comparison: bool = False,
 ) -> PipelinePlan:
+    if pairing_method not in ('auto', 'stage2', 'chi2'):
+        raise PipelineError(f'invalid pairing method: {pairing_method}')
     if flux_study not in ("off", "audit", "study"):
         raise PipelineError(f"invalid flux study mode: {flux_study}")
     if flux_study == "off" and flux_study_metadata is not None:
         raise PipelineError("--flux-study-metadata requires --flux-study audit or study")
     phi_edges_rad(phi_bins)
+    azimuth_policy = validate_azimuth_policy(azimuth_policy)
     energy_binnings = energy_binnings or {}
     stages: list[Stage | ArtifactGroup] = list(_common_stages(python_executable, paths, config))
     if flux_study != "off":
@@ -322,9 +329,27 @@ def build_pipeline_plan(
             "vis", VIS_CHANNELS, config, paths, preflight_result, python_executable, phi_bins, energy_binnings.get("vis")
         )
     )
-    if best_binning:
-        stages = [replace(stage, argv=(*stage.argv, "--best-binning"))
-                  if isinstance(stage, Stage) and stage.kind == "extract" else stage for stage in stages]
+    # Legacy launchers share the current default; the reference branch is opt-in.
+    from reconstruction.runtime.stage2_pairing import default_stage2_model_dir
+    configured = []
+    for stage in stages:
+        if isinstance(stage, Stage):
+            if stage.kind == 'reconstruct_chi2' and not include_chi2_comparison:
+                continue
+            if stage.kind == 'reconstruct_bdt':
+                argv = (*stage.argv, '--pairing-method', pairing_method)
+                if pairing_method != 'chi2':
+                    argv += ('--stage2-model-dir', str(default_stage2_model_dir(
+                        profile=stage.profile, repo_root=paths.repo_root)))
+                stage = replace(stage, argv=argv)
+            if stage.kind == 'extract' and not include_chi2_comparison:
+                position = stage.argv.index('--raw')
+                stage = replace(stage, argv=stage.argv[:position] + stage.argv[position + 2:])
+        configured.append(stage)
+    stages = configured
+    stages = [replace(stage, argv=(*stage.argv, "--best-binning" if best_binning else "--no-best-binning",
+                                  "--azimuth-policy", azimuth_policy))
+              if isinstance(stage, Stage) and stage.kind == "extract" else stage for stage in stages]
     stages.append(
         Stage(
             "campaign:plots",

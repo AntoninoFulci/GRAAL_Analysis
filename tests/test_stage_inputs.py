@@ -15,7 +15,8 @@ def config():
         "profiles": {"uv": {"energy_edges_gev": [1.1, 1.2, 1.3, 1.4, 1.5]}},
         "stages": {
             "monte_carlo": {"uv": {"channels": ["eta_pi0"]}},
-            "reconstruction": {"uv": {"chi2_cut": 10., "missing_mass_window_gev": .06}},
+            "reconstruction": {"uv": {"chi2_cut": 10., "missing_mass_window_gev": .06,
+                                       "pairing_method": "chi2", "include_chi2_comparison": True}},
             "extraction": {"uv": {"enabled": True, "estimator": "both", "phi_bins": 12,
                                      "best_binning": False, "mass_bins": 10}},
         },
@@ -112,6 +113,94 @@ def test_changed_reconstruction_cut_names_requested_and_recorded_values(tmp_path
     config["stages"]["reconstruction"]["uv"]["chi2_cut"] = 7.
     with pytest.raises(PipelineError, match=r"chi2_cut.*7.*10"):
         validate("reconstruction", reco_pair(tmp_path), config, paths)
+
+
+def test_reused_chi2_output_does_not_satisfy_requested_stage2(tmp_path, config, paths):
+    del config['stages']['reconstruction']['uv']['pairing_method']
+    with pytest.raises(PipelineError, match='pairing_method.*stage2.*chi2'):
+        validate('reconstruction', reco_pair(tmp_path), config, paths)
+
+
+def test_reused_bdt_only_is_valid_without_chi2_comparison(tmp_path, config, paths):
+    config['stages']['reconstruction']['uv']['include_chi2_comparison'] = False
+    products = reco_pair(tmp_path)
+    products['chi2'].unlink()
+    products['chi2'] = None
+    assert validate('reconstruction', products, config, paths) == []
+
+
+def test_requested_chi2_comparison_requires_baseline_input(tmp_path, config, paths):
+    products = reco_pair(tmp_path)
+    products['chi2'] = None
+    with pytest.raises(PipelineError, match='chi2'):
+        validate('reconstruction', products, config, paths)
+
+
+@pytest.mark.parametrize('changed_file', [None, 'model.json', 'metadata.json', 'selection.json'])
+def test_reused_stage2_must_match_requested_bundle_bytes(tmp_path, changed_file):
+    from graal_workflow.stage_inputs import _validate_reconstruction_pairing
+    from reconstruction.runtime.provenance import file_identities
+    directory = tmp_path / 'selected-model'
+    directory.mkdir()
+    names = ('model.json', 'metadata.json', 'frozen-inputs.json', 'selection.json',
+             'validation.json', 'pretest-checks.json', 'metrics.json')
+    files = [(directory if name in ('model.json', 'metadata.json') else tmp_path) / name
+             for name in names]
+    for path in files:
+        path.write_text('{}')
+    metadata = dict(channel='eta_pi0', selection={'pairing': {'algorithm': 'stage2_candidate_bdt'}},
+                    stage2_model_inputs=file_identities(files))
+    if changed_file:
+        next(path for path in files if path.name == changed_file).write_text('{"changed": true}')
+    options = dict(pairing_method='stage2', stage2_model_dir=directory)
+    if changed_file:
+        with pytest.raises(ValueError, match='stage2_model_inputs'):
+            _validate_reconstruction_pairing(metadata, options, 'uv', (1.1, 1.5))
+    else:
+        _validate_reconstruction_pairing(metadata, options, 'uv', (1.1, 1.5))
+
+
+def test_chi2_override_rejects_certified_stage2_pairing():
+    from graal_workflow.stage_inputs import _validate_reconstruction_pairing
+    metadata = dict(selection={'pairing': {'algorithm': 'stage2_candidate_bdt'}})
+    with pytest.raises(ValueError, match='pairing_method.*chi2.*stage2'):
+        _validate_reconstruction_pairing(metadata, {'pairing_method': 'chi2'}, 'uv', (1.1, 1.5))
+
+
+@pytest.mark.parametrize('profile', ['uv', 'vis'])
+def test_reused_default_stage2_uses_current_checkout_not_installed_package(tmp_path, monkeypatch, profile):
+    from graal_workflow.stage_inputs import _validate_reconstruction_pairing
+    from reconstruction.runtime import stage2_release as release
+    from reconstruction.runtime.provenance import file_identities
+    checkout = tmp_path / 'checkout'
+    directory = checkout / 'results/_cache/bdt_models/stage2/default-20261201' / profile / 'selected-model'
+    directory.mkdir(parents=True)
+    # Keep the real promotion validator, with small byte-bound fixture artifacts.
+    names = ('selected-model/model.json', 'selected-model/metadata.json', 'manifest.json',
+             'selection.json', 'validation.json', 'pretest-checks.json', 'metrics.json', 'completion.json')
+    files = [directory.parent / name for name in names]
+    for path in files:
+        path.write_text('{}')
+    identities = file_identities(files)
+    file_hashes = {name: next(row['sha256'] for row in identities if Path(row['path']) == path)
+                   for name, path in zip(names, files)}
+    release_id = f'stage2-{profile}-all-20261201'
+    spec = {**release.release_spec(release_id), 'files': file_hashes}
+    monkeypatch.setitem(release._RELEASE_SPECS, release_id, spec)
+    monkeypatch.setitem(release.DEFAULT_MODEL_DIRS, profile, tmp_path / 'site-packages/missing')
+    promotion = dict(schema=1, kind='stage2_runtime_promotion', release_id=release_id,
+                     authorization=spec['authorization'], default_profile=profile,
+                     energy_range_gev=spec['energy_range_gev'], frozen_stage1_hashes=spec['frozen_stage1_hashes'],
+                     stage1_threshold=spec['stage1_threshold'], files=file_hashes,
+                     limitations=spec['limitations'], stage1_policy=spec['stage1_policy'],
+                     performance_policy=spec['performance_policy'])
+    (directory.parent / 'promotion.json').write_text(json.dumps(promotion))
+    metadata = dict(channel='eta_pi0', selection={'pairing': {'algorithm': 'stage2_candidate_bdt'}},
+                    model_inputs=[dict(path='/historical/' + name, size=1, sha256=digest)
+                                  for name, digest in spec['frozen_stage1_hashes'].items()],
+                    stage2_model_inputs=file_identities([*files, directory.parent / 'promotion.json']))
+    _validate_reconstruction_pairing(metadata, {'pairing_method': 'auto'}, profile, spec['energy_range_gev'],
+                                     repo_root=checkout)
 
 
 def test_plot_only_reuse_does_not_require_inclusive_counts(tmp_path, config, paths):
@@ -213,6 +302,11 @@ def extraction_file(tmp_path, *, profile="uv", divisor=.9549, estimator="both", 
 
 def test_extraction_contract_accepts_certified_nominal_grid(tmp_path, config, paths):
     assert validate("extraction", extraction_file(tmp_path), config, paths) == []
+
+
+def test_likelihood_product_uses_effective_unbinned_mode_with_adaptive_default(tmp_path, config, paths):
+    config['stages']['extraction']['uv'].update(estimator='likelihood', best_binning=True)
+    assert validate('extraction', extraction_file(tmp_path, estimator='likelihood'), config, paths) == []
 
 
 def test_new_extraction_reuse_rejects_historical_phi_origin(tmp_path, config, paths):

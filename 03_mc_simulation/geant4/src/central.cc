@@ -2,6 +2,7 @@
 #include "BgoCellular.hh"
 #include "BgoMeasurements.hh"
 #include "CentralAssociation.hh"
+#include "CylinderTracking.hh"
 #include "TransportStorage.hh"
 #include "nlohmann/json.hpp"
 #include "TKey.h"
@@ -217,9 +218,15 @@ int main(int argc,char** argv) {try {
           t.get()==e.total && b.get()==e.bgo && st.get()==e.steps && hi.get()==e.hits,"Measured event ledger mismatch");
       if(cylinder) {
         Require(is->get()>=0 && is->get()<=63 && rs->get()>=-1 && tu->get()>=-1 && ts->get()>=-1 && nt->get()<=5,"Invalid cylinder status/count");
-        e.cylinder_available=is->get()==0 && rs->get()==0 && tu->get()==0 && ts->get()==0;
         e.ncylinder=int(nt->get());
-        Require((status.get()=="diagnostic_complete")==e.cylinder_available &&
+        const bool limit=cylindertracking::association_limit(ts->get());
+        Require(!limit || e.ncylinder==0,"Cylinder association limit produced tracks");
+        e.cylinder_available=is->get()==0 && rs->get()==0 && tu->get()==0 && (ts->get()==0 || limit);
+        // Older schema-1 producers labelled even a clean association limit
+        // unsupported. Its numeric quality and empty track list are explicit.
+        const bool old_limit=e.cylinder_available && limit && !cm.contains("association_limit_empty") &&
+            status.get()=="unsupported_tracking";
+        Require((status.get()=="diagnostic_complete" || old_limit)==e.cylinder_available &&
             (e.cylinder_available || e.ncylinder==0),"Cylinder availability mismatch");
       } else {
         e.nbgo=nb->get();e.nbarrel=nd->get();

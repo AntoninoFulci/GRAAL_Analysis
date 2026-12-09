@@ -133,9 +133,8 @@ inline Result find_track_cbb(const Input& in,const Config& c) {
   }
   if(r.status) return r;
   const int n1=static_cast<int>(bgo.size()),n2=static_cast<int>(in.barrel.size()),n3=static_cast<int>(in.cylinder.size());
-  // ASSOCIA_3_NEW reads uninitialized IOUT_TET only when both its dimensions
-  // are nonzero. Pure BGO is defined; pure barrel uses FIND_TRACK_CBB bypass.
-  if(n3==0&&n1!=0&&n2!=0) { r.status=UndefinedNoCylinder; return r; }
+  // A missing cylinder contributes no polar-angle veto. Stage 3 compares
+  // barrel and BGO azimuths using the usual 11.5-degree association window.
   std::vector<std::vector<float>> d(n1,std::vector<float>(n3));
   for(int i=0;i<n1;++i) for(int j=0;j<n3;++j) {
     float dp=delta_phi(bgo[i].matching_phi_deg,in.cylinder[j].phi_deg);

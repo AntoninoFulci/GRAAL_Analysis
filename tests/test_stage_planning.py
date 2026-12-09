@@ -10,6 +10,78 @@ REPO = Path(__file__).resolve().parents[1]
 PROFILE_STAGES = ('selection', 'monte_carlo', 'bdt', 'reconstruction', 'extraction', 'plots')
 
 
+@pytest.mark.parametrize('filename,variant', [('pipeline.yaml', 'geant4'),
+                                            ('pipeline_phase_space.yaml', 'phase_space')])
+def test_nominal_and_alternative_presets_bind_frozen_models(filename, variant):
+    from graal_workflow.cli import parse_args
+    from graal_workflow.stage_planning import build_stage_plan
+    configuration = parse_args([str(REPO / 'config' / filename)]).stage_configuration
+    plan = build_stage_plan(configuration)
+    stages = models.flatten_stages(plan.entries)
+    assert not any(s.kind in {'generate', 'mc_status', 'beam_spectrum', 'features', 'train'} for s in stages)
+    for profile in ('uv', 'vis'):
+        path = REPO / 'results/_cache/bdt_models' / variant / profile
+        assert plan.products[f'bdt.{profile}'].value == path
+        assert plan.products[f'bdt.{profile}'].producer is None
+        reconstruction = next(s for s in stages if s.name == f'{profile}:reconstruct_bdt')
+        assert reconstruction.argv[reconstruction.argv.index('--model-dir') + 1] == str(path)
+
+
+@pytest.mark.parametrize('filename', ['pipeline.yaml', 'pipeline_phase_space.yaml'])
+def test_pairing_presets_use_stage2_for_both_profiles_without_chi2_baseline(filename):
+    from graal_workflow.cli import parse_args
+    from graal_workflow.stage_planning import build_stage_plan
+    config = parse_args([str(REPO / 'config' / filename)]).stage_configuration
+    stages = {s.name: s for s in models.flatten_stages(build_stage_plan(config).entries)}
+    for profile in ('uv', 'vis'):
+        argv = stages[f'{profile}:reconstruct_bdt'].argv
+        assert argv[argv.index('--pairing-method') + 1] == 'stage2'
+        assert argv[argv.index('--workers') + 1] == '1'
+        assert f'{profile}:reconstruct_chi2' not in stages
+        assert '--raw' not in stages[f'{profile}:extract'].argv
+        assert '--chi2' not in stages[f'{profile}:plots'].argv
+
+
+def test_explicit_stage2_bundle_and_chi2_override_reach_bdt_only(tmp_path):
+    from graal_workflow.stage_planning import build_stage_plan
+    cfg = configuration(tmp_path, profiles={'uv': {'enabled': True}, 'vis': {'enabled': True}},
+                        execution={'cpus': 3},
+                        reconstruction={'common': {'enabled': True, 'include_chi2_comparison': True},
+                                        'uv': {'pairing_method': 'chi2'},
+                                        'vis': {'pairing_method': 'stage2', 'stage2_model_dir': str(tmp_path / 'ranker')}},
+                        inputs={'selected': {'uv': str(tmp_path/'uv'), 'vis': str(tmp_path/'vis')},
+                                'bdt': {'uv': str(tmp_path/'bu'), 'vis': str(tmp_path/'bv')}})
+    stages = {s.name: s for s in build_stage_plan(cfg).entries}
+    uv = stages['uv:reconstruct_bdt'].argv
+    vis = stages['vis:reconstruct_bdt'].argv
+    assert uv[uv.index('--workers') + 1] == '3'
+    assert uv[uv.index('--pairing-method') + 1] == 'chi2'
+    assert vis[vis.index('--workers') + 1] == '1'
+    assert vis[vis.index('--stage2-model-dir') + 1] == str(tmp_path / 'ranker')
+    assert '--stage2-model-dir' not in stages['vis:reconstruct_chi2'].argv
+    assert stages['vis:reconstruct_chi2'].argv[-2:] == ('--workers', '3')
+
+
+@pytest.mark.parametrize('method,workers', [('auto', '1'), ('chi2', '3')])
+def test_alias_and_explicit_chi2_keep_requested_pairing_and_budget(tmp_path, method, workers):
+    from graal_workflow.stage_planning import build_stage_plan
+    cfg = configuration(tmp_path, profiles={'uv': {'enabled': True}, 'vis': {'enabled': True}},
+                        execution={'cpus': 3}, reconstruction={'common': {'enabled': True, 'pairing_method': method}},
+                        inputs={'selected': {'uv': str(tmp_path/'uv'), 'vis': str(tmp_path/'vis')},
+                                'bdt': {'uv': str(tmp_path/'bu'), 'vis': str(tmp_path/'bv')}})
+    plan = build_stage_plan(cfg)
+    assert {stage.kind for stage in plan.entries} == {'reconstruct_bdt'}
+    for stage in plan.entries:
+        assert stage.argv[stage.argv.index('--workers') + 1] == workers
+        assert stage.argv[stage.argv.index('--pairing-method') + 1] == method
+        assert plan.products[f'reconstruction.{stage.profile}'].value['chi2'] is None
+        if method == 'chi2':
+            assert '--stage2-model-dir' not in stage.argv
+        else:
+            expected = REPO / 'results/_cache/bdt_models/stage2/default-20261201' / stage.profile / 'selected-model'
+            assert stage.argv[stage.argv.index('--stage2-model-dir') + 1] == str(expected)
+
+
 def configuration(tmp_path, **changes):
     stages = {name: {'common': {'enabled': False}} for name in PROFILE_STAGES}
     stages.update({name: {'enabled': False} for name in ('preanalysis', 'calibration', 'flux_study', 'comparison')})
@@ -36,9 +108,9 @@ def test_external_selected_and_model_bind_only_reconstruction(tmp_path):
                         inputs=dict(selected=dict(uv=str(tmp_path / 'selected')), bdt=dict(uv=str(tmp_path / 'model'))))
     plan = build_stage_plan(cfg)
     stages = models.flatten_stages(plan.entries)
-    assert [stage.kind for stage in stages] == ['reconstruct_chi2', 'reconstruct_bdt']
+    assert [stage.kind for stage in stages] == ['reconstruct_bdt']
     assert all(str(tmp_path / 'selected') in stage.argv for stage in stages)
-    assert str(tmp_path / 'model') in stages[1].argv
+    assert str(tmp_path / 'model') in stages[0].argv
     assert all(stage.argv[stage.argv.index('--chi2-cut') + 1] == '7.0' for stage in stages)
     assert plan.products['selected.uv'].producer is None
 
@@ -62,16 +134,33 @@ def test_mc_only_has_no_h80_selected_or_calibration_dependency(tmp_path):
     assert not any(plan.requirements.values())
 
 
-def test_plot_only_receives_explicit_reconstruction_without_extraction(tmp_path):
+@pytest.mark.parametrize('comparison', [False, True])
+def test_plot_only_receives_explicit_reconstruction_without_extraction(tmp_path, comparison):
     from graal_workflow.stage_planning import build_stage_plan
     cfg = configuration(tmp_path, plots={'common': {'enabled': True, 'mass': False, 'dalitz': True}},
+                        reconstruction={'common': {'enabled': False, 'include_chi2_comparison': comparison}},
                         inputs=dict(reconstruction=dict(uv=dict(chi2=str(tmp_path / 'chi2.root'), bdt=str(tmp_path / 'bdt.root')))))
     plan = build_stage_plan(cfg)
     assert len(plan.entries) == 1
     argv = plan.entries[0].argv
     assert '--reconstruction-only' in argv and '--no-mass' in argv and '--dalitz' in argv
     assert '--campaign' not in argv
+    assert ('--chi2' in argv) is comparison
     assert plan.requirements[plan.entries[0].name] == ('reconstruction.uv',)
+
+
+@pytest.mark.parametrize('comparison', [False, True])
+def test_chi2_comparison_switch_reaches_extraction_parser(tmp_path, comparison):
+    from graal_workflow.stage_planning import build_stage_plan
+    from observable_extraction.beam_asymmetry import build_parser
+    cfg = configuration(tmp_path, extraction={'common': {'enabled': True}},
+                        reconstruction={'common': {'enabled': False, 'include_chi2_comparison': comparison}},
+                        inputs={'calibration': {'root': str(tmp_path/'flux.root'), 'qa': str(tmp_path/'qa.json')},
+                                'reconstruction': {'uv': {'bdt': str(tmp_path/'b.root'), 'chi2': str(tmp_path/'c.root')}}})
+    stage, = build_stage_plan(cfg).entries
+    parsed = build_parser().parse_args(stage.argv[2:])
+    assert parsed.raw_bdt == tmp_path/'b.root'
+    assert parsed.raw == (tmp_path/'c.root' if comparison else None)
 
 
 def test_bdt_upstream_bindings_can_be_external(tmp_path):
@@ -101,6 +190,23 @@ def test_extraction_only_maps_every_scientific_option(tmp_path):
                         '--bootstrap-replicas': '19', '--bootstrap-seed': '23', '--flux-file': str(tmp_path/'flux.root')}.items():
         assert stage.argv[stage.argv.index(flag)+1] == value
     assert plan.requirements[stage.name] == ('reconstruction.uv', 'calibration')
+
+
+@pytest.mark.parametrize('best_binning', [None, False, True])
+def test_extraction_binning_default_and_explicit_fixed_mode_reach_parser(tmp_path, best_binning):
+    from graal_workflow.stage_planning import build_stage_plan
+    from observable_extraction.beam_asymmetry import build_parser
+    options = {'enabled': True, 'phi_bins': 8}
+    if best_binning is not None:
+        options['best_binning'] = best_binning
+    cfg = configuration(tmp_path, extraction={'common': options},
+                        inputs=dict(calibration=dict(root=str(tmp_path/'flux.root'), qa=str(tmp_path/'flux.qa.json')),
+                        reconstruction=dict(uv=dict(chi2=str(tmp_path/'chi2.root'), bdt=str(tmp_path/'bdt.root')))))
+    stage, = build_stage_plan(cfg).entries
+    parsed = build_parser().parse_args(stage.argv[2:])
+    assert parsed.best_binning is (best_binning is not False)
+    assert parsed.phi_bins == 8
+    assert parsed.raw is None
 
 
 def test_profile_overrides_reach_each_command_independently(tmp_path):

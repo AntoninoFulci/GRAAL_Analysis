@@ -143,6 +143,35 @@ def test_wheel_module_script_and_console_help_from_external_cwd(installed_workfl
     assert absent.returncode == 1 and "requires --repo-root" in absent.stderr
 
 
+def test_wheel_stage2_default_uses_checkout_bound_to_stage1(installed_workflow):
+    _installed(installed_workflow, """
+from reconstruction.runtime.stage2_pairing import default_stage2_model_dir
+root = Path(sys.argv[2])
+models = root / 'results/_cache/bdt_models'
+for profile in ('uv', 'vis'):
+    expected = models / 'stage2/default-20261201' / profile / 'selected-model'
+    for variant in ('geant4', 'phase_space'):
+        assert default_stage2_model_dir(models / variant / profile, profile=profile) == expected
+    assert default_stage2_model_dir(repo_root=root, profile=profile) == expected
+    assert not expected.is_relative_to(Path(sys.argv[1]))
+""")
+
+
+def test_wheel_implicit_preset_uses_explicit_checkout_models(installed_workflow):
+    _installed(installed_workflow, """
+from graal_workflow import cli
+from graal_workflow.stage_planning import build_stage_plan
+from graal_workflow.models import flatten_stages
+root = Path(sys.argv[2])
+for options in ({'argv': ['--repo-root', str(root)]},
+                {'argv': [], 'default_repo_root': root}):
+    args = cli.parse_args(**options)
+    plan = build_stage_plan(args.stage_configuration)
+    assert plan.products['bdt.uv'].value == root / 'results/_cache/bdt_models/geant4/uv'
+    assert not any(s.kind in {'generate', 'features', 'train'} for s in flatten_stages(plan.entries))
+""")
+
+
 def test_wheel_exports_report_with_packaged_browser_assets(installed_workflow):
     scratch, _, _ = installed_workflow
     _installed(installed_workflow, """
@@ -239,6 +268,7 @@ def test_wheel_executes_native_and_reconstruction_with_real_provenance(installed
 from array import array
 from dataclasses import replace
 import json
+import os
 import shutil
 import ROOT
 from graal_workflow import paths, planning, models, resources, execution
@@ -286,6 +316,14 @@ assert any(p.is_relative_to(Path(sys.argv[1]) / 'graal_workflow') for p in ident
 assert root / '03_mc_simulation/generators/generate_eta_pi0_dataset.C' in identities
 assert root / '03_mc_simulation/generators/smearing.h' in identities
 # Turn the twelve generated events into a tiny selected-tree fixture.
+dictionary = proof / 'root-dictionary'
+dictionary.mkdir()
+previous_cwd = Path.cwd()
+try:
+    os.chdir(dictionary)
+    assert ROOT.gInterpreter.GenerateDictionary('std::vector<TLorentzVector>', 'vector;TLorentzVector.h') == 1
+finally:
+    os.chdir(previous_cwd)
 selected = proof / 'selected'
 selected.mkdir()
 source = ROOT.TFile.Open(str(mc))

@@ -171,7 +171,9 @@ def _read_profile(campaign: Path, profile: str):
     if any(point.sample not in allowed for point in points):
         raise ValueError("campaign requires raw/raw_bdt reconstruction samples")
     for name, tree_name in (("bdt", dalitz.BDT_TREE), ("chi2", dalitz.CHI2_TREE)):
-        source, tree = reconstruction_data.open_tree(root / "reco" / f"reco_eta_pi0_{name}.root", tree_name)
+        if name == 'chi2' and not any(point.sample == 'raw' for point in points):
+            continue
+        source, tree = reconstruction_data.open_tree(root / "reco" / f"reco_eta_pi0_{name}.root", tree_name, allow_empty=True)
         try:
             validate_reconstruction_selection(source, tree)
         finally:
@@ -193,8 +195,10 @@ def _render_profile(campaign: Path, profile: str, points, output: Path) -> None:
     if periods.is_dir():
         shutil.copytree(periods, output / "periods")
     ROOT.gROOT.GetListOfCanvases().Delete()
+    chi2_options = (['--chi2', str(root / 'reco/reco_eta_pi0_chi2.root')]
+                    if any(point.sample == 'raw' for point in points) else [])
     dalitz.main([
-        "--chi2", str(root / "reco/reco_eta_pi0_chi2.root"),
+        *chi2_options,
         "--bdt", str(root / "reco/reco_eta_pi0_bdt.root"),
         "--out-dir", str(output),
         "--profile", profile,
@@ -255,18 +259,18 @@ def render_campaign(campaign: Path, reference: Path, *, workers: int = 1) -> Non
 
 
 def render_reconstruction(
-    chi2: Path, bdt: Path, output_dir: Path, *, profile: str,
+    chi2: Path | None, bdt: Path, output_dir: Path, *, profile: str,
     mass: bool = True, quality_controls: bool = True, dalitz_plots: bool = False,
 ) -> None:
     """Publish reconstruction diagnostics without requiring extraction products."""
-    chi2, bdt, output_dir = (Path(path).expanduser().resolve()
-                            for path in (chi2, bdt, output_dir))
-    if any(path.is_relative_to(output_dir) for path in (chi2, bdt)):
+    bdt, output_dir = (Path(path).expanduser().resolve() for path in (bdt, output_dir))
+    chi2 = Path(chi2).expanduser().resolve() if chi2 is not None else None
+    if any(path.is_relative_to(output_dir) for path in (chi2, bdt) if path is not None):
         raise ValueError("plot output directory cannot contain reconstruction inputs")
     with atomic_output_directory(output_dir) as output:
         ROOT.gROOT.GetListOfCanvases().Delete()
         dalitz.main([
-            "--chi2", str(chi2), "--bdt", str(bdt),
+            *(['--chi2', str(chi2)] if chi2 is not None else []), "--bdt", str(bdt),
             "--out-dir", str(output), "--profile", profile,
             "--mass" if mass else "--no-mass",
             "--quality-controls" if quality_controls else "--no-quality-controls",
@@ -298,7 +302,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.reconstruction_only:
         missing = [f"--{name.replace('_', '-')}" for name in
-                   ("profile", "chi2", "bdt", "output_dir") if getattr(args, name) is None]
+                   ("profile", "bdt", "output_dir") if getattr(args, name) is None]
         if missing:
             parser.error("--reconstruction-only requires " + ", ".join(missing))
         render_reconstruction(args.chi2, args.bdt, args.output_dir, profile=args.profile,

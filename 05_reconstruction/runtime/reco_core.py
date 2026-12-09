@@ -1,7 +1,9 @@
 """ROOT IO for the two-meson reconstruction: chain, branches, event loop, write.
 
 Event decisions live in event_logic. This module moves data in and out of ROOT,
-applies the optional event gate, and counts rejected events.
+applies the optional event gate, and counts rejected events. In the released UV
+domain, Stage-2 pairing is the BDT path's default after Stage 1, with exactly
+four photons required for every surviving event. Other domains use chi2 pairing.
 
 Event requirements, applied identically to the chi2 run and the BDT-gated run,
 before either the gate or the chi2 pairing run:
@@ -12,8 +14,7 @@ before either the gate or the chi2 pairing run:
     mass of ~1.87 GeV (a real proton gives ~0.75 GeV) and a stage-1 BDT score
     from a region of feature space the model never saw in training, which used
     to make the BDT run silently drop every such event while the chi2 run kept
-    them. Skipping both runs at the source keeps the two samples identical
-    except for the gate, which is the entire point of the comparison.
+    them. The topology requirement is shared by both reconstruction paths.
 
 Two cuts are applied after the pairing, also to both runs. An event where
 either reconstructed meson carries more energy than the tagged beam photon is
@@ -21,8 +22,9 @@ thrown away. The missing mass of the two-meson system
 must sit within a window of the recoil partner's mass (RecoConfig.partner_mass /
 missing_mass_window): the reaction recoils against a single partner, so the
 contamination that does not is what pulls the reconstructed meson peak high.
-Both decisions are in event_logic, so the chi2 run and the BDT run lose the
-same events and the gate stays the only difference between them.
+Both decisions are in event_logic. With explicit chi2 pairing the gate stays
+the only difference between runs. Stage-2 choices can change which
+events pass the maintained candidate-dependent cuts.
 """
 from __future__ import annotations
 
@@ -42,11 +44,13 @@ from graal_common.physics import pairing as pr
 from graal_common.io import trees
 from graal_common.io.raw_tracks import has_raw_tracks, snapshot_raw_tracks, RawTrackWriter
 from reconstruction.runtime.provenance import (
-    KEY, acquisition_counts, file_identities, input_run_states, stage1_domain,
+    KEY, acquisition_counts, file_identities, input_pid_policies, input_run_states,
+    stage1_domain,
 )
 from reconstruction.core import reco_physics as rp
 from reconstruction.core.event_logic import (
     EventInput,
+    PairingCuts,
     ReconstructedEvent,
     RejectionReason,
     reconstruct_event,
@@ -84,16 +88,18 @@ class RecoConfig:
     output_file: Path
     input_tree: str = AUTO_TREE
     output_tree: str = "reco"
-    chi2_cut: float = 10.0
+    chi2_cut: float = PairingCuts.chi2_cut
     # Recoil partner of the eta-pi0 system, and the half-width of the window on
     # its missing mass. The cut centres the reconstructed eta; a window of None
     # or <= 0 disables it. See reco_physics.passes_missing_mass.
-    partner_mass: float = rp.M_PROTON
-    missing_mass_window: float | None = 0.06
+    partner_mass: float = PairingCuts.partner_mass
+    missing_mass_window: float | None = PairingCuts.missing_mass_window
     energy_range_gev: tuple[float, float] | None = None
     model_dir: Path | None = None
     beam_profile: str | None = None
     workers: int = 1
+    stage2_model_dir: Path | None = None
+    pairing_method: str = 'auto'
 
 
 def _as_array(v) -> np.ndarray:
@@ -156,7 +162,7 @@ def _build_chain(input_dir: Path, input_tree: str, *, files=None) -> ROOT.TChain
     return chain
 
 
-def _snapshot_inputs(cfg: RecoConfig) -> dict:
+def _snapshot_inputs(cfg: RecoConfig, *, stage2=None) -> dict:
     """Capture one authoritative provenance snapshot before dispatching work."""
     # Snapshot executable inputs before processing; later edits must not relabel this run.
     import graal_common
@@ -169,6 +175,13 @@ def _snapshot_inputs(cfg: RecoConfig) -> dict:
             raise ValueError(f"source inventory is empty or incomplete: {base}")
         sources.extend(files)
     source_files = file_identities(sources)
+    if stage2 is not None:
+        captured = {record['path']: record for record in source_files}
+        for record in stage2.source_files:
+            if record['path'] in captured and captured[record['path']] != record:
+                raise ValueError('Stage-2: feature source changed before snapshot')
+            captured[record['path']] = record
+        source_files = sorted(captured.values(), key=lambda record: record['path'])
     # Only a source checkout has a meaningful repository revision. Installed
     # modules are identified by the actual files above, never sibling stage dirs.
     repo = Path(reconstruction.__file__).resolve().parent.parent
@@ -180,9 +193,29 @@ def _snapshot_inputs(cfg: RecoConfig) -> dict:
             revision = result.stdout.strip()
     model_inputs = file_identities(cfg.model_dir / name for name in
         ("bdt_stage1.json", "stage1_threshold.txt", "stage1_provenance.json")) if cfg.model_dir else []
+    if stage2 is not None:
+        if model_inputs != stage2.stage1_inputs:
+            raise ValueError("Stage-2: bound Stage-1 artifacts changed before snapshot")
+        model_inputs = stage2.stage1_inputs
+    inputs = file_identities(Path(cfg.input_dir).glob("*.root"))
+    pid_policies = {f"{detector}_pid_policies": [] for detector in ("forward", "central")}
+    for identity in inputs:
+        source = ROOT.TFile.Open(identity["path"])
+        if not source or source.IsZombie():
+            raise RuntimeError(f"cannot open {identity['path']}")
+        try:
+            policies = input_pid_policies(source)
+        finally:
+            source.Close()
+        for detector, policy in policies.items():
+            record = {"path": identity["path"], "sha256": identity["sha256"],
+                      "available": policy is not None, "policy": policy}
+            if policy is None:
+                record["reason"] = "legacy_unspecified"
+            pid_policies[f"{detector}_pid_policies"].append(record)
     return {"source_revision": revision, "source_files": source_files,
             "model_inputs": model_inputs,
-            "inputs": file_identities(Path(cfg.input_dir).glob("*.root")),
+            "inputs": inputs, **pid_policies,
             "command": list(sys.argv)}
 
 
@@ -198,6 +231,27 @@ def run_reconstruction(
     """
     if isinstance(cfg.workers, bool) or not isinstance(cfg.workers, int) or cfg.workers <= 0:
         raise ValueError("workers must be a positive integer")
+    stage2 = None
+    stage2_directory = None
+    if gate is not None or cfg.stage2_model_dir is not None or cfg.pairing_method != 'auto':
+        from reconstruction.runtime.stage2_pairing import resolve_stage2_model_dir
+        stage2_directory = resolve_stage2_model_dir(
+            cfg.pairing_method, cfg.stage2_model_dir, profile=cfg.beam_profile,
+            energy_range_gev=cfg.energy_range_gev, stage1_model_dir=cfg.model_dir,
+            channel=channel.name, partner_mass=cfg.partner_mass)
+    if stage2_directory is not None:
+        if cfg.workers != 1:
+            raise ValueError("experimental Stage-2 reconstruction is serial only (workers=1)")
+        if channel.name != 'eta_pi0':
+            raise ValueError("Stage-2 requires the eta_pi0 channel")
+        if cfg.beam_profile not in ('uv', 'vis'):
+            raise ValueError("Stage-2 requires explicit UV/VIS profile")
+        if cfg.partner_mass != rp.M_PROTON:
+            raise ValueError("Stage-2 requires a proton target")
+        from reconstruction.runtime.stage2_pairing import load_stage2_pairing
+        stage2 = load_stage2_pairing(stage2_directory, stage1_model_dir=cfg.model_dir,
+                                    gate=gate, profile=cfg.beam_profile,
+                                    energy_range_gev=cfg.energy_range_gev)
     if cfg.energy_range_gev is not None:
         low, high = cfg.energy_range_gev
         if not np.isfinite((low, high)).all() or high <= low:
@@ -205,12 +259,14 @@ def run_reconstruction(
     if cfg.workers > 1:
         from reconstruction.runtime.parallel import run_parallel_reconstruction
         return run_parallel_reconstruction(cfg, channel, gate)
+    if stage2 is not None:
+        return _run_serial(cfg, channel, gate, stage2=stage2)
     return _run_serial(cfg, channel, gate)
 
 
 def _run_serial(cfg, channel, gate=None, *, input_files=None, entry_range=None,
-                snapshot=None, include_acquisition_counts=True) -> int:
-    snapshot = _snapshot_inputs(cfg) if snapshot is None else snapshot
+                snapshot=None, include_acquisition_counts=True, stage2=None) -> int:
+    snapshot = _snapshot_inputs(cfg, stage2=stage2) if snapshot is None else snapshot
     chain = (_build_chain(Path(cfg.input_dir), cfg.input_tree) if input_files is None
              else _build_chain(Path(cfg.input_dir), cfg.input_tree, files=input_files))
     n_entries = chain.GetEntries()
@@ -278,7 +334,7 @@ def _run_serial(cfg, channel, gate=None, *, input_files=None, entry_range=None,
     print("Starting event loop...")
 
     def _reconstruct_and_fill(
-        event: EventInput, score: float | None = None, raw_tracks=None
+        event: EventInput, score: float | None = None, raw_tracks=None, pairing_choice=None
     ) -> None:
         """Reconstruct one gate-accepted event and write it when retained."""
         nonlocal n_impossible, n_missing_cut
@@ -287,7 +343,8 @@ def _run_serial(cfg, channel, gate=None, *, input_files=None, entry_range=None,
             event,
             channel,
             cfg,
-            pairing_fn=pr.best_pairing,
+            pairing_fn=(pr.best_pairing if pairing_choice is None
+                        else lambda _photons, _hypothesis: pairing_choice),
         )
         if isinstance(decision, RejectionReason):
             counts[(event.run_number, event.polarization)][decision.value] += 1
@@ -349,9 +406,24 @@ def _run_serial(cfg, channel, gate=None, *, input_files=None, entry_range=None,
             n_gated_out += int(len(buf) - np.count_nonzero(accepted))
             keep = accepted
 
-        for ok, (event, raw_tracks), score in zip(keep, buf, scores):
+        choices = {}
+        if stage2 is not None:
+            indices = np.flatnonzero(keep)
+            survivors = [buf[index][0] for index in indices]
+            if any(event.n_photons_input != 4 for event in survivors):
+                raise ValueError("Stage-2 requires exactly four photons after Stage 1; "
+                                 "unsupported multiplicity has no fallback")
+            if survivors:
+                selected = stage2.choose_many(np.stack([e.photons for e in survivors]),
+                                               np.stack([e.proton for e in survivors]),
+                                               np.array([e.beam[3] for e in survivors]))
+                if len(selected) != len(indices):
+                    raise ValueError("Stage-2 candidate choices are not aligned with survivors")
+                choices = dict(zip(indices, selected))
+
+        for index, (ok, (event, raw_tracks), score) in enumerate(zip(keep, buf, scores)):
             if ok:
-                _reconstruct_and_fill(event, score, raw_tracks)
+                _reconstruct_and_fill(event, score, raw_tracks, choices.get(index))
             else:
                 counts[(event.run_number, event.polarization)]["bdt_gate"] += 1
 
@@ -438,6 +510,10 @@ def _run_serial(cfg, channel, gate=None, *, input_files=None, entry_range=None,
         "counts_by_run_state": [dict(run=run, polarization=pol, **counter)
                                 for (run, pol), counter in sorted(counts.items())],
     }
+    if stage2 is not None:
+        metadata.update(stage2.provenance)
+        metadata['selection'].update(pairing=stage2.pairing_identity,
+                                     photons='exactly_four_after_stage1')
     ROOT.TNamed(KEY, json.dumps(metadata, sort_keys=True)).Write()
     fout.Close()
 

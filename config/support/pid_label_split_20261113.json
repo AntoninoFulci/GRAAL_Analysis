@@ -1,0 +1,192 @@
+{
+  "schema": 1,
+  "id": "pid-label-split-20261113",
+  "frozen_at_utc": "2026-11-13T13:05:06.698424+00:00",
+  "approval": "User: Approvo protocollo e split; 13 November 2026 Europe/Rome",
+  "role_map": {
+    "1321": "training",
+    "1324": "tuning",
+    "1325": "calibration",
+    "1326": "calibration",
+    "1328": "test",
+    "1329": "test",
+    "1322": "excluded"
+  },
+  "access_policy": "Only 1321/1324 payload access in qualification; protected input hashes come from acquisition metadata only. No labels/training/holdout access.",
+  "inputs": [
+    {
+      "sha256": "38f506a40e498be3082b16b4cec7477e62201f5caf7520ac132ed542e8444b78",
+      "canonical_path": "/Users/tonyf/Work/GRAAL/GRAAL_Analysis/data_test/raw_data/1998_uv/run1321.root",
+      "aliases": [],
+      "run": 1321,
+      "role": "training",
+      "size_bytes": 284770796,
+      "prior_pid_use": "Observed in PID wiring and two exploratory passes on the same 4096 entries/run; development, not blind.",
+      "identity_source": "One streamed-byte SHA256 at Task 1 freeze; no ROOT/header open.",
+      "observed_development_provenance": {
+        "root_uuid": "340b4e60-d71b-11eb-90db-ec01a8c0beef",
+        "entries": 585613,
+        "source": "results_test/pid_label_feasibility_20261113/data_controls/aggregates.json",
+        "observed_in_task1": false
+      }
+    },
+    {
+      "sha256": "135be78019a1369614605d1d033b34cabd167c6aa49888ee1920c01da6ae7c74",
+      "canonical_path": "/Users/tonyf/Work/GRAAL/GRAAL_Analysis/data_test/raw_data/1998_uv/run1324.root",
+      "aliases": [],
+      "run": 1324,
+      "role": "tuning",
+      "size_bytes": 313056961,
+      "prior_pid_use": "Observed in PID wiring and two exploratory passes on the same 4096 entries/run; development, not blind.",
+      "identity_source": "One streamed-byte SHA256 at Task 1 freeze; no ROOT/header open.",
+      "observed_development_provenance": {
+        "root_uuid": "00c89368-d71c-11eb-9432-ec01a8c0beef",
+        "entries": 648006,
+        "source": "results_test/pid_label_feasibility_20261113/data_controls/aggregates.json",
+        "observed_in_task1": false
+      }
+    },
+    {
+      "sha256": "7744567dfdd6926c530f4cf2d95f0ea61a804e0fe26c96094946cc95eb145417",
+      "canonical_path": "/Users/tonyf/Work/GRAAL/GRAAL_Analysis/data_test/raw_data/1998_uv/run1325.root",
+      "aliases": [],
+      "run": 1325,
+      "role": "calibration",
+      "size_bytes": 314539713,
+      "prior_pid_use": "No feature/label or ROOT/header inspection in this acquisition/qualification phase; broader historical PID-use evidence not established.",
+      "identity_source": "Acquisition manifest: authenticated remote-before/after and local SHA256; consumed as metadata only."
+    },
+    {
+      "sha256": "32e467029df94fee64209f5d91923b4e15d809bb5663133db5af0d00b742e7cf",
+      "canonical_path": "/Users/tonyf/Work/GRAAL/GRAAL_Analysis/data_test/raw_data/1998_uv/run1326.root",
+      "aliases": [],
+      "run": 1326,
+      "role": "calibration",
+      "size_bytes": 198799949,
+      "prior_pid_use": "No feature/label or ROOT/header inspection in this acquisition/qualification phase; broader historical PID-use evidence not established.",
+      "identity_source": "Acquisition manifest: authenticated remote-before/after and local SHA256; consumed as metadata only."
+    },
+    {
+      "sha256": "1b97a0d1f2044c8635881739dcaff87d856594dd5934a84d6917d6f1f6d85091",
+      "canonical_path": "/Users/tonyf/Work/GRAAL/GRAAL_Analysis/data_test/raw_data/1998_uv/run1328.root",
+      "aliases": [],
+      "run": 1328,
+      "role": "test",
+      "size_bytes": 251098507,
+      "prior_pid_use": "No feature/label or ROOT/header inspection in this acquisition/qualification phase; broader historical PID-use evidence not established.",
+      "identity_source": "Acquisition manifest: authenticated remote-before/after and local SHA256; consumed as metadata only."
+    },
+    {
+      "sha256": "ae6d11b73248a5baa7ec209c3bd15d6c3166c8f69d64692b52865ad41b85d90d",
+      "canonical_path": "/Users/tonyf/Work/GRAAL/GRAAL_Analysis/data_test/raw_data/1998_uv/run1329.root",
+      "aliases": [],
+      "run": 1329,
+      "role": "test",
+      "size_bytes": 347861032,
+      "prior_pid_use": "No feature/label or ROOT/header inspection in this acquisition/qualification phase; broader historical PID-use evidence not established.",
+      "identity_source": "Acquisition manifest: authenticated remote-before/after and local SHA256; consumed as metadata only."
+    }
+  ],
+  "excluded_runs": [
+    1322
+  ],
+  "pilot": {
+    "chunk_size": 1024,
+    "max_entries_per_run": 32768,
+    "max_runtime_seconds": 300,
+    "windows": {
+      "1321": [
+        [
+          0,
+          8192
+        ],
+        [
+          146403,
+          154595
+        ],
+        [
+          292806,
+          300998
+        ],
+        [
+          439209,
+          447401
+        ]
+      ],
+      "1324": [
+        [
+          0,
+          8192
+        ],
+        [
+          162001,
+          170193
+        ],
+        [
+          324003,
+          332195
+        ],
+        [
+          486004,
+          494196
+        ]
+      ]
+    },
+    "known_entry_counts": {
+      "1321": 585613,
+      "1324": 648006
+    },
+    "prior_exploratory_windows": {
+      "1321": [
+        [
+          0,
+          1024
+        ],
+        [
+          146403,
+          147427
+        ],
+        [
+          292806,
+          293830
+        ],
+        [
+          439209,
+          440233
+        ]
+      ],
+      "1324": [
+        [
+          0,
+          1024
+        ],
+        [
+          162001,
+          163025
+        ],
+        [
+          324003,
+          325027
+        ],
+        [
+          486004,
+          487028
+        ]
+      ]
+    },
+    "prior_overlap_entries_per_run": 4096,
+    "interpretation": "Nonrandom windows: conditional pilot estimates, never full-run yields."
+  },
+  "acquisition_metadata": {
+    "path": "results_test/pid_label_feasibility_20261113/input_access/acquisition_manifest.json",
+    "sha256": "85ec7c5e73c67aa6da72f8848f28a587063dcc8203731ed75837276d2b01aa4e",
+    "published_at_utc": "2026-11-13T12:56:54.154350+00:00",
+    "protected_root_headers_opened": false
+  },
+  "evidence_gaps": [
+    "historical prean producer/build to measured h70 linkage unestablished",
+    "HBOOK-to-ROOT conversion linkage unestablished",
+    "global physical candidate uniqueness unproven",
+    "broader historical protected-run PID-use audit incomplete; acquisition performed no semantic inspection"
+  ]
+}

@@ -229,6 +229,7 @@ def test_root_adapter_routes_accepted_event_through_pure_core(
 
 def test_accept_all_gate_matches_ungated_output(root_adapter, monkeypatch):
     config, trees = root_adapter
+    config.pairing_method = 'chi2'
     monkeypatch.setattr(
         reco_core.pr,
         "best_pairing",
@@ -257,6 +258,7 @@ def test_reject_all_gate_writes_nothing_without_pairing(
     monkeypatch,
 ):
     config, trees = root_adapter
+    config.pairing_method = 'chi2'
 
     def forbidden(*_args, **_kwargs):
         raise AssertionError("pairing ran after gate rejection")
@@ -271,6 +273,7 @@ def test_energy_profile_filters_before_gate_and_keeps_exact_boundaries(
     root_adapter, monkeypatch
 ):
     config, trees = root_adapter
+    config.pairing_method = 'chi2'
     config.energy_range_gev = (0.9313, 1.10)
     events = []
     for energy in (0.9312, 0.9313, 1.10, 1.1001):
@@ -310,3 +313,111 @@ def test_energy_profile_filters_before_gate_and_keeps_exact_boundaries(
     assert [entry["beam"][3] for entry in trees[-1].entries] == pytest.approx(
         [0.9313, 1.10]
     )
+
+
+def test_stage2_scores_only_survivors_in_order_across_chunks(root_adapter, monkeypatch):
+    config, trees = root_adapter
+    config.chi2_cut = float('inf')
+    events = []
+    for index in range(5):
+        event = _input_event()
+        event['photons'] = event['photons'][:4] * (1 + .01 * index)
+        event['strip'] = index
+        events.append(event)
+    monkeypatch.setattr(reco_core, '_build_chain', lambda *_: _Chain(events))
+    monkeypatch.setattr(reco_core, '_GATE_CHUNK', 2)
+    class Gate:
+        threshold = .5
+        calls = 0
+        def scores_many(self, photons, protons, beams):
+            self.calls += 1
+            return np.array([.2, .8]) if self.calls < 3 else np.array([.2])
+    class Pairer:
+        provenance = {}
+        pairing_identity = {'algorithm': 'stage2_candidate_bdt'}
+        seen = []
+        def choose_many(self, photons, protons, energy):
+            self.seen.append(photons.copy())
+            return [(Pairing((0, 1), (2, 3)), 7.) for _ in photons]
+    pairer = Pairer()
+    assert reco_core._run_serial(config, rp.ETA_PI0, Gate(), snapshot={}, stage2=pairer) == 2
+    assert len(pairer.seen) == 2
+    np.testing.assert_array_equal(pairer.seen[0][0], events[1]['photons'])
+    np.testing.assert_array_equal(pairer.seen[1][0], events[3]['photons'])
+    assert [r['Xstrip'] for r in trees[-1].entries] == [1., 3.]
+    assert [r['bdt_score'] for r in trees[-1].entries] == pytest.approx([.8, .8])
+    assert [r['chi2'] for r in trees[-1].entries] == [7., 7.]
+
+
+@pytest.mark.parametrize('accepted', [False, True])
+def test_stage2_exactly_four_requirement_applies_only_after_gate(root_adapter, accepted):
+    config, trees = root_adapter  # Existing fixture has five photons.
+    pairer = SimpleNamespace(provenance={}, pairing_identity={},
+                            choose_many=lambda *_: pytest.fail('unsupported input reached Stage2'))
+    if accepted:
+        with pytest.raises(ValueError, match='exactly four'):
+            reco_core._run_serial(config, rp.ETA_PI0, _Gate(True), snapshot={}, stage2=pairer)
+    else:
+        assert reco_core._run_serial(config, rp.ETA_PI0, _Gate(False), snapshot={}, stage2=pairer) == 0
+        assert trees[-1].entries == []
+
+
+@pytest.mark.parametrize('workers,profile,partner,channel,reason', [
+    (2, 'uv', rp.M_PROTON, rp.ETA_PI0, 'serial'),
+    (1, None, rp.M_PROTON, rp.ETA_PI0, 'profile'),
+    (1, 'uv', 1., rp.ETA_PI0, 'proton'),
+    (1, 'uv', rp.M_PROTON, rp.TWO_PI0, 'eta_pi0'),
+])
+def test_stage2_unsupported_run_fails_before_output(root_adapter, workers, profile, partner, channel, reason):
+    config, trees = root_adapter
+    config.stage2_model_dir = Path('missing')
+    config.workers, config.beam_profile, config.partner_mass = workers, profile, partner
+    config.energy_range_gev = (1.1, 1.5)
+    with pytest.raises(ValueError, match=reason):
+        reco_core.run_reconstruction(config, channel)
+    assert trees == []
+
+
+def test_existing_positional_config_keeps_profile_and_workers():
+    config = reco_core.RecoConfig(Path('input'), Path('output'), 'h85', 'reco', 10.,
+                                 rp.M_PROTON, .06, (1.1, 1.5), Path('stage1'), 'uv', 2)
+    assert config.beam_profile == 'uv'
+    assert config.workers == 2
+    assert config.stage2_model_dir is None
+    assert config.pairing_method == 'auto'
+
+
+def test_auto_pairing_reaches_loaded_adapter_before_output(root_adapter, monkeypatch):
+    from reconstruction.runtime import stage2_pairing
+    config, trees = root_adapter
+    config.model_dir = Path('stage1')
+    config.beam_profile, config.energy_range_gev = 'uv', (1.1, 1.5)
+    pairer = object()
+    calls = []
+    def resolve(method, directory, **kwargs):
+        calls.append((method, directory, kwargs))
+        return Path('released-model')
+    def load(directory, **kwargs):
+        assert directory == Path('released-model')
+        assert kwargs['gate'] is gate
+        return pairer
+    def run(cfg, channel, bound_gate, *, stage2):
+        assert stage2 is pairer and bound_gate is gate
+        return 17
+    gate = _Gate(True)
+    monkeypatch.setattr(stage2_pairing, 'resolve_stage2_model_dir', resolve)
+    monkeypatch.setattr(stage2_pairing, 'load_stage2_pairing', load)
+    monkeypatch.setattr(reco_core, '_run_serial', run)
+    assert reco_core.run_reconstruction(config, rp.ETA_PI0, gate) == 17
+    assert calls[0][:2] == ('auto', None)
+    assert trees == []
+
+
+def test_automatic_stage2_still_rejects_parallel_execution(root_adapter, monkeypatch):
+    from reconstruction.runtime import stage2_pairing
+    config, trees = root_adapter
+    config.workers = 2
+    monkeypatch.setattr(stage2_pairing, 'resolve_stage2_model_dir', lambda *args, **kwargs: Path('released'))
+    with pytest.raises(ValueError, match='serial'):
+        reco_core.run_reconstruction(config, rp.ETA_PI0, _Gate(True))
+    assert trees == []

@@ -30,7 +30,7 @@ def response(tmp_path, api):
     with uproot.create(transport) as root:
         root.mktree("events", {"run": "int32", "event": "int32"}).extend(
             {"run": np.array([0, 0, 0], dtype="int32"), "event": np.arange(3, dtype="int32")})
-    config = api.read_trigger_config(ARCHIVE / "data", "09", 1321)
+    config = api.read_trigger_config(api.DEFAULT_DATA, "09", 1321)
     types = dict(run="int32", event="int32", historical_run="int32", aborted="int32",
                  bgo_raw_total_GeV="float64", barrel_digits="int32", barrel_records="uint64", status="string")
     values = dict(run=np.zeros(3, dtype="int32"), event=np.arange(3, dtype="int32"),
@@ -41,7 +41,7 @@ def response(tmp_path, api):
                   status=["diagnostic_only", "diagnostic_only", "unsupported_barrel_record_overflow"])
     objects = dict(metadata=dict(mode="legacy09_diagnostic", historical_run=1321, input_path=str(transport)),
                    config_metadata=dict(legacy_period="09", historical_run=1321,
-                                        applied_sources=[dict(path="base/data09.base", sha256=config["source_sha256"])]),
+                                        applied_sources=[dict(path="base/data09.base", sha256=config["reference_database_sha256"])]),
                    launcher_provenance=dict(input_path=str(transport), input_sha256=api.sha256(transport)),
                    summary=dict(status="legacy09_diagnostic_complete", events=3, physics_validation=False))
     path = tmp_path / "response.root"
@@ -138,10 +138,10 @@ def test_overflow_response_is_unavailable(api):
 
 @pytest.mark.parametrize("period", ["09", "26"])
 def test_source_record_and_binary32(api, period):
-    config = api.read_trigger_config(ARCHIVE / "data", period, 1321)
+    config = api.read_trigger_config(api.DEFAULT_DATA, period, 1321)
     assert config["threshold_GeV"] == float(np.float32(.090))
     assert config["record"] == 161
-    assert config["source_sha256"] == api.sha256(ARCHIVE / f"data/base/data{period}.base")
+    assert config["reference_database_sha256"] == api.sha256(ARCHIVE / f"data/base/data{period}.base")
 
 
 def test_all_event_root_publication(api, response, tmp_path):
@@ -149,7 +149,7 @@ def test_all_event_root_publication(api, response, tmp_path):
     write()
     before = api.sha256(path)
     output = tmp_path / "trigger"
-    result = api.diagnose_trigger(path, "bgo", "09", 1321, ARCHIVE / "data", output)
+    result = api.diagnose_trigger(path, "bgo", "09", 1321, api.DEFAULT_DATA, output)
     assert api.sha256(path) == before
     with uproot.open(result) as root:
         events = root["trigger_events"].arrays(library="np")
@@ -171,7 +171,7 @@ def test_all_event_root_publication(api, response, tmp_path):
         assert provenance["historical_run"] == 1321
         assert provenance["hardware_trigger_validation"] is False
     with pytest.raises(FileExistsError):
-        api.diagnose_trigger(path, "bgo", "09", 1321, ARCHIVE / "data", output)
+        api.diagnose_trigger(path, "bgo", "09", 1321, api.DEFAULT_DATA, output)
 
 
 def test_empty_ledger(api, response, tmp_path):
@@ -180,7 +180,7 @@ def test_empty_ledger(api, response, tmp_path):
         values[name] = values[name][:0]
     objects["summary"]["events"] = 0
     write()
-    result = api.diagnose_trigger(path, "none", "09", 1321, ARCHIVE / "data", tmp_path / "empty")
+    result = api.diagnose_trigger(path, "none", "09", 1321, api.DEFAULT_DATA, tmp_path / "empty")
     with uproot.open(result) as root:
         assert root["trigger_events"].num_entries == 0
         assert json.loads(str(root["summary"]))["events"] == 0
@@ -229,7 +229,7 @@ def test_corrupt_response_refused(api, response, tmp_path, corruption):
     write()
     output = tmp_path / "bad"
     with pytest.raises((ValueError, OSError)):
-        api.diagnose_trigger(path, "bgo", "09", 1321, ARCHIVE / "data", output)
+        api.diagnose_trigger(path, "bgo", "09", 1321, api.DEFAULT_DATA, output)
     assert not output.exists()
 
 
@@ -238,7 +238,7 @@ def test_selected_period_and_historical_run_must_match(api, response, tmp_path):
     write()
     for period, historical in (("26", 1321), ("09", 1324)):
         with pytest.raises(ValueError):
-            api.diagnose_trigger(path, "bgo", period, historical, ARCHIVE / "data", tmp_path / "bad")
+            api.diagnose_trigger(path, "bgo", period, historical, api.DEFAULT_DATA, tmp_path / "bad")
 
 
 def test_failed_provenance_publication_leaves_no_output(api, response, tmp_path, monkeypatch):
@@ -250,7 +250,7 @@ def test_failed_provenance_publication_leaves_no_output(api, response, tmp_path,
 
     monkeypatch.setattr(api, "_write_provenance", fail)
     with pytest.raises(OSError, match="injected"):
-        api.diagnose_trigger(path, "bgo", "09", 1321, ARCHIVE / "data", tmp_path / "failed")
+        api.diagnose_trigger(path, "bgo", "09", 1321, api.DEFAULT_DATA, tmp_path / "failed")
     assert not (tmp_path / "failed").exists()
     assert not list(tmp_path.glob(".failed.*"))
 
@@ -267,7 +267,7 @@ def test_source_change_before_publication_is_refused(api, response, tmp_path, mo
 
     monkeypatch.setattr(api, "_write_provenance", change)
     with pytest.raises(RuntimeError, match="changed"):
-        api.diagnose_trigger(path, "bgo", "09", 1321, ARCHIVE / "data", tmp_path / "changed")
+        api.diagnose_trigger(path, "bgo", "09", 1321, api.DEFAULT_DATA, tmp_path / "changed")
     assert not (tmp_path / "changed").exists()
 
 
@@ -283,7 +283,7 @@ def test_final_directory_publication_failure_removes_reservation(api, response, 
 
     monkeypatch.setattr(Path, "rename", fail)
     with pytest.raises(OSError, match="injected final rename"):
-        api.diagnose_trigger(path, "bgo", "09", 1321, ARCHIVE / "data", tmp_path / "failed")
+        api.diagnose_trigger(path, "bgo", "09", 1321, api.DEFAULT_DATA, tmp_path / "failed")
     assert not (tmp_path / "failed").exists()
     assert not list(tmp_path.glob(".failed.*"))
 
@@ -294,7 +294,7 @@ def test_output_symlink_is_never_replaced(api, response, tmp_path):
     output = tmp_path / "existing"
     output.symlink_to(tmp_path / "absent")
     with pytest.raises(FileExistsError):
-        api.diagnose_trigger(path, "bgo", "09", 1321, ARCHIVE / "data", output)
+        api.diagnose_trigger(path, "bgo", "09", 1321, api.DEFAULT_DATA, output)
     assert output.is_symlink()
 
 
@@ -370,7 +370,7 @@ def forward_response(api, response, tmp_path):
 def test_measured_forward_counts_join_availability_and_reconstruction_independence(api, forward_response, tmp_path, mode, accepted):
     response_path, forward_path, _, _, _, _, write = forward_response
     write()
-    result = api.diagnose_trigger(response_path, mode, "09", 1321, ARCHIVE / "data", tmp_path / "joined", forward_root=forward_path)
+    result = api.diagnose_trigger(response_path, mode, "09", 1321, api.DEFAULT_DATA, tmp_path / "joined", forward_root=forward_path)
     with uproot.open(result) as root:
         events = root["trigger_events"].arrays(library="np")
         assert events["accepted"].tolist() == accepted
@@ -461,7 +461,7 @@ def test_forward_join_rejects_corrupt_identity_ledger_and_metadata(api, forward_
     write()
     output = tmp_path / "bad_join"
     with pytest.raises((ValueError, KeyError, OSError)):
-        api.diagnose_trigger(response_path, "either", "09", 1321, ARCHIVE / "data", output, forward_root=forward_path)
+        api.diagnose_trigger(response_path, "either", "09", 1321, api.DEFAULT_DATA, output, forward_root=forward_path)
     assert not output.exists()
 
 
@@ -482,7 +482,7 @@ def test_forward_provenance_requires_complete_untampered_root(api, forward_respo
         with uproot.recreate(manifest) as root:
             root["metadata"] = json.dumps(provenance)[:-1] + ', "seed": 1}'
     with pytest.raises((ValueError, OSError)):
-        api.diagnose_trigger(response_path, "either", "09", 1321, ARCHIVE / "data", tmp_path / "bad_join", forward_root=forward_path)
+        api.diagnose_trigger(response_path, "either", "09", 1321, api.DEFAULT_DATA, tmp_path / "bad_join", forward_root=forward_path)
 
 
 @pytest.mark.parametrize("target", ["forward.root", "provenance.root"])
@@ -498,7 +498,7 @@ def test_forward_files_mutated_during_trigger_publication_are_rejected(api, forw
 
     monkeypatch.setattr(api, "_write_provenance", mutate)
     with pytest.raises(RuntimeError, match="changed"):
-        api.diagnose_trigger(response_path, "either", "09", 1321, ARCHIVE / "data", tmp_path / "failed_join", forward_root=forward_path)
+        api.diagnose_trigger(response_path, "either", "09", 1321, api.DEFAULT_DATA, tmp_path / "failed_join", forward_root=forward_path)
     assert not (tmp_path / "failed_join").exists()
     assert not list(tmp_path.glob(".failed_join.*"))
 
@@ -512,6 +512,6 @@ def test_forward_join_publication_failure_leaves_no_consumable_output(api, forwa
 
     monkeypatch.setattr(api, "_write_provenance", fail)
     with pytest.raises(OSError, match="injected joined"):
-        api.diagnose_trigger(response_path, "either", "09", 1321, ARCHIVE / "data", tmp_path / "failed_join", forward_root=forward_path)
+        api.diagnose_trigger(response_path, "either", "09", 1321, api.DEFAULT_DATA, tmp_path / "failed_join", forward_root=forward_path)
     assert not (tmp_path / "failed_join").exists()
     assert not list(tmp_path.glob(".failed_join.*"))

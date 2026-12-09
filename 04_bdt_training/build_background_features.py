@@ -153,8 +153,79 @@ def build_channel_samples(
     return {channel.name: sample for channel, sample in zip(channels, samples)}
 
 
+def build_observed_dataset(args):
+    """Build the diagnostic sample with origin splits fixed before selection."""
+    from bdt_training.dataset.observed_samples import (
+        final_weighted_support, load_observed_manifest, load_observed_channel,
+        observed_training_weights, select_domain)
+    from bdt_training.dataset.grouped_split import assign_group_splits
+    manifest = load_observed_manifest(args.observed_manifest)
+    if args.signal_channel != manifest["signal_channel"]:
+        raise ValueError("signal differs from observed manifest")
+    if args.profile is not None and args.profile != manifest["profile"]:
+        raise ValueError("profile differs from observed manifest")
+    names = [args.signal_channel] + [n for n in manifest["channels"] if n != args.signal_channel]
+    if args.background_channels is not None and set(args.background_channels) != set(names[1:]):
+        raise ValueError("background channels differ from observed manifest")
+    channels = [get_channel(n) for n in names]
+    hypothesis = resolve_hypothesis(channels[0], args.hypothesis)
+    target = BeamSpectrum.load(args.beam_spectrum) if args.beam_spectrum else None
+    if target is not None and not np.allclose([target.edges[0], target.edges[-1]], manifest["energy_range_gev"], rtol=0, atol=1e-12):
+        raise ValueError("beam spectrum differs from manifest energy domain")
+    samples, full, selected, response_sources = {}, {}, {}, {}
+    for c in channels:
+        samples[c.name], full[c.name], selected[c.name], response_sources[c.name] = load_observed_channel(
+            manifest["channels"][c.name], hypothesis, target, channel=c, domain=manifest["energy_range_gev"])
+    origins = np.concatenate([full[n] for n in names])
+    if len(np.unique(origins)) != len(origins):
+        raise ValueError("overlapping exported origins or detector variants")
+    labels = np.concatenate([np.full(len(full[n]), n) for n in names])
+    profile = manifest["profile"]
+    allocation = assign_group_splits(origins, labels, np.full(len(origins), profile), seed=args.loss_seed)
+    mapping = dict(zip(origins, allocation))
+    for name in names:
+        before = len(selected[name])
+        samples[name], selected[name] = select_domain(samples[name], selected[name], manifest["energy_range_gev"])
+        print(f"  {name}: {before} h85 selected, {len(selected[name])} in domain; {len(full[name])} exported origins")
+    splits = {n: np.array([mapping[o] for o in selected[n]], dtype=np.int8) for n in names}
+    generated = {n: sum(mapping[o] == 0 for o in full[n]) for n in names}
+    support = None
+    if args.final_weighted:
+        support = final_weighted_support(profile, target, samples, splits)
+    weights = observed_training_weights(channels, samples, splits, generated, target, args.signal_prior,
+        min_mc_per_bin=support["minimum_train_per_cell"] if support else None)
+    y = np.concatenate([np.full(len(samples[n].X), int(n == args.signal_channel), dtype=np.int8) for n in names])
+    with open(args.observed_manifest, "rb") as stream:
+        manifest_hash = hashlib.file_digest(stream, "sha256").hexdigest()
+    detector = dict(schema=1, backend="geant4", input_manifest_sha256=manifest_hash,
+                    selection_stage="h85_pre_stage1", response_status="diagnostic_uncertified", channels=names,
+                    response_sources=response_sources)
+    if support:
+        detector.update(schema=2, final_weighted_support=support)
+    dataset = Stage1Dataset(X=np.concatenate([samples[n].X for n in names]), y=y,
+        w=np.concatenate([weights[n] for n in names]),
+        rows=Stage1Rows(origin_id=np.concatenate([selected[n] for n in names]),
+            channel=np.concatenate([np.full(len(selected[n]), n) for n in names]),
+            profile=np.full(len(y), profile), detector_variant=np.full(len(y), "geant4_diagnostic"),
+            split=np.concatenate([splits[n] for n in names]),
+            reconstructed_beam_energy_gev=(
+                np.concatenate([samples[n].beam_E for n in names]) if support else None)),
+        split_origins=origins, split_assignment=allocation, split_channels=labels,
+        metadata=Stage1DatasetMetadata(feature_names=tuple(feature_names(hypothesis)),
+            signal_channel=args.signal_channel, hypothesis=hypothesis.name, signal_prior=args.signal_prior,
+            beam_reweighted=target is not None, beam_profile=profile, energy_min_gev=manifest["energy_range_gev"][0],
+            energy_max_gev=manifest["energy_range_gev"][1], detector_training=detector))
+    save_stage1_dataset(args.output, dataset)
+    print(f"Saved {len(y)} observed rows to {args.output}; channels: {', '.join(names)}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--detector-backend", choices=("fast", "geant4"), default="fast")
+    parser.add_argument("--observed-manifest", default=None)
+    parser.add_argument("--final-weighted", action="store_true",
+                        help="require and record 2,000 selected training origins in every "
+                             "channel and reconstructed-energy cell of the full Geant4 profile")
     parser.add_argument("--mc-dir", default="results/_cache/04_mc",
                         help="folder holding the <channel>_mc.root files")
     parser.add_argument("--signal-channel", default="eta_pi0", choices=CHANNEL_NAMES,
@@ -166,7 +237,7 @@ def main() -> None:
                         help="two mesons the features are built around; "
                              "defaults to the one the signal channel fixes, and "
                              "is required when it fixes none")
-    parser.add_argument("--beam-spectrum", required=True,
+    parser.add_argument("--beam-spectrum", default=None,
                         help="npz from bdt_training.beam_spectrum. REQUIRED: the "
                              "channel weights are cross-sections integrated over "
                              "the measured beam flux, and there is no flux "
@@ -188,6 +259,18 @@ def main() -> None:
     parser.add_argument("--record-origins", action="store_true",
                         help="persist parent MC SHA-256/entry for grouped comparisons (requires --profile)")
     args = parser.parse_args()
+    if args.final_weighted and (args.detector_backend != "geant4" or not args.beam_spectrum
+                                or args.signal_channel != "eta_pi0"):
+        parser.error("--final-weighted requires Geant4, --beam-spectrum and signal eta_pi0")
+    if args.detector_backend == "geant4" and not args.observed_manifest:
+        parser.error("--observed-manifest is required for geant4")
+    if args.detector_backend == "fast" and not args.beam_spectrum:
+        parser.error("--beam-spectrum is required for fast backend")
+    if args.detector_backend == "fast" and args.observed_manifest:
+        parser.error("--observed-manifest requires geant4 backend")
+    if args.detector_backend == "geant4":
+        build_observed_dataset(args)
+        return
     if args.record_origins and args.profile is None:
         parser.error("--record-origins requires --profile")
 

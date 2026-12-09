@@ -38,6 +38,8 @@ def with_options(stage: Stage, **options) -> Stage:
     argv = list(stage.argv)
     for name, value in options.items():
         flag = '--' + name.replace('_', '-')
+        if name == 'best_binning' and '--no-best-binning' in argv:
+            argv.remove('--no-best-binning')
         if flag in argv:
             start = argv.index(flag)
             end = start + 1
@@ -45,6 +47,8 @@ def with_options(stage: Stage, **options) -> Stage:
                 end += 1
             del argv[start:end]
         if value is False or value is None:
+            if name == 'best_binning' and value is False:
+                argv.append('--no-best-binning')
             continue
         argv.append(flag)
         if value is not True:
@@ -108,14 +112,18 @@ def build_stage_plan(configuration: StageConfiguration, *, repo_root: Path | Non
          {'root': paths.calibrated_flux, 'qa': paths.calibrated_flux.with_suffix('.qa.json')}, 'common:calibrate_flux')
     for profile in ('uv', 'vis'):
         base = paths.profile_root(profile)
+        comparison = settings['reconstruction'][profile]['include_chi2_comparison']
         for kind, stage, generated, producer in (
             ('selected', 'selection', paths.selected_dir(profile), f'{profile}:select'),
             ('mc', 'monte_carlo', paths.mc_dir(profile), f'{profile}:mc_status'),
             ('bdt', 'bdt', paths.bdt_dir(profile) / 'artifacts/stage1', f'{profile}:train'),
-            ('reconstruction', 'reconstruction', {'chi2': base / 'reco/reco_eta_pi0_chi2.root', 'bdt': base / 'reco/reco_eta_pi0_bdt.root'}, f'{profile}:reconstruct_bdt'),
+            ('reconstruction', 'reconstruction', {'chi2': base / 'reco/reco_eta_pi0_chi2.root' if comparison else None, 'bdt': base / 'reco/reco_eta_pi0_bdt.root'}, f'{profile}:reconstruct_bdt'),
             ('extraction', 'extraction', base / 'beam_asymmetry/beam_asymmetry.root', f'{profile}:extract'),
         ):
-            bind(f'{kind}.{profile}', kind, profile, inputs[kind][profile], on(stage, profile), generated, producer)
+            external = inputs[kind][profile]
+            if kind == 'reconstruction' and not comparison:
+                external = {**external, 'chi2': None}
+            bind(f'{kind}.{profile}', kind, profile, external, on(stage, profile), generated, producer)
 
     if on('preanalysis'):
         if inputs['raw_dir'] is None:
@@ -183,11 +191,20 @@ def build_stage_plan(configuration: StageConfiguration, *, repo_root: Path | Non
             elif entry.kind == 'mc_status' and on('monte_carlo', profile):
                 add(entry)
             elif entry.kind.startswith('reconstruct_') and on('reconstruction', profile):
+                if entry.kind == 'reconstruct_chi2' and not cfg['reconstruction']['include_chi2_comparison']:
+                    continue
                 need(f'selected.{profile}', f'bdt.{profile}')
                 entry = with_options(entry, input_dir=products[f'selected.{profile}'].value, chi2_cut=cfg['reconstruction']['chi2_cut'],
                                      missing_mass_window=cfg['reconstruction']['missing_mass_window_gev'])
                 if entry.kind == 'reconstruct_bdt':
-                    entry = with_options(entry, model_dir=products[f'bdt.{profile}'].value)
+                    from reconstruction.runtime.stage2_pairing import default_stage2_model_dir
+                    stage2_directory = cfg['reconstruction']['stage2_model_dir']
+                    if stage2_directory is None and cfg['reconstruction']['pairing_method'] != 'chi2':
+                        stage2_directory = default_stage2_model_dir(products[f'bdt.{profile}'].value,
+                            profile=profile, repo_root=paths.repo_root)
+                    entry = with_options(entry, model_dir=products[f'bdt.{profile}'].value,
+                                         pairing_method=cfg['reconstruction']['pairing_method'],
+                                         stage2_model_dir=stage2_directory)
                 add(entry, f'selected.{profile}', f'bdt.{profile}')
             elif entry.kind == 'extract' and on('extraction', profile):
                 need(f'reconstruction.{profile}', 'calibration')
@@ -204,7 +221,9 @@ def build_stage_plan(configuration: StageConfiguration, *, repo_root: Path | Non
             need(f'reconstruction.{profile}')
             reco = products[f'reconstruction.{profile}'].value
             command = _argv(python_executable, checkout / 'scripts/plot_campaign.py', '--reconstruction-only', '--profile', profile,
-                            '--chi2', reco['chi2'], '--bdt', reco['bdt'], '--output-dir', paths.output_root / 'plots' / profile / 'reconstruction')
+                            '--bdt', reco['bdt'], '--output-dir', paths.output_root / 'plots' / profile / 'reconstruction')
+            if reco['chi2'] is not None:
+                command += _argv('--chi2', reco['chi2'])
             for key in ('mass', 'quality_controls', 'dalitz'):
                 command += ('--' + ('' if cfg['plots'][key] else 'no-') + key.replace('_', '-'),)
             # Plot renderer owns its process budget; legacy campaign --workers is not used here.
@@ -221,4 +240,10 @@ def build_stage_plan(configuration: StageConfiguration, *, repo_root: Path | Non
     entries = configure_resources(tuple(entries), cpus=data['execution']['cpus'], seed=data['execution']['seed'])
     entries = tuple(with_options(entry, workers=settings['extraction'][entry.profile]['workers'])
                     if isinstance(entry, Stage) and entry.kind == 'extract' else entry for entry in entries)
+    # Stage-2 has a serial runtime for both profiles; explicit chi2 keeps the CPU budget.
+    entries = tuple(with_options(entry, workers=1)
+                    if isinstance(entry, Stage) and entry.kind == 'reconstruct_bdt'
+                    and (settings['reconstruction'][entry.profile]['stage2_model_dir'] is not None
+                         or settings['reconstruction'][entry.profile]['pairing_method'] in ('stage2', 'auto'))
+                    else entry for entry in entries)
     return CampaignPlan(configuration, mode, paths, entries, products, requirements)

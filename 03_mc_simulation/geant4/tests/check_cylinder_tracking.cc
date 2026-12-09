@@ -20,11 +20,29 @@ static void selftest() {
   }
   d={}; c.cathodes[0].gain[0]=std::numeric_limits<float>::quiet_NaN(); assert(reconstruct(d,c).unsupported==InvalidConfig);
   c=old_cyl_simulation_config();
-  // The original length5 IND_BAND*_TEMP scratch arrays cannot accept6 candidates.
+  // The best match can be the sixth preliminary candidate on either cathode.
   for(auto& cc:c.cathodes) { cc.a=0; cc.b=-1; cc.c=0; cc.min_multiplicity=1; }
-  d={}; d.wires[0]={1}; d.cathodes[1]={{1,10}};
-  for(int k=1;k<=16;k+=3) d.cathodes[0].push_back({k,10});
-  assert(reconstruct(d,c).unsupported==CathodeCandidateScratchOverflow);
+  for(int side=0;side<2;++side) {
+    d={}; d.wires[0]={1}; d.cathodes[1-side]={{16,10}};
+    for(int k=1;k<=16;k+=3) d.cathodes[side].push_back({k,10});
+    r=reconstruct(d,c);
+    assert(r.unsupported==0 && r.legacy_status==0 && r.associations[0].size()==1);
+    const auto& a=r.associations[0].front();
+    assert(a.cathode1==(side==0?6:1) && a.cathode2==(side==1?6:1) && a.dz_cm==0.f);
+  }
+  // Five accepted wires are usable. The sixth clears only its chamber,
+  // and either one or two cleared chambers leave zero tracks.
+  d.wires[0]={1,2,3,4,5}; d.wires[1]={1};
+  d.cathodes[2]=d.cathodes[3]={{16,10}};
+  r=reconstruct(d,c);
+  assert(r.legacy_status==0 && r.associations[0].size()==5 && r.tracks.size()==1);
+  d.wires[0].push_back(6);
+  r=reconstruct(d,c);
+  assert(r.unsupported==0 && r.legacy_status==100 && r.associations[0].empty());
+  assert(r.associations[1].size()==1 && r.tracks.empty());
+  d.wires[1]=d.wires[0];
+  r=reconstruct(d,c);
+  assert(r.unsupported==0 && r.legacy_status==200 && r.associations[1].empty() && r.tracks.empty());
   c=old_cyl_simulation_config();
   for(auto& cc:c.cathodes) { cc.a=0; cc.b=-1; cc.c=0; cc.width_cm=40; }
   d={}; d.wires[0]={1}; d.wires[1]={1};

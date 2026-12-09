@@ -55,8 +55,22 @@ def load_exposures(
     audit: dict | None = None,
     allow_empty: bool = False,
     run_quality: dict | None = None,
+    domain_calibration_path: Path | None = None,
+    domain_calibration_sha256: str | None = None,
+    reconstruction_path: Path | None = None,
+    reconstruction_sha256: str | None = None,
 ) -> dict[tuple[int, int], FluxExposure]:
     quality = load_run_quality() if run_quality is None else run_quality
+    if domain_calibration_path is not None:
+        from observable_extraction.calibration.domain_flux import load_domain_exposures
+        return load_domain_exposures(
+            path, sidecar_path=domain_calibration_path, sidecar_sha256=domain_calibration_sha256,
+            reconstruction_path=reconstruction_path, reconstruction_sha256=reconstruction_sha256,
+            manifest_path=manifest_path, run_numbers=run_numbers, target=target, beam_type=beam_type,
+            energy_range=energy_range, quality=quality, audit=audit, allow_empty=allow_empty,
+        )
+    if any(value is not None for value in (domain_calibration_sha256, reconstruction_path, reconstruction_sha256)):
+        raise ValueError('domain calibration input path is required with optional identity arguments')
     excluded = {item["run"]: item for item in quality["excluded_runs"]}
     if audit is not None:
         audit["_run_quality"] = quality

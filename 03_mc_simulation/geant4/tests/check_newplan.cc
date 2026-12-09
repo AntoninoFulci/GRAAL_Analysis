@@ -53,8 +53,12 @@ static void selftest() {
   assert(std::abs(slope.tracks[0].second_cm[1]-.44625f)<1.e-5f);
   auto raw=w;raw[0].resize(21,1);
   assert(reconstruct(raw,g).status==RawOverflow && reconstruct(raw,g).cltot==10);
-  WireLists excessive;for(auto& v:excessive) v={10,20,30,40,50};
-  assert(reconstruct(excessive,g).status==CombinationOverflow);
+  WireLists many_clusters;for(auto& v:many_clusters) v={10,20,30,40};
+  auto limit=reconstruct(many_clusters,zero);
+  assert(limit.candidate_count==256 && limit.status==Ok && limit.tracks.size()==4);
+  many_clusters[0].push_back(50);
+  limit=reconstruct(many_clusters,zero);
+  assert(limit.candidate_count==320 && limit.status==Ok && limit.cltot==10 && limit.tracks.empty());
   auto invalid=w;invalid[0]={0};assert(reconstruct(invalid,g).status==InvalidWire);
   invalid=w;invalid[2]={385};assert(reconstruct(invalid,g).status==InvalidWire);
   auto bad=g;bad.zp2_cm=bad.zp1_cm;assert(reconstruct(w,bad).status==InvalidGeometry);

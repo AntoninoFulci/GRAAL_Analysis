@@ -127,6 +127,7 @@ def _bootstrap_covariance_for_points(
     phi_edges: np.ndarray = PHI_EDGES_RAD,
     best_binning: bool = False,
     workers: int = 1,
+    azimuth_policy: str = "pair_sum",
 ) -> np.ndarray | None:
     if replicas == 0:
         return None
@@ -163,6 +164,7 @@ def _bootstrap_covariance_for_points(
             retain_ratio_objects=False,
             energy_edges=energy_edges,
             phi_edges=phi_edges,
+            azimuth_policy=azimuth_policy,
             **({"best_binning": True} if best_binning else {}),
         )
         fitted = {
@@ -192,7 +194,7 @@ def _paired_bootstrap_diagnostics(
     *, points, samples, exposures, run_strata, point_keys, nominal_sample,
     estimator, replicas, seed, energy_edges, phi_edges,
     broad_events=None, signal_mc=None, best_binning=False,
-    workers=1,
+    workers=1, azimuth_policy="pair_sum",
 ):
     ensemble_samples = dict(samples)
     if broad_events is not None:
@@ -207,6 +209,7 @@ def _paired_bootstrap_diagnostics(
                 sample_name=name, events=replica_samples[name], exposures=replica_exposures,
                 estimator=estimator, retain_ratio_objects=False,
                 energy_edges=energy_edges, phi_edges=phi_edges,
+                azimuth_policy=azimuth_policy,
                 **({"best_binning": True} if best_binning else {}))
             fitted.update({_point_key(item): item for item in bundle.points})
         fractions, background = {}, {}
@@ -214,6 +217,7 @@ def _paired_bootstrap_diagnostics(
             fractions, _ = _estimate_background_fractions(replica_samples["sideband"], signal_mc, energy_edges)
             background = _background_asymmetries(replica_samples["sideband"], replica_exposures,
                                                 estimator, energy_edges, phi_edges,
+                                                azimuth_policy=azimuth_policy,
                                                 **({"selected_phi_bins": _selected_phi_bins(fitted.values(), nominal_sample)}
                                                    if best_binning else {}))
         values = np.full(len(points), np.nan)
@@ -257,6 +261,7 @@ def _photon_multiplicity_component(
     energy_edges: np.ndarray,
     phi_edges: np.ndarray = PHI_EDGES_RAD,
     workers: int = 1,
+    azimuth_policy: str = "pair_sum",
 ) -> tuple[np.ndarray | None, int, int]:
     selected_indices = [
         index for index, item in enumerate(points) if item.sample == sample_name
@@ -281,6 +286,7 @@ def _photon_multiplicity_component(
             energy_edges=energy_edges,
             phi_edges=phi_edges,
             workers=workers,
+            azimuth_policy=azimuth_policy,
             **({"selected_phi_bins": _selected_phi_bins(points, sample_name)}
                if _selected_phi_bins(points, sample_name) else {}),
         )
@@ -342,6 +348,8 @@ def evaluate_uncertainties(
     """Evaluate existing variations once and assemble their published uncertainty payload."""
     workers = binning_options["workers"]
     best_binning = bool(binning_options.get("best_binning", False))
+    azimuth_policy = binning_options.get("azimuth_policy", getattr(args, "azimuth_policy", "pair_sum"))
+    binning_options = {**binning_options, "azimuth_policy": azimuth_policy}
     quality_excluded_runs = {item["run"] for item in quality["excluded_runs"]}
     multiplicity_shift, inclusive_count, exactly_four_count = (
         _photon_multiplicity_component(
@@ -355,6 +363,7 @@ def evaluate_uncertainties(
             energy_edges=energy_edges,
             phi_edges=phi_edges,
             workers=workers,
+            azimuth_policy=azimuth_policy,
         )
     )
     extra_shifts = (
@@ -400,7 +409,7 @@ def evaluate_uncertainties(
         covariance_total += covariance
     point_context = dict(campaign=campaign or str(args.output_dir.resolve()),
                          selection="pairing_missing_mass",
-                         profile=profile.name, period=period)
+                         profile=profile.name, period=period, azimuth_policy=azimuth_policy)
     inventory = _systematic_inventory(output_points, systematic_covariances, extra_shifts)
     if multiplicity_shift is not None:
         # The legacy matrix embeds zeros for comparison samples not reevaluated.
@@ -451,6 +460,7 @@ def evaluate_uncertainties(
         ])
     uncertainty_metadata = dict(
         schema_version=1, final_inference="suspended", sources=inventory,
+        azimuth_policy=azimuth_policy,
         statistical_correlations="unknown outside any stored legacy nominal bootstrap block",
         statistical_model="conditional fit diagonal; optional legacy bootstrap diagonal maximum",
         binning_selection=("adaptive 8/12/16; conditional errors exclude selection uncertainty; "

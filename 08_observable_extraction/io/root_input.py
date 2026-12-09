@@ -18,6 +18,8 @@ from observable_extraction.core.binning import (
     LEGACY_PHI_EDGES_RAD, PHI_BIN_DIVISORS, phi_bin_divisor, phi_bin_origin,
 )
 from observable_extraction.io.root_output import OutputPoint, ordered_point_keys, point_key_label
+from observable_extraction.io.root_output import normalize_point_key, provenance_azimuth_policy
+from observable_extraction.core.kinematics import validate_azimuth_policy
 from observable_extraction.core.systematics import validate_covariance
 
 
@@ -67,6 +69,7 @@ class RootOutputContract:
     best_binning: bool = False
     candle: CandleContract | None = None
     flux_policy: str | None = None
+    azimuth_policy: str = 'pair_sum'
 
 
 def _provenance_values(text: str) -> dict[str, list[str]]:
@@ -318,13 +321,34 @@ def read_output_contract(path: Path) -> RootOutputContract:
         policies = values.get('flux_policy', [])
         if policies and policies != [SIGMA_FLUX_POLICY]:
             raise RuntimeError(f"{path}: invalid flux policy provenance")
+        azimuth_policy = _read_azimuth_policy(source, provenance_text, path)
         return RootOutputContract(
             profile=profile, energy_edges_gev=edges,
             phi_edges_rad=phi_edges, phi_bin_divisor=divisor, explicit_energy_grid=explicit_energy_grid,
             best_binning=best_binning,
             candle=_parse_candle_contract(values, path),
             flux_policy=policies[0] if policies else None,
+            azimuth_policy=azimuth_policy,
         )
+
+
+def _read_azimuth_policy(source, provenance_text, path):
+    try:
+        policy = provenance_azimuth_policy(provenance_text)
+        for name in ('extraction_metadata', 'covariance/uncertainty_metadata'):
+            metadata = source.Get(name)
+            if metadata:
+                values = json.loads(metadata.GetTitle())
+                if 'azimuth_policy' in values and validate_azimuth_policy(values['azimuth_policy']) != policy:
+                    raise ValueError(f'{name} and provenance disagree')
+        keys_object = source.Get('covariance/point_keys')
+        if keys_object:
+            keys = json.loads(keys_object.GetTitle())
+            if any(normalize_point_key(key)['azimuth_policy'] != policy for key in keys):
+                raise ValueError('covariance identities and provenance disagree')
+        return policy
+    except (TypeError, ValueError, AttributeError) as exc:
+        raise RuntimeError(f'{path}: invalid azimuth policy contract: {exc}') from exc
 
 
 def read_output_points(path: Path) -> tuple[OutputPoint, ...]:
@@ -332,6 +356,7 @@ def read_output_points(path: Path) -> tuple[OutputPoint, ...]:
     path = Path(path)
     with _open_output(path) as source:
         provenance = source.Get("provenance")
+        _read_azimuth_policy(source, provenance.GetTitle() if provenance else '', path)
         best_binning = bool(provenance and "phi_bins=best-binning" in provenance.GetTitle().splitlines())
         tree = source.Get("sigma_points")
         if not tree or not tree.InheritsFrom("TTree"):
@@ -426,7 +451,9 @@ def read_output_uncertainties(path: Path) -> RootUncertainties:
     points = read_output_points(path)
     with _open_output(path) as source:
         keys_object = source.Get("covariance/point_keys")
-        point_keys = tuple(json.loads(keys_object.GetTitle())) if keys_object else None
+        provenance = source.Get('provenance')
+        _read_azimuth_policy(source, provenance.GetTitle() if provenance else '', path)
+        point_keys = tuple(normalize_point_key(k) for k in json.loads(keys_object.GetTitle())) if keys_object else None
         if point_keys is not None:
             if len(point_keys) != len(points):
                 raise ValueError("covariance point keys dimension mismatch")
@@ -453,8 +480,12 @@ def read_output_uncertainties(path: Path) -> RootUncertainties:
                     if point_keys is not None:
                         for index, point_key in enumerate(point_keys, 1):
                             expected = point_key_label(point_key)
-                            if (obj.GetXaxis().GetBinLabel(index) != expected
-                                    or obj.GetYaxis().GetBinLabel(index) != expected):
+                            try:
+                                labels = [point_key_label(json.loads(axis.GetBinLabel(index)))
+                                          for axis in (obj.GetXaxis(), obj.GetYaxis())]
+                            except (ValueError, TypeError, AttributeError) as exc:
+                                raise ValueError(f'{name}: covariance axis keys mismatch') from exc
+                            if labels != [expected, expected]:
                                 raise ValueError(f"{name}: covariance axis keys mismatch")
                     matrix = np.array([[obj.GetBinContent(i + 1, j + 1) for j in range(size)]
                                        for i in range(size)])
@@ -480,7 +511,11 @@ def read_bootstrap_diagnostics(path: Path):
         if not directory:
             return None
         metadata = json.loads(directory.Get("metadata").GetTitle())
-        keys = tuple(metadata["point_keys"])
+        provenance = source.Get('provenance')
+        policy = _read_azimuth_policy(source, provenance.GetTitle() if provenance else '', path)
+        keys = tuple(point_key_label(json.loads(key)) for key in metadata['point_keys'])
+        if any(json.loads(key)['azimuth_policy'] != policy for key in keys):
+            raise ValueError('bootstrap azimuth policy disagrees with provenance')
         count = metadata["replicas"]
         values = np.full((count, len(keys)), np.nan)
         seen = set()
@@ -507,7 +542,9 @@ def read_bootstrap_diagnostics(path: Path):
             if obj.GetNbinsX() != len(keys) or obj.GetNbinsY() != len(keys):
                 raise ValueError("bootstrap matrix dimension mismatch")
             for index, key in enumerate(keys, 1):
-                if obj.GetXaxis().GetBinLabel(index) != key or obj.GetYaxis().GetBinLabel(index) != key:
+                labels = [point_key_label(json.loads(axis.GetBinLabel(index)))
+                          for axis in (obj.GetXaxis(), obj.GetYaxis())]
+                if labels != [key, key]:
                     raise ValueError("bootstrap matrix point keys mismatch")
             return np.array([[obj.GetBinContent(i + 1, j + 1) for j in range(len(keys))]
                              for i in range(len(keys))])

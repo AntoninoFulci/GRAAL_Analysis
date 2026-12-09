@@ -18,13 +18,12 @@ import struct
 import numpy as np
 import uproot
 
-from mc_simulation.geant4.cylinder_config import _f15_3, _list_real
+from mc_simulation.geant4.response_data import DEFAULT_DATA, load_profile
 from mc_simulation.geant4.digitize import sha256, _write_provenance
 from mc_simulation.geant4.central import _json
 from mc_simulation.geant4.root_output import read_transport_summary
 
 MODULE = Path(__file__).resolve().parent
-ARCHIVE = MODULE.parents[1] / "docs/reference/fortran/prog"
 MODE = "legacy09_simulated_tagger_diagnostic"
 # HRGET/HGIVE/HUNPAK extraction of preserved tag.hist; id,nx,xmin,xmax
 # little-endian INTEGER/REAL followed by the original regular REAL bins.
@@ -42,35 +41,13 @@ def _r(value):
     return np.float32(value)
 
 
-def read_config(acquisition_run):
+def read_config(acquisition_run, data_directory=DEFAULT_DATA):
     if type(acquisition_run) is not int or not 0 < acquisition_run < 2**31:
-        raise ValueError("Explicit positive int32 acquisition_run required")
-    path = ARCHIVE / "data/base/data09.base"
-    lines = path.read_text().splitlines()
-    parameters = {}
-    for key, record, label in (("offset_mm", 157, "XOFFMS"), ("pitch_um", 158, "PITCHMS"),
-                               ("length_mm", 159, "LENMS"), ("ee_GeV", 163, "EE"),
-                               ("a0_mm", 164, "A0")):
-        if not re.match(r"\s*" + label + r"(?:\s|$)", lines[record-1].split("!", 1)[-1]):
-            raise ValueError(f"Missing legacy09 {label} record {record}")
-        parameters[key] = (_list_real if record >= 163 else _f15_3)(lines[record-1])
-    parameters["pitch_mm"] = float(_r(_r(parameters.pop("pitch_um")) / _r(1000)))
-    # TAG uses beam.inc constants; PREAN uses data09 values. Check both, explicitly.
-    beam = (ARCHIVE / "lagdig/include/beam.inc").read_text()
-    active = beam.split("#if !defined(GRAAL_EGOLD)", 1)[1].split("#endif", 1)[0]
-    for name, key in (("EE", "ee_GeV"), ("A0", "a0_mm")):
-        match = re.search(r"PARAMETER\(" + name + r"=([0-9.]+)\)", active)
-        if not match or float(_r(float(match[1]))) != parameters[key]:
-            raise ValueError("Active beam.inc and legacy09 PREAN constants differ")
-    paths = [path] + [ARCHIVE / item for item in (
-        "lagdig/src/tag.F", "lagdig/src/initag.F", "lagdig/src/constan.F",
-        "lagdig/include/beam.inc", "lagdig/pilot.h", "prean/src/anastrip_tag.F",
-        "prean/src/eg_tag_sim.F", "prean/src/swap_strip.F", "prean/src/constan.F")]
-    return dict(schema=1, profile="legacy09", acquisition_run=acquisition_run,
-                mode=MODE, **parameters, sources={str(p): sha256(p) for p in paths},
-                precision="Fortran REAL IEEE binary32 expression operations",
-                swap_odd_even=3173 <= acquisition_run < 4512,
-                physics_validation=False)
+        raise ValueError('Explicit positive int32 acquisition_run required')
+    config = load_profile('tagger', data_directory)
+    config.update(acquisition_run=acquisition_run, swap_odd_even=3173 <= acquisition_run < 4512)
+    config['sources'] = {row['path']: row['sha256'] for row in config['sources']}
+    return config
 
 
 @dataclass(frozen=True)
@@ -143,12 +120,12 @@ def histogram_payload_sha256(histograms):
     return digest.hexdigest()
 
 
-def read_histograms(path):
+def read_histograms(path, data_directory=DEFAULT_DATA):
+    config = load_profile("tagger", data_directory)
     with uproot.open(path) as root:
         meta = _metadata(root)
-        source = ARCHIVE / "data/simul_beam/tag.hist"
         if (meta.get("mode") != "exact_hbook_tagger_response" or
-                meta.get("source_sha256") != sha256(source) or
+                meta.get("source_sha256") != config["histogram_reference_sha256"] or
                 meta.get("source_histogram_ids") != list(range(101, 118)) or
                 meta.get("displacement_unit") != "mm"):
             raise ValueError("Histogram source identity/schema mismatch")
@@ -226,7 +203,7 @@ def _write_table(root, name, types, rows):
                            for key, dtype in types.items()})
 
 
-def reconstruct(input_root, beam_ledger_root, histogram_root, output, *, acquisition_run, seed):
+def reconstruct(input_root, beam_ledger_root, histogram_root, output, *, acquisition_run, seed, data_directory=DEFAULT_DATA):
     """Retain all transport events; None beam means explicitly unavailable.
 
     Beam ROOT: beam_events(run,event:int32,source_entry:uint64,energy_GeV:float64),
@@ -235,12 +212,12 @@ def reconstruct(input_root, beam_ledger_root, histogram_root, output, *, acquisi
     """
     if type(seed) is not int or not 0 <= seed < 2**64:
         raise ValueError("seed must be an integer in [0,2**64)")
-    code = {str(p): sha256(p) for p in (Path(__file__), MODULE / "cylinder_config.py", MODULE / "digitize.py", MODULE / "central.py", MODULE / "root_output.py")}
-    config = read_config(acquisition_run)
+    code = {str(p): sha256(p) for p in (Path(__file__), MODULE / "response_data.py", MODULE / "digitize.py", MODULE / "central.py", MODULE / "root_output.py")}
+    config = read_config(acquisition_run, data_directory)
     input_root, histogram_root = [Path(p).resolve(strict=True) for p in (input_root, histogram_root)]
     hashes = {str(p): sha256(p) for p in (input_root, histogram_root)}
     transport_hash = hashes[str(input_root)]
-    histograms, histogram_metadata = read_histograms(histogram_root)
+    histograms, histogram_metadata = read_histograms(histogram_root, data_directory)
     with uproot.open(input_root) as root:
         events = _table(root, "events", dict(run="int32", event="int32", aborted="int32"))
         transport_summary = read_transport_summary(root)
@@ -336,7 +313,8 @@ if __name__ == "__main__":
     parser.add_argument("output")
     parser.add_argument("--beam-ledger-root")
     parser.add_argument("--acquisition-run", required=True, type=int)
+    parser.add_argument("--response-data", type=Path, default=DEFAULT_DATA)
     parser.add_argument("--seed", required=True, type=int)
     args = parser.parse_args()
     reconstruct(args.input_root, args.beam_ledger_root, args.histogram_root, args.output,
-                acquisition_run=args.acquisition_run, seed=args.seed)
+                acquisition_run=args.acquisition_run, seed=args.seed, data_directory=args.response_data)

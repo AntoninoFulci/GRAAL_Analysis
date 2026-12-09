@@ -12,7 +12,7 @@ from tests.test_digitize import SCHEMAS, STEP_INTS, STEP_DOUBLES, STEP_STRINGS, 
 from mc_simulation.geant4 import newplan as launcher
 from mc_simulation.geant4.legacy_response import write_newplan_config
 
-DATA = Path(__file__).resolve().parents[1] / "docs/reference/fortran/prog/data"
+DATA = Path(__file__).resolve().parents[1] / "data/geant4_response/selected26_legacy09_v1"
 PATHS = [f"/LAGR:1/PLG{1+p//2}:1/PLN{1+p//2}:{1+p%2}" for p in range(4)]
 Z = [939., 949., 1339., 1349.]
 
@@ -110,6 +110,19 @@ def test_raw21_overflow_preserves_all_crossings_and_event(native,config,tmp_path
     assert table(output,"crossing_digit_links")["state"].tolist()==[4]*21
 
 
+def test_many_planar_combinations_publish_valid_empty_tracking(native,config,tmp_path):
+    steps = [step(p, pre_x_mm=i*20. if p!=3 else 0., pre_y_mm=i*20. if p==3 else 0.)
+             for p in range(4) for i in range(5)]
+    source = write_input(tmp_path / "input.root", fixtures(steps, events=1))
+    result = run(native, source, config, tmp_path / "out")
+    assert result.returncode == 0, result.stderr
+    events = table(tmp_path / "out/tracking.root", "tracking_events")
+    assert events["candidate_count"].tolist() == [625]
+    assert events["kernel_status"].tolist() == [0]
+    assert events["status"].tolist() == ["diagnostic_no_track"]
+    assert events["ntracks"].tolist() == [0] and events["cltot"].tolist() == [10]
+
+
 @pytest.mark.parametrize("case",["unknown_path","duplicate_path","missing_plane","wrong_role","wrong_copy","schema","count","summary_count","orphan","reordered","duplicate_event","nonfinite","bad_boundary","bad_status","oldplan_z","aborted","negative","energy_mismatch"])
 def test_corrupt_transport_never_publishes(native,config,tmp_path,case):
     rows=fixtures(); summary={}
@@ -154,7 +167,7 @@ def test_rejects_config_identity_and_types(native,config,tmp_path,case):
         scalars=root["scalars"].arrays(library="np")
     if case=="angle": scalars["angle_deg"][0]=45.; metadata["angle_deg"]=45.
     elif case=="baseline": metadata["baseline"][0]="GRAAL_09"
-    elif case=="hash": metadata["sources"][0]["sha256"]="bad"
+    elif case=="hash": metadata["reference_sources"][0]["sha256"]="bad"
     else: scalars["nf1"]=scalars["nf1"].astype(np.float64)
     with uproot.recreate(config) as root:
         t=root.mktree("scalars",{k:v.dtype for k,v in scalars.items()});t.extend(scalars)

@@ -50,6 +50,14 @@ class RejectionReason(Enum):
     MISSING_MASS = "missing_mass"
 
 
+@dataclass(frozen=True)
+class PairingCuts:
+    """Default selection shared by the ROOT reconstruction and photon-probe study."""
+    chi2_cut: float = 10.0
+    partner_mass: float = rp.M_PROTON
+    missing_mass_window: float | None = 0.06
+
+
 class _ReconstructionConfig(Protocol):
     chi2_cut: float
     partner_mass: float

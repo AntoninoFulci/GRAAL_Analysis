@@ -15,9 +15,9 @@ def test_best_binning_reuses_projections_and_keeps_all_corrected_candidates(monk
 
     calls = []
     project = engine.project_all_pairs
-    def project_once(*args):
+    def project_once(*args, **kwargs):
         calls.append(1)
-        return project(*args)
+        return project(*args, **kwargs)
     monkeypatch.setattr(engine, "project_all_pairs", project_once)
     events = _synthetic_events(beam_energy_gev=1.0, phi_bins=48)
     bundle = engine.extract_sample(
@@ -47,10 +47,11 @@ def test_best_binning_reuses_projections_and_keeps_all_corrected_candidates(monk
         assert point == expected
 
 
-def test_cli_best_binning_is_opt_in():
+def test_cli_best_binning_defaults_on_and_allows_fixed_bins():
     from observable_extraction.beam_asymmetry import build_parser
-    assert not build_parser().parse_args([]).best_binning
+    assert build_parser().parse_args([]).best_binning
     assert build_parser().parse_args(["--best-binning"]).best_binning
+    assert not build_parser().parse_args(["--no-best-binning", "--phi-bins", "8"]).best_binning
 
 
 def test_best_binning_workflow_persists_choice_candidates_and_matching_controls(tmp_path, monkeypatch):
@@ -71,7 +72,7 @@ def test_best_binning_workflow_persists_choice_candidates_and_matching_controls(
     out = tmp_path / "best"
     beam.main(["--raw-bdt", str(tmp_path / "nominal.root"),
                "--raw", str(tmp_path / "absent.root"), "--profile", "vis",
-               "--best-binning", "--output-dir", str(out)])
+               "--output-dir", str(out)])
     assert len(reads) == 1
     points = read_output_points(out / "beam_asymmetry.root")
     contract = read_output_contract(out / "beam_asymmetry.root")

@@ -15,7 +15,7 @@ from mc_simulation.geant4 import digitize as launcher
 from mc_simulation.geant4.legacy_response import write_response_config
 
 REPO = Path(__file__).resolve().parents[1]
-DATA = REPO / "docs/reference/fortran/prog/data"
+DATA = REPO / "data/geant4_response/selected26_legacy09_v1"
 STEP_INTS = "run event track parent pdg track_step pre_status post_status pre_boundary post_boundary track_status".split()
 STEP_DOUBLES = "charge_e track_weight edep_MeV nonionizing_edep_MeV step_length_mm pre_time_ns post_time_ns pre_kinetic_MeV post_kinetic_MeV pre_x_mm pre_y_mm pre_z_mm post_x_mm post_y_mm post_z_mm pre_local_x_mm pre_local_y_mm pre_local_z_mm post_local_x_mm post_local_y_mm post_local_z_mm pre_dir_x pre_dir_y pre_dir_z post_dir_x post_dir_y post_dir_z".split()
 STEP_STRINGS = "path material process creator_process".split()
@@ -317,3 +317,42 @@ def test_corrupt_numeric_basket_fails_without_dereference_or_success(native, con
     assert result.returncode == 1, result.stderr
     assert "basket read error" in result.stderr
     assert not (tmp_path / "out/response.root").exists()
+
+
+def test_explicit_proton_transfer_preserves_response_and_transport_identity(native, tmp_path):
+    vis = write_input(tmp_path / 'vis.root', summary={'period': '1999_vis'})
+    uv = write_input(tmp_path / 'uv.root', summary={'period': '1998_uv'})
+    with pytest.raises(RuntimeError, match='Transport period conflicts'):
+        launcher.digitize(vis, 1321, DATA, tmp_path / 'default_vis', native, 123)
+    baseline = launcher.digitize(uv, 1321, DATA, tmp_path / 'baseline', native, 123)
+    response = launcher.digitize(vis, 1321, DATA, tmp_path / 'transfer', native, 123,
+                                 transfer_acquisition_period='1999_vis', transfer_acquisition_run=1964)
+    for name in ('response_events', 'bgo_digits', 'barrel_digits', 'barrel_records', 'gaussian_draws'):
+        a, b = table(baseline, name), table(response, name)
+        for key in a:
+            assert np.array_equal(a[key], b[key]), (name, key)
+    with uproot.open(response) as f:
+        meta = json.loads(str(f['metadata']))
+        declaration = json.loads(str(f['launcher_provenance']))['response_transfer']
+        assert (meta['period'], meta['historical_run'], meta['transport_period']) == ('1998_uv', 1321, '1999_vis')
+        assert meta['response_transfer'] == declaration
+        assert declaration['acquisition_period'] == '1999_vis'
+        assert declaration['acquisition_run'] == 1964
+        assert declaration['target'] == 'P'
+    with uproot.open(response.parent / 'provenance.root') as f:
+        assert json.loads(str(f['metadata']))['response_transfer'] == declaration
+
+
+@pytest.mark.parametrize('period,run', [('2000_vis', 1964), ('../1999_vis', 1964), ('2002_d1', 3987), ('1999_vis', True), ('1999_vis', None)])
+def test_transfer_rejects_invalid_acquisition(native, tmp_path, period, run):
+    source = write_input(tmp_path / 'vis.root', summary={'period': '1999_vis'})
+    with pytest.raises(ValueError):
+        launcher.digitize(source, 1321, DATA, tmp_path / 'bad', native, 123,
+                          transfer_acquisition_period=period, transfer_acquisition_run=run)
+
+
+def test_transfer_declaration_must_match_actual_transport(native, tmp_path):
+    source = write_input(tmp_path / 'vis.root', summary={'period': '2000_vis'})
+    with pytest.raises(RuntimeError, match='Transport period conflicts'):
+        launcher.digitize(source, 1321, DATA, tmp_path / 'bad', native, 123,
+                          transfer_acquisition_period='1999_vis', transfer_acquisition_run=1964)

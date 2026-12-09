@@ -6,7 +6,7 @@ import struct
 import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
-MODULE = ROOT / "03_mc_simulation/geant4/cylinder_config.py"
+MODULE = ROOT / "03_mc_simulation/geant4/tests/reference_import/cylinder_config.py"
 DATA = ROOT / "docs/reference/fortran/prog/data"
 
 

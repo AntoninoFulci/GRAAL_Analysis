@@ -1,0 +1,182 @@
+{
+  "data": {
+    "angle1_deg": 33.86000061035156,
+    "angle2_deg": -41.0099983215332,
+    "angle3_deg": 41.0099983215332,
+    "angle4_deg": -46.630001068115234,
+    "angle5_deg": -45.0,
+    "baseline": [
+      "GRAAL_26",
+      "GRAAL_NEW_PLAN",
+      "GRAAL_OLD_CYL"
+    ],
+    "be1_cm": 0.05001342296600342,
+    "be2_cm": 0.05004391074180603,
+    "be3_cm": 0.05004388093948364,
+    "be4_cm": 0.05000928044319153,
+    "bl_cm": 0.3499999940395355,
+    "cang1": 0.8304014801979065,
+    "cang2": 0.7545951008796692,
+    "cang3": 0.7545951008796692,
+    "cang4": 0.6867069602012634,
+    "conv": 160000000000.0,
+    "cythre": 6000.0,
+    "dfca_cm": 0.4000000059604645,
+    "effcyc1": 1.0,
+    "effcyc2": 1.0,
+    "gas_floor_GeV": 1.0000000116860974e-07,
+    "gas_mapping": "GUSTEP shared SAVE, all-callback passive epochs",
+    "initialization": "safe zero extension; strict source state unknown until first passive epoch",
+    "mode": "selected26_old_cyl_diagnostic",
+    "nb1": 60,
+    "nb2": 64,
+    "nb3": 96,
+    "nb4": 96,
+    "nbord": 2,
+    "nf1": 320,
+    "nf2": 384,
+    "nfc1": 128,
+    "nfc2": 192,
+    "outer_rotation_center": "PC1, as CYCH_OLD source",
+    "pc1_cm": 0.8999999761581421,
+    "pc2_cm": 0.8999999761581421,
+    "physical_validation": false,
+    "physics_validation": false,
+    "precision": "CONSTAN F15.3/I5/list-directed fields rounded to REAL binary32; gconsp DOUBLE constants",
+    "rc1_cm": 5.0,
+    "rc2_cm": 8.5,
+    "re1_cm": 5.400000095367432,
+    "re2_cm": 8.899999618530273,
+    "records": {
+      "angle1_deg": 110,
+      "angle2_deg": 111,
+      "angle3_deg": 112,
+      "angle4_deg": 113,
+      "angle5_deg": 114,
+      "bl_cm": 100,
+      "conv": 105,
+      "cythre": 106,
+      "dfca_cm": 101,
+      "effcyc1": 116,
+      "effcyc2": 117,
+      "nb1": 96,
+      "nb2": 97,
+      "nb3": 98,
+      "nb4": 99,
+      "nbord": 162,
+      "nf1": 92,
+      "nf2": 93,
+      "nfc1": 94,
+      "nfc2": 95,
+      "pc1_cm": 90,
+      "pc2_cm": 91,
+      "rc1_cm": 79,
+      "rc2_cm": 80,
+      "sccat": 103,
+      "sigce1": 107,
+      "sigce2": 166,
+      "sigce3": 167,
+      "sigce4": 168,
+      "sigct": 108,
+      "vsccat": 104,
+      "zc1_cm": 81,
+      "zc2_cm": 82
+    },
+    "ri1_cm": 4.599999904632568,
+    "ri2_cm": 8.100000381469727,
+    "rng_policy": "injected NORRAN/HRNDM; independent diagnostic stream; no historical stream claim",
+    "sang1": 0.5571655035018921,
+    "sang2": -0.6561907529830933,
+    "sang3": 0.6561907529830933,
+    "sang4": -0.7269343733787537,
+    "sccat": 1024.0,
+    "schema": 1,
+    "sigce1": 2300.0,
+    "sigce2": 2300.0,
+    "sigce3": 2300.0,
+    "sigce4": 2300.0,
+    "sigct": 0.12999999523162842,
+    "tracking_profile": {
+      "half_lengths_cm": [
+        19.5,
+        24.75
+      ],
+      "mode": "INITIALISATION_CYLINDRES_OLD_CYL_LSIMUL",
+      "source": {
+        "path": "prean/src/initialisation_cylindres.F",
+        "sha256": "7e8d158f8da2f7e663363fcc29b8af20bbd9c31a8a60cd321b08f078905f6f21"
+      }
+    },
+    "ucf1_cm": 31.415925979614258,
+    "ucf2_cm": 53.407073974609375,
+    "units": {
+      "angle": "degree",
+      "charge": "electrons",
+      "energy": "GeV",
+      "length": "cm"
+    },
+    "vsccat": 400000.0,
+    "xbl1_cm": 24.000804901123047,
+    "xbl2_cm": 25.60280990600586,
+    "xbl3_cm": 38.404212951660156,
+    "xbl4_cm": 38.4008903503418,
+    "zc1_cm": 20.0,
+    "zc2_cm": 25.25
+  },
+  "profile": "cylinders",
+  "reference_sources": [
+    {
+      "path": "docs/reference/fortran/prog/data/base/data26.base",
+      "sha256": "246a8f1af1c6794f414c79a0d4759c13c3d9e68b661cdc322945288648bb3530"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/src/constan.F",
+      "sha256": "d3470057030e9c8cdea28ee222fa8cf267aef43d756c132decd9d8e7ab9c0287"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/src/cych_old.F",
+      "sha256": "0215372e9a1868ea441f6f75ba4c9a0f2df304a43d3c0ea80636c942ed93f3d1"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/src/lagstrip_old.F",
+      "sha256": "0f4fc54e9540386d140f0cdbf409ea4b899d16a16b413472fe539341d25ab901"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/src/lagfill.F",
+      "sha256": "66f281c1335b7fc08ba3393ab419913453348ccb36d8780fada07592278e003e"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/src/lagangle.F",
+      "sha256": "6425551f76423832a34584277cabf80923391b165682ad35208df980d74e1d8d"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/src/laglwh.F",
+      "sha256": "062b5957accda2e7bc3069c48fd88a74004ea63da8ae55f604007bc7e0aa03be"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/src/lagmod.F",
+      "sha256": "f5de9c72a0bf7d2e9dd76a7a39ba784528bbd8c046dbd43fe23fe7b62ddcd45a"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/src/lagrota.F",
+      "sha256": "0197b7f1645084090a625a332b9160f211aad41767d0b8df7df388437b834839"
+    },
+    {
+      "path": "docs/reference/fortran/prog/prean/src/initialisation_cylindres.F",
+      "sha256": "7e8d158f8da2f7e663363fcc29b8af20bbd9c31a8a60cd321b08f078905f6f21"
+    },
+    {
+      "path": "docs/reference/fortran/prog/laggen/src/gustep.F",
+      "sha256": "e5fb4bb8474ec8f657241b678f1c0661a0a30a7617a8a31136ed64f9141ec660"
+    },
+    {
+      "path": "docs/reference/fortran/prog/laggen/src/lagwrev.F",
+      "sha256": "ba2a4253b47eed3cd4807d1d5a2bf617e797fbb9d09e088d0c47067f621e528a"
+    },
+    {
+      "path": "docs/reference/fortran/prog/lagdig/src/histo.F",
+      "sha256": "649e6b036596f92d28380713235c1d2309cca51e9319562dcdefe7a0e0f38809"
+    }
+  ],
+  "schema": 1
+}

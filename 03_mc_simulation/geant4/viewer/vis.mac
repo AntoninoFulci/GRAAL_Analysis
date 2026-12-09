@@ -256,7 +256,7 @@
 /vis/viewer/set/auxiliaryEdge true
 /vis/viewer/set/lineSegmentsPerCircle 64
 /vis/drawVolume
-/vis/scene/add/axes 0 0 0 30 cm
+/vis/scene/add/axes 0 0 0 30 cm auto false
 /vis/viewer/set/viewpointThetaPhi 70 25 deg
 /vis/viewer/zoomTo 1.3
 /vis/viewer/set/autoRefresh true

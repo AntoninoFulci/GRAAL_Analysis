@@ -17,6 +17,7 @@ import numpy as np
 
 from graal_common.physics.beam_profiles import get_beam_profile
 from observable_extraction.io.root_output import OutputPoint
+from observable_extraction.plotting.azimuth import label_azimuth_policy
 
 
 PAIR_COLUMNS = (
@@ -149,6 +150,7 @@ def build_profile_figure4(
     sample: str = "raw_bdt",
     estimator: str = "ratio",
     overlay_profiles: bool = False,
+    show_systematics: bool = False,
 ):
     if not rows:
         raise ValueError("at least one energy row is required")
@@ -163,8 +165,10 @@ def build_profile_figure4(
     row_points = [_points_in_row(points_by_profile, row, sample, estimator, overlay_profiles)
                   for row in rows]
     plotted = [item for points in row_points for _, item in points]
-    figure.suptitle(uncertainty_bar_label(plotted)
-                    + "\nShaded: available systematic components (partial, provisional)", fontsize=9)
+    subtitle = uncertainty_bar_label(plotted)
+    if show_systematics:
+        subtitle += "\nShaded: available systematic components (partial, provisional)"
+    figure.suptitle(subtitle, fontsize=9)
     for row_index, row in enumerate(rows):
         profile_points = row_points[row_index]
         for column, (pair, title) in enumerate(PAIR_COLUMNS):
@@ -195,7 +199,7 @@ def build_profile_figure4(
                 )
                 for index, item in enumerate(selected):
                     color = {"uv": "black", "vis": "tab:blue"}[profiles[index]] if overlay_profiles else "black"
-                    if item.systematic_total > 0.0:
+                    if show_systematics and item.systematic_total > 0.0:
                         axis.add_patch(Rectangle(
                             (item.point.mass_low_gev, y[index] - item.systematic_total),
                             item.point.mass_high_gev - item.point.mass_low_gev,
@@ -236,12 +240,14 @@ def build_figure4(
     *,
     sample: str = "raw_bdt",
     estimator: str = "ratio",
+    show_systematics: bool = False,
 ):
     return build_profile_figure4(
         {"uv": points},
         profile_energy_rows("uv"),
         sample=sample,
         estimator=estimator,
+        show_systematics=show_systematics,
     )
 
 
@@ -253,6 +259,7 @@ def build_profile_figure4_comparison(
     sample: str = "raw_bdt",
     estimator: str = "ratio",
     overlay_profiles: bool = False,
+    show_systematics: bool = False,
 ):
     if overlay_profiles:
         # Equal intervals share a panel; different grids are never rebinned here.
@@ -267,6 +274,7 @@ def build_profile_figure4_comparison(
         sample=sample,
         estimator=estimator,
         overlay_profiles=overlay_profiles,
+        show_systematics=show_systematics,
     )
     has_reference = False
     for row_index, row in enumerate(rows):
@@ -323,6 +331,7 @@ def build_figure4_comparison(
     *,
     sample: str = "raw_bdt",
     estimator: str = "ratio",
+    show_systematics: bool = False,
 ):
     return build_profile_figure4_comparison(
         {"uv": points},
@@ -330,6 +339,7 @@ def build_figure4_comparison(
         profile_energy_rows("uv"),
         sample=sample,
         estimator=estimator,
+        show_systematics=show_systematics,
     )
 
 
@@ -356,6 +366,7 @@ def write_profile_figure4_pdf(
     *,
     sample: str = "raw_bdt",
     estimator: str = "ratio",
+    azimuth_policy: str = "pair_sum",
 ) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -365,6 +376,7 @@ def write_profile_figure4_pdf(
         sample=sample,
         estimator=estimator,
     )
+    label_azimuth_policy(figure, azimuth_policy)
     try:
         figure.savefig(path)
     finally:
@@ -402,6 +414,7 @@ def write_profile_figure4_comparison_pdf(
     sample: str = "raw_bdt",
     estimator: str = "ratio",
     overlay_profiles: bool = False,
+    azimuth_policy: str = "pair_sum",
 ) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -413,6 +426,7 @@ def write_profile_figure4_comparison_pdf(
         estimator=estimator,
         overlay_profiles=overlay_profiles,
     )
+    label_azimuth_policy(figure, azimuth_policy)
     try:
         figure.savefig(path)
     finally:

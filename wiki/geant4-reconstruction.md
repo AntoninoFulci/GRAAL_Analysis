@@ -1,5 +1,13 @@
 # Camere centrali, associazioni e trigger GEANT4
 
+**2 dicembre 2026 — forward riallineato su trima.** Installati V14 unit MC1321, coordinate nominali e inizializzazioni RUSSWALL/WALL già verificate localmente, insieme al bridge h70 che separa acquisizione VIS1964 e risposta1321. H13/H14 unit conserva il comportamento precedente. Nei replay appaiati UV5k/VIS1k gli stati forward non disponibili passano da 3.848/750 a zero; h70 da 1.150/250 a 4.995/994. La selezione finale BDT del benchmark congelato passa da 171/94 a 740/220, con input, modelli e soglie immutati. Non sono efficienze fisiche né validazione del default Stage2 corrente. Runtime: `/data/graal/runtime/geant4-forward-aligned-20261202/env.sh`. Restano conversione dei contorni PID della preanalisi, snapshot unico e qualificazione fisica. [Prove, parità, conteggi e limiti](../results_test/geant4-forward-alignment-20261202/report.md) · [Piano corrente](../docs/plans/2026-12-01-geant4-efficienze-sezioni-urto.md).
+
+**Estensione al PID centrale MC, 12 novembre:** il default `auto` seleziona anche `legacy_mc_etadeu_bgo` dal marker del bridge; la policy centrale è indipendente da quella forward. `--central-pid-policy data_period` mantiene esplicitamente i tagli dati per una diagnosi; `legacy_mc_etadeu_bgo` richiede input marcato MC. Lookup originale binary32 a 300 punti, tipi 13/14, priorità protonica; nessun nuovo modello di risposta. Entrambe le policy sono registrate per input fino alla ricostruzione. Nel wrapper ROOT il quinto argomento è la policy centrale, preservando i primi quattro. Il replay corrente 50k produce 1.721 h85, 1.320 χ² e 1.312 BDT. La differenza residua nelle distribuzioni centrali rispetto ai dati rimane documentata: adottare i tagli SIM non equivale a calibrare il rivelatore. Evidenza/figure in `results_test/geant4-central-pid-20261112/`.
+
+**PID forward MC, 12 novembre 2026:** `scripts/run_preanalysis.py` e l'entry point ROOT `PreAnalysis` riconoscono il marker h70 `metadata.mode=measured_h70_diagnostic` e scelgono automaticamente `legacy_mc_etadeu_ow`. La policy usa i due tagli OW SIM originali, il lookup binary32 a 300 punti, associazioni 6/7, precedenza ai pioni e gate TOF protonico. Gli h70 dati mantengono `data_period`; gruppi misti dati/MC sono rifiutati. L'opzione CLI `--forward-pid-policy data_period` consente il confronto storico esplicito anche sul MC; `--forward-pid-policy legacy_mc_etadeu_ow` richiede il marker MC. La provenienza registra la scelta e, tramite il launcher Python, gli hash di input, sorgenti e tagli; h85 e ricostruzione la conservano. Non si deduce il tipo di campione dal numero di run o dal nome del file.
+
+La verifica corrente riusa i 50.000 eventi Geant4 dell'11 novembre: **9.212 h70/h80 → 1.275 h85 → 991 χ² / 983 BDT**. Ledger completo e confronto sui dati in `results_test/geant4-mc-pid-20261112/`. Risposta, centrale, feature e bundle BDT invariati; nessun nuovo trasporto. I pilot descritti sotto sono evidenza storica delle configurazioni precedenti.
+
 Aggiornamento del 10 novembre 2026. Il modello scelto resta **GRAAL_26 + NEW_PLAN + OLD_CYL**. La catena diagnostica usa misure digitalizzate e sorgenti originali recuperati; non usa identità o direzioni vere per ricostruire le tracce. Configurazioni, eventi e provenienza scientifica sono ROOT. Il pilot fisso di reazione del 10 novembre ha completato il percorso tecnico con **128 eventi trasportati, zero aborti, 32 h70 → 32 h80 → 0 h85** e due prodotti di ricostruzione vuoti. Nessun evento è stato valutato dal BDT. Questo lavoro non qualifica ancora efficienze fisiche o equivalenza agli h70 storici.
 
 
@@ -25,13 +33,21 @@ Pilot del 9 novembre su 800 eventi: **814 attraversamenti, 788 digit di filo, 13
 
 ## Pareti TOF, shower e associazioni forward
 
+**25 novembre 2026 — risposta H13/H14.** Il default per il riferimento MC 1321 è `--horizontal13-14 unit` (`horizontal13_14="unit"` nel launcher): elimina il divisore energetico 1,3 ereditato da `lagdig/WALL` prima della digitalizzazione, conservando attenuazione, guadagni PM e policy delle altre barre. Il divisore produceva una banda ΔE inferiore a TOF comparabile; non è dimostrato un errore di traduzione Fortran→C++. Sei run UV misurano risposta relativa H13 0,942 e H14 1,004. Su 20.000 origini UV indipendenti dal primo campione 9k, il MC storico dà H13 0,715 e H14 0,779; il replay unitario dà rispettivamente 0,958 e 0,976, compatibili con i dati negli intervalli statistici combinati. Il primo eccesso H13 del 5,5% non si conferma: è sensibile al rumore, alle migrazioni della selezione e al denominatore delle barre ordinarie. Sei nuovi seed sugli stessi trasporti, raggruppati per origine fisica nel bootstrap, confermano questa sensibilità senza aumentare artificialmente la statistica. Nessun guadagno aggiuntivo o cambio RNG è stato introdotto. `--horizontal13-14 historical` mantiene la scala precedente e resta il default degli altri riferimenti. Modalità e identità della risposta sono registrate nei metadati nativi e del launcher. [Calibrazione, controlli e limiti](../results_test/tof-banda-secondaria-20261125/calibrazione/rapporto.md) · [Spiegazione completa](../results_test/tof-banda-secondaria-20261125/spiegazione-e-verifiche.txt). La verifica locale comprende 29k UV e 5.256 VIS, con 5k nuovi eventi VIS generati dopo un pilot; non rivalida automaticamente PID, BDT, efficienze o campagne storiche. Occorre rieseguire la catena interessata prima di nuovi risultati fisici.
+
+Quando lo shower MC segnala `RUSSWALL.alignment`, la ricostruzione cerca una coppia misurata camere planari–Orsay con la stessa routine `ANA_WAL`. Se trova una particella carica con associazione 6, questa può arrivare in h70 con la direzione delle camere e le misure di tempo di volo e ΔE di Orsay. In assenza di una coppia valida l'associazione forward resta indisponibile. Il registro `forward_status` conserva la causa dello shower e il ledger dei nuovi h70 conserva `forward_shower_reconstruction_status` accanto a `forward_association_status`.
+
 `ForwardDigitization.hh` porta i rami attivi WALL_DEV/SHOW_DEV; `ForwardReconstruction.hh` collega WALL_CLUS, WALL_VAR, WALL_ASS_W1_W2, DOUBLE_BAR, RUSSWALL e ANA_WAL. Il core tradotto è C++17, senza dipendenze di produzione da Fortran o libf2c. I sorgenti originali sono compilati separatamente solo per gli oracoli di test. Gli endpoint NEW_PLAN sono misurati; non vengono sostituiti da intersezioni vere.
 
 La compattazione registra energia, posizione, tempo e collegamenti agli step. È una diagnostica sui processi GEANT4: non è dimostrata un'equivalenza generale con il filtro GEANT3 sul meccanismo 22. La risposta ha **829 confronti originali**, la compattazione **189**, la ricostruzione **514** in 15 test con sanitizzatori. Configurazione: calibrazione WALL4300, RW simulato340 e `source_run` richiesto esplicitamente. Questi identificatori hanno significati diversi; non si deduce il run dalla calibrazione.
 
-Le condizioni 1321 attraversano rami non definiti nell'originale: allineamento RUSSWALL, lettura della controparte H nella risposta V e TH_DIF nel clustering H-only. Sono stati espliciti, non zeri misurati o rigetti fisici. Anche una ricostruzione non disponibile può avere molteplicità WALL valide per il trigger. Le correzioni temporali/energetiche, gli indici originali, gli oggetti senza associazione e le classi incomplete restano distinti. L'energia degli shower non riconosciuti conserva l'eccezione originale MeV/GeV, che richiede un indicatore per riga.
+Per il MC 1321, RUSSWALL usa le coordinate nominali delle due camere con la convenzione azimutale MC. Nei due rami a un solo piano inizializza TH_DIF a 11,54 cm e EOWLIM a 0,002 per il confronto con la media geometrica degli ADC. Le coordinate corrette per il disallineamento sperimentale e la soglia dati continuano a seguire LDATA. L'inventario delle modifiche al kernel tradotto vive in `tests/generate_forward_kernels.py`.
 
-L'adattatore finale supera **82 test**. Il pilot conserva 800 eventi: 478 con associazione disponibile, 322 non supportati (109 controparte H non definita, 212 allineamento RUSSWALL, uno TH_DIF), 77 particelle emesse dal classificatore originale. La risposta WALL è disponibile in 691 eventi, quella shower in tutti gli 800. Fra gli 81 shower non riconosciuti, 17 energie sono in GeV e 64 usano il fallback MeV; `energy_fallback_MeV` identifica ogni riga. Output finale: `forward-final/forward/forward.root` nella campagna corrente.
+Per il profilo di risposta MC 1321, il default `--vertical14 unit` applica divisore energetico 1 a V14 prima della soglia, con attenuazione della barra forata a entrambe le estremità. Il canale decide la risposta anche quando manca un record orizzontale. I controlli con camere e shower su sei run UV favoriscono questo valore. Il guadagno elettronico assoluto e il tempo vivo dei rivelatori richiedono informazioni ulteriori. La barra V13 usa il divisore 1,3. Per ripetere il riferimento precedente si usa `--vertical14 historical` (lettura della posizione H e stato 2 se quella posizione manca e la scelta influisce sulla risposta). La variante `--vertical14 own-channel` applica il divisore 1,3 anche a V14. Le stesse scelte passano al launcher tramite `vertical14=` e sono registrate in entrambi i metadati. Per gli altri profili di risposta il default è storico. [Calibrazione e ricostruzione del campione UV](../results_test/orsay-asimmetrie-20261123/rapporto.md) · [Sensibilità del riferimento precedente](../results_test/barrel-genealogia-20261123/forward/sensibilita-v14.md)
+
+Anche una ricostruzione non disponibile può avere molteplicità WALL valide per il trigger. Le correzioni temporali/energetiche, gli indici originali, gli oggetti senza associazione e le classi incomplete restano distinti. L'energia degli shower non riconosciuti conserva l'eccezione originale MeV/GeV, che richiede un indicatore per riga.
+
+Nel pilot del 9 novembre l'adattatore superava **82 test**. Fra gli 800 eventi storici si contavano 478 con associazione disponibile, 322 non supportati (109 controparte H non definita, 212 allineamento RUSSWALL, uno TH_DIF), 77 particelle emesse dal classificatore originale. La risposta WALL è disponibile in 691 eventi, quella shower in tutti gli 800. Fra gli 81 shower non riconosciuti, 17 energie sono in GeV e 64 usano il fallback MeV; `energy_fallback_MeV` identifica ogni riga. Output finale: `forward-final/forward/forward.root` nella campagna corrente.
 
 ## Trigger e selezione
 
@@ -45,7 +61,7 @@ La selezione esistente resta `h70 → PreAnalysis → h80 → select_events → 
 
 ## BGO e associazioni centrali
 
-Il core `CentralAssociation.hh` porta ASSOCIA_2_NEW, ASSOCIA_3_NEW e FIND_TRACK_CBB, con **760 fixture originali in cinque test**. Conserva soglie angolari, ordine dei pareggi, classi, campi SP corretti/non corretti e correzione DEDX. Il dominio BGO+barrel senza cilindri legge una variabile non inizializzata nel sorgente e viene segnalato. Overflow/underflow dell'attenuazione non può diventare una DEDX zero apparentemente valida.
+Il core `CentralAssociation.hh` porta ASSOCIA_2_NEW, ASSOCIA_3_NEW e FIND_TRACK_CBB, con **760 fixture originali in cinque test**. Conserva soglie angolari, ordine dei pareggi, classi, campi SP corretti/non corretti e correzione DEDX. Nel sorgente storico il ramo BGO+barrel senza cilindri legge una variabile non inizializzata. Nel porting attuale il confronto usa la differenza in azimut tra cluster e barra con soglia 11,5°. Nei due run UV di controllo, nella topologia di un cluster buono e una barra, il criterio riproduce oltre il 98% delle associazioni attese sia sopra sia sotto soglia. Il tipo della barra viene conservato. Quando il prodotto centrale contiene le direzioni BGO, il bridge h70 le esporta anche per associazioni con traccia cilindrica. [Verifica angolare](../results_test/barrel-genealogia-20261123/associazione_phi.csv) · [Impiego come quarto fotone](02-event-selection.md#optional-fourth-photon-in-uv-ηπ⁰-events) Overflow/underflow dell'attenuazione non può diventare una DEDX zero apparentemente valida.
 
 Il responsabile ha fornito `docs/reference/fortran/lib_cluster_c`: contiene `count_cluster_ca.c` e tutti gli 11 sorgenti del Makefile `libclusC`. La precedente assenza del sorgente CA è quindi superata. `BgoCellular.hh` porta l'algoritmo originale, senza sostituzione con frontier: stato separato per istanza, sequenza casuale iniettata e controllo dei domini non definiti. **Sette test e 961 casi contro il C originale**, con sanitizzatori su entrambi, verificano esattamente cluster, ordine, codice di ritorno e 7,725 estrazioni. Il generatore riproduce l'hash del codice; i sorgenti originali restano immutati.
 
@@ -55,7 +71,7 @@ L'inizializzazione storica richiede attenzione: INIT_CA precede la lettura di TH
 
 Il 10 novembre il responsabile ha approvato un'inizializzazione moderna esplicita. La trascrizione fornita conferma `BGO_SOFT_THRES=0.002 GeV` e `CLUS_SOFT_THRES=0.015 GeV`; è conservata in `docs/reference/fortran/prean-environment-20261110.txt`. I sorgenti aggiunti in `docs/reference/fortran/prean/src` coincidono per 85 file su 86 con quelli già archiviati; cambia solo il dominio HBOOK di IP in `openntuple_out.F`, non l'inizializzazione.
 
-`write_modern_prean_profile` legge prima **THRES=0.0022 GeV** da `data26.base`, poi calcola **RCNT≈0.17 e TDE=8** dalle tabelle attive pi0 di INIT_CA. THRES resta distinto dalla soglia software del cristallo. L'interpolazione lineare a tratti dichiara arrotondamento binary32, senza rivendicare identità bitwise con CERNLIB DIVDIF. **ABGIU=1 MeV** viene assegnato esplicitamente anche in simulazione, scegliendo il ramo standard; il ramo ETA_PI0GG da 2.5 MeV resta inattivo. XBA1 proviene da selected26; le scale dei digit BGO/barrel restano quelle del produttore legacy09. Configurazione ROOT, fonti e hash dichiarano questa combinazione diagnostica e l'assenza di equivalenza con lo stato storico non inizializzato.
+[Il profilo JSON convertito](geant4-response-data.md) usato da `write_modern_prean_profile` conserva l’inizializzazione seguente, calcolata durante la conversione offline: legge prima **THRES=0.0022 GeV** da `data26.base`, poi calcola **RCNT≈0.17 e TDE=8** dalle tabelle attive pi0 di INIT_CA. THRES resta distinto dalla soglia software del cristallo. L'interpolazione lineare a tratti dichiara arrotondamento binary32, senza rivendicare identità bitwise con CERNLIB DIVDIF. **ABGIU=1 MeV** viene assegnato esplicitamente anche in simulazione, scegliendo il ramo standard; il ramo ETA_PI0GG da 2.5 MeV resta inattivo. XBA1 proviene da selected26; le scale dei digit BGO/barrel restano quelle del produttore legacy09. Configurazione ROOT, fonti e hash dichiarano questa combinazione diagnostica e l'assenza di equivalenza con lo stato storico non inizializzato.
 
 La configurazione supera **36 test**; l'integrazione centrale **28 test**, incluso il passaggio del nuovo profilo attraverso misure, correzione DEDX e provenienza. Il nuovo pilot usa `1998_uv`, seed `20261110`, gamma/protoni/pi± a 200 MeV, 100 eventi per particella e direzione centrale/forward: **800 eventi, zero aborti, 1,590,081 step sensibili**. OLD_CYL produce 857 attraversamenti, 832 digit di filo, 13,813 digit di catodo e **295 tracce in 291 eventi**, senza eventi non supportati nel tracker.
 
@@ -111,3 +127,38 @@ Evidenza: `reports/final-context-verification.root` conserva gli hash e le righe
 La campagna storica era `results_test/geant4-reconstruction-20261109/` (assente all’inventario del 10 novembre). `reports/retained-products-integrity.root` registra gli hash verificati dei prodotti finali e dell'input originale preservato. Build, cache, fixture sintetiche e output intermedi riproducibili sono stati rimossi dopo i controlli; restano ROOT finali, evidenze compatte, log e GDML effettivamente usato. Per ripetere l'esecuzione occorre ricostruire i target nativi; una nuova build non implica identità binaria con quella registrata nei prodotti conservati.
 
 Per la campagna corrente del 10 novembre si conservano trasporto ROOT, GDML e condizioni effettive, macro, configurazioni e prodotti ROOT offline, log e verifiche. Build e fixture riproducibili vengono rimosse dopo i controlli; i relativi hash restano nella provenienza. Dettagli e motivi di conservazione: `results_test/geant4-central-profile-20261110/reports/handoff.md`. Il confine PID/tagger/h70 è avanzato nella campagna successiva descritta sopra e il pilot fisso di reazione con fascio associato è ora completato fino ai prodotti finali vuoti. Restano i domini non definiti, la qualificazione della risposta sui dati e la verifica su candidati finali non vuoti.
+
+### Response-only replay of a transported stream
+
+`03_mc_simulation/geant4/response_controller.py` runs one complete, already
+transported stream. It requires Linux, GNU `/usr/bin/time`, and the existing
+ROOT, Geant4 and Python runtime. Supply an existing, separate campaign directory,
+a pinned scientific source snapshot, its JSON payload manifest and its expected
+SHA-256. The plan must pin every manifest member as well as the original transport
+`events/transport.root`, `truth/truth.root`, `run.json`, beam ledger, detector
+inputs and five response executables. All paths in the plan are absolute; existing
+pins are checked, never rewritten. The manifest has a `files` object mapping
+source-relative paths to SHA-256 values, and importable source must be included.
+The snapshot, inputs and campaign must not overlap. The output stream path
+`<campaign>/<phase>/<profile>/<stream_id>` must not exist.
+
+For example, using absolute paths and the established runtime environment:
+
+```sh
+python -B /absolute/path/to/response_controller.py /absolute/path/to/plan.json \
+  --campaign-root /absolute/path/to/existing-campaign \
+  --source-root /absolute/path/to/pinned-source \
+  --source-manifest /absolute/path/to/payload-manifest.json \
+  --source-manifest-sha256 <64-character-sha256> --mode serial --dry-run
+# After validation, use the identical arguments with --run in place of --dry-run.
+```
+
+The plan's `mode` must match `--mode`; the CLI default is `serial`. Select
+`--mode overlap` only for a plan that also specifies `"mode": "overlap"`.
+Serial runs the eleven downstream stages in order; overlap runs the central and
+forward chains concurrently and joins them before trigger. No event splitting or
+reseeding is performed. A campaign lock prevents concurrent controllers. Each
+stream writes logs, a plan copy and a result receipt; only a successful complete
+cohort audit permits `complete_pre_stage1`. Errors leave an incomplete receipt;
+there is no automatic retry or resume. This replay does not establish the
+scientific validity of response transfer or final training.

@@ -53,7 +53,21 @@ int main(int argc,char** argv) {
   Require(input_summary.at("status")=="diagnostic_transport_only"
     && input_summary.at("aborted")==0 && input_summary.at("events")==input_summary.at("attempted_events"),"Incomplete/schema-incompatible transport summary");
   const auto transport_period=input_summary.value("period",std::string("unspecified"));
-  Require(transport_period=="1998_uv" || transport_period=="unspecified","Transport period conflicts with legacy09 response");
+  Json transfer;
+  if(cf->Get("response_transfer")) {
+    transfer=Json::parse(Text(*cf,"response_transfer"));
+    const std::set<std::string> proton_periods={"1998_uv","1999_uv","2000_fuv","2000_uv1","2000_uv2","2001_uv","2002_uv1","2002_uv2","1999_vis","2000_vis","2002_vis1","2002_vis2","2003_vis"};
+    Require(transfer.is_object() && transfer.size()==7 && transfer.at("target")=="P"
+      && transfer.at("response_period")=="1998_uv" && transfer.at("acquisition_run").is_number_integer()
+      && transfer.at("acquisition_run").get<long long>()>0
+      && proton_periods.count(transfer.at("acquisition_period").get<std::string>())==1
+      && cf->Get("launcher_provenance")
+      && Json::parse(Text(*cf,"launcher_provenance")).at("response_transfer")==transfer,
+      "Invalid proton response transfer declaration");
+    Require(transfer.at("acquisition_period")==transport_period,"Transport period conflicts with response transfer declaration");
+  } else {
+    Require(transport_period=="1998_uv" || transport_period=="unspecified","Transport period conflicts with legacy09 response");
+  }
   const auto cm=Json::parse(Text(*cf,"metadata"));
   Require(cm.at("schema")==1 && cm.at("mode")=="legacy09_diagnostic" && cm.at("physics_validation")==false
     && cm.at("detector_geometry_status")=="unqualified_for_1998", "Wrong response config schema/mode");
@@ -72,6 +86,7 @@ int main(int argc,char** argv) {
 #undef ASSIGN
   Require(c_dedxat.get()==1 && cm.at("dedxat")==1,"Diagnostic requires DEDXAT=1"); config.dedxat=true;
   const int historical_run=c_run.get(); Require((historical_run==1321 || historical_run==1324) && cm.at("historical_run")==historical_run,"Historical run mismatch"); Require(!Next(cr),"Extra config row");
+  if(!transfer.is_null()) Require(transfer.at("response_run")==historical_run,"Transfer response source mismatch");
   TTreeReader ar(&Tree(*cf,"attenuation")); Number<int> ac(ar,"channel","Int_t");
   Number<double> x1(ar,"x1","Double_t"),x2(ar,"x2","Double_t"),x3(ar,"x3","Double_t"),x4(ar,"x4","Double_t");
   int count=0; while(Next(ar)) {Require(ac.get()==++count && count<=32,"Invalid attenuation channel order"); const std::array<double,4> row={x1.get(),x2.get(),x3.get(),x4.get()};
@@ -140,6 +155,7 @@ int main(int argc,char** argv) {
     {"input_path",input.string()},{"input_md5",input_md5},{"config_path",config_path.string()},{"config_md5",config_md5},
     {"provenance_policy","native_MD5_stability_only; SHA256_authoritative_only_when_launcher_provenance_present"},
     {"source_access",storage.compact()?"immutable input retains original primaries/truth/weights and compact response inputs; source links use original sensitive indices":"all_original_primaries_weights_truth_metadata_and_raw_steps_in_immutable_referenced_input"}};
+  if(!transfer.is_null()) metadata["response_transfer"]=transfer;
   metadata["ledger_energy_tolerance_MeV"]="1e-9 + 1e-10*max(abs(a),abs(b)); sensitive sum <= total, BGO sum equals ledger";
   out.Metadata("metadata",metadata.dump()); out.Metadata("input_summary",input_summary.dump()); out.Metadata("config_metadata",cm.dump());
   if(cf->Get("launcher_provenance")) out.Metadata("launcher_provenance",Text(*cf,"launcher_provenance"));

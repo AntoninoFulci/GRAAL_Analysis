@@ -21,10 +21,9 @@ import numpy as np
 import uproot
 
 from mc_simulation.geant4.digitize import sha256, _write_provenance
-from mc_simulation.geant4.legacy_response import _f15_3
+from mc_simulation.geant4.response_data import DEFAULT_DATA, load_profile
 
 MODULE = Path(__file__).resolve().parent
-ARCHIVE = MODULE.parents[1] / "docs/reference/fortran/prog"
 MODES = ("none", "bgo", "three_particle", "either")
 
 
@@ -85,24 +84,13 @@ def evaluate_trigger(mode, bgo_raw_total_GeV, threshold_GeV, *,
 
 
 def read_trigger_config(data_directory, period, historical_run):
-    """Only selected data09/data26 record 161, FORMAT(F15.3) -> REAL."""
-    if period not in ("09", "26"):
-        raise ValueError("Explicit legacy period must be 09 or 26")
-    if type(historical_run) is not int or historical_run <= 0 or historical_run > 2**31-1:
-        raise ValueError("Explicit positive historical_run required, distinct from transport run")
-    path = (Path(data_directory) / f"base/data{period}.base").resolve(strict=True)
-    digest = sha256(path)
-    lines = path.read_text(encoding="ascii").splitlines()
-    if len(lines) < 161 or not re.search(r"!\s*ETOTTHRES(?:\s|$)", lines[160]):
-        raise ValueError("Missing source ETOTTHRES record 161")
-    threshold = _real32(_f15_3(lines[160]))
-    if threshold is None:
-        raise ValueError("Invalid source trigger threshold")
-    if sha256(path) != digest:
-        raise RuntimeError("Trigger database changed while reading")
-    return dict(schema=1, legacy_period=period, historical_run=historical_run,
-                threshold_GeV=threshold, record=161, precision="F15.3 -> IEEE binary32",
-                source_path=str(path), source_sha256=digest, physics_validation=False)
+    if period not in ('09', '26'):
+        raise ValueError('Explicit legacy period must be 09 or 26')
+    if type(historical_run) is not int or not 0 < historical_run < 2**31:
+        raise ValueError('Explicit positive historical_run required, distinct from transport run')
+    config = load_profile('trigger'+period, data_directory)
+    config['historical_run'] = historical_run
+    return config
 
 
 def _json(root, name):
@@ -142,8 +130,8 @@ def _read_response(path, config):
             raise ValueError("Selected historical_run does not match response")
         applied = selected.get("applied_sources")
         if not isinstance(applied, list) or not any(
-                isinstance(row, dict) and row.get("path") == "base/data09.base"
-                and row.get("sha256") == config["source_sha256"] for row in applied):
+                isinstance(row, dict) and str(row.get("path", "")).endswith("base/data09.base")
+                and row.get("sha256") == config["reference_database_sha256"] for row in applied):
             raise ValueError("Selected trigger database SHA256 does not match applied response config")
         if (summary.get("status") != "legacy09_diagnostic_complete" or
                 summary.get("physics_validation") is not False or type(summary.get("events")) is not int):
@@ -286,13 +274,14 @@ def _read_forward(path, response, response_lineage):
         for key in ("tracking_sha256", "config_sha256", "executable_sha256"):
             if not isinstance(provenance.get(key), str) or not re.fullmatch(r"[0-9a-f]{64}", provenance[key]):
                 raise ValueError(f"Missing forward provenance {key}")
-        for key in ("code_sha256", "legacy_source_sha256"):
+        source_key = "configuration_source_sha256" if "configuration_source_sha256" in provenance else "legacy_source_sha256"
+        for key in ("code_sha256", source_key):
             hashes = provenance.get(key)
             if not isinstance(hashes, dict) or not hashes or any(
                     not isinstance(name, str) or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)
                     for name, digest in hashes.items()):
                 raise ValueError(f"Missing forward source provenance {key}")
-        for key in ("tracking_sha256", "executable_sha256", "code_sha256", "legacy_source_sha256"):
+        for key in ("tracking_sha256", "executable_sha256", "code_sha256", source_key):
             if provenance[key] != launcher.get(key):
                 raise ValueError(f"Forward launcher/final provenance mismatch: {key}")
         for name in ("config", "tracking"):
@@ -341,7 +330,7 @@ def _read_forward(path, response, response_lineage):
                         configuration_status="mixed_legacy09_BGO_barrel_selected26_forward_diagnostic"), watched
 
 
-def diagnose_trigger(input_root, mode, period, historical_run, legacy_data, output, *, forward_root=None):
+def diagnose_trigger(input_root, mode, period, historical_run, response_data, output, *, forward_root=None):
     """Publish config.root, trigger.root and provenance.root as one new directory.
 
     Every input response row survives in source order. Failed publication removes
@@ -354,12 +343,9 @@ def diagnose_trigger(input_root, mode, period, historical_run, legacy_data, outp
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(f"Refusing to overwrite trigger diagnostic: {destination}")
     input_digest = sha256(source)
-    config = read_trigger_config(legacy_data, period, historical_run)
-    watched = {source: input_digest, Path(config["source_path"]): config["source_sha256"]}
-    code = [MODULE / "trigger.py", MODULE / "digitize.py", MODULE / "legacy_response.py",
-            ARCHIVE / "lagdig/src/trig.F", ARCHIVE / "lagdig/src/bgod.F",
-            ARCHIVE / "lagdig/src/dedx.F", ARCHIVE / "lagdig/src/wall.F",
-            ARCHIVE / "lagdig/src/constan.F", ARCHIVE / "lagdig/pilot.h"]
+    config = read_trigger_config(response_data, period, historical_run)
+    watched = {source: input_digest, **{Path(row["path"]): row["sha256"] for row in config["sources"]}}
+    code = [MODULE / 'trigger.py', MODULE / 'digitize.py', MODULE / 'response_data.py']
     code_hashes = {str(path): sha256(path) for path in code}
     watched.update({Path(path): digest for path, digest in code_hashes.items()})
     arrays, lineage = _read_response(source, config)
@@ -445,11 +431,11 @@ def main(argv=None):
     parser.add_argument("--mode", required=True, choices=MODES)
     parser.add_argument("--period", required=True, choices=("09", "26"))
     parser.add_argument("--historical-run", required=True, type=int)
-    parser.add_argument("--legacy-data", type=Path, default=ARCHIVE / "data")
+    parser.add_argument("--response-data", "--legacy-data", dest="response_data", type=Path, default=DEFAULT_DATA)
     parser.add_argument("--output", required=True, type=Path, help="new directory; result at diagnostic/trigger.root")
     args = parser.parse_args(argv)
     try:
-        result = diagnose_trigger(args.input, args.mode, args.period, args.historical_run, args.legacy_data, args.output,
+        result = diagnose_trigger(args.input, args.mode, args.period, args.historical_run, args.response_data, args.output,
                                   forward_root=args.forward)
     except (OSError, ValueError, RuntimeError, KeyError) as error:
         print(f"ERROR: {error}", file=sys.stderr)

@@ -21,7 +21,8 @@ from graal_common.physics.energy_binning import energy_binning_from_args
 from observable_extraction.extraction import extract_sample
 from observable_extraction.samples import SAMPLES
 from observable_extraction.calibration.flux_v2 import load_exposures
-from observable_extraction.core.binning import phi_edges_rad
+from observable_extraction.core.binning import effective_best_binning, phi_edges_rad
+from observable_extraction.core.kinematics import validate_azimuth_policy
 from observable_extraction.core.models import SIGMA_FLUX_POLICY
 from observable_extraction.core.periods import partition_runs, selection_audit, exposure_summary
 from observable_extraction.extraction_background import SIDEBAND_TREE
@@ -61,6 +62,7 @@ def _period_metadata(period, runs, samples, exposures, flux_audit, cutflows, pro
 def _partition_closure(args, groups, inputs, sample_keys, exposures, reference, profile, *, run_quality=None):
     """Re-extract the disjoint union; compare estimates, not means of estimates."""
     quality = load_run_quality(getattr(args, "run_quality", None)) if run_quality is None else run_quality
+    azimuth_policy = validate_azimuth_policy(getattr(args, "azimuth_policy", "pair_sum"))
     grid = energy_binning_from_args(args, profile.name)
     rebuilt_exposures = {}
     for runs in groups.values():
@@ -97,7 +99,8 @@ def _partition_closure(args, groups, inputs, sample_keys, exposures, reference, 
                                  energy_edges=np.asarray(grid.edges_gev),
                                  phi_edges=phi_edges_rad(args.phi_bins),
                                  workers=getattr(args, "workers", 1),
-                                 **({"best_binning": True} if getattr(args, "best_binning", False) else {}))
+                                 azimuth_policy=azimuth_policy,
+                                 best_binning=effective_best_binning(args.estimator, getattr(args, "best_binning", False)))
         reconstructed.update({_point_key(item): item.point.sigma for item in result.points
                               if item.point.diagnostics.converged})
     if reconstructed.keys() != ref.keys():
@@ -107,6 +110,7 @@ def _partition_closure(args, groups, inputs, sample_keys, exposures, reference, 
                        rtol=1e-8, atol=1e-8):
         raise ValueError("period union does not reproduce pooled Sigma")
     return dict(same_estimable_bins=True, same_event_counts=True, same_exposure_strata=True,
+                azimuth_policy=azimuth_policy,
                 selected_counts=counts, max_abs_sigma_difference=max(differences, default=0.0),
                 tolerance=1e-8, comparison="uncorrected fits before any common background correction")
 
@@ -120,6 +124,7 @@ def _source_identities(source_root: Path) -> list[dict]:
 
 
 def run_periods(args) -> int:
+    azimuth_policy = validate_azimuth_policy(getattr(args, "azimuth_policy", "pair_sum"))
     validate_workers(getattr(args, "workers", 1))
     validate_candle_options(args)
     _validate_energy_inputs(args)
@@ -199,6 +204,7 @@ def run_periods(args) -> int:
     all_periods = sorted({record.source_period for record in records
                           if record.target == profile.target and record.beam_type == profile.beam_type})
     index = dict(schema_version=1, profile=profile.name, final_inference="suspended",
+                 azimuth_policy=azimuth_policy,
                  flux_policy=SIGMA_FLUX_POLICY,
                  run_quality=flux_audit["_run_quality"],
                  universe_source="explicit_manifest" if explicit is not None else "reconstruction_cutflow",
@@ -221,7 +227,7 @@ def run_periods(args) -> int:
                 named_samples["sideband"] = subset[broad_key]
             metadata = _period_metadata(period, selected_runs, named_samples, subset_exposures,
                                         flux_audit, cutflows, profile, grid)
-            metadata.update(input_identities=identities, universe_source=index["universe_source"],
+            metadata.update(azimuth_policy=azimuth_policy, input_identities=identities, universe_source=index["universe_source"],
                             command_options=index["command_options"], versions=index["versions"],
                             source_files=index["source_files"], source_revision=index["source_revision"])
             destination = output if period == "pooled" else output / "periods" / period
@@ -246,6 +252,7 @@ def run_periods(args) -> int:
         for period in all_periods:
             if period not in groups:
                 index["periods"].append(dict(period=period, status="not_available", run_universe=[],
+                                              azimuth_policy=azimuth_policy,
                                               reason="no runs in inclusive input universe"))
         index["periods"].sort(key=lambda row: row["period"])
         index["shared_nuisances"]["polarization_scale_3pct"] = dict(
@@ -266,7 +273,8 @@ def run_periods(args) -> int:
                         uncertainty_status="not_evaluated; correlated nuisances unresolved"))
         write_period_stability_pdf(output / "period_stability.pdf", period_points,
                                    profile_energy_rows(profile.name, grid.edges_gev), sample=args.nominal_sample,
-                                   estimator="ratio" if args.estimator in {"both", "ratio"} else "likelihood")
+                                   estimator="ratio" if args.estimator in {"both", "ratio"} else "likelihood",
+                                   **({"azimuth_policy": azimuth_policy} if azimuth_policy != "pair_sum" else {}))
         (output / "periods").mkdir(exist_ok=True)
         (output / "periods/index.json").write_text(json.dumps(index, indent=2, allow_nan=False) + "\n")
     if args.plots_dir is not None and args.plots_dir.resolve() != args.output_dir.resolve():

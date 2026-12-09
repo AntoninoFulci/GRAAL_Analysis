@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from array import array
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import math
 import json
 import os
@@ -15,6 +15,7 @@ import numpy as np
 import ROOT
 
 from observable_extraction.core.models import SigmaPoint
+from observable_extraction.core.kinematics import validate_azimuth_policy
 from observable_extraction.core.binning import PHI_EDGES_RAD, PHI_BIN_DIVISORS, phi_edges_rad, phi_bin_origin, validate_edges
 from observable_extraction.core.systematics import validate_covariance, PairedBootstrapResult
 
@@ -75,6 +76,7 @@ def ordered_point_keys(points, context):
     """Identity is explicit, including unknown context; never inferred as independence."""
     common = {name: context.get(name, "unspecified")
               for name in ("campaign", "selection", "profile", "period")}
+    common['azimuth_policy'] = validate_azimuth_policy(context.get('azimuth_policy', 'pair_sum'))
     keys = [dict(common, sample=item.sample, estimator=item.estimator,
                  pair=item.point.pair, energy_bin=item.point.energy_bin,
                  mass_bin=item.point.mass_bin) for item in points]
@@ -84,7 +86,44 @@ def ordered_point_keys(points, context):
 
 
 def point_key_label(key):
-    return json.dumps(key, sort_keys=True, separators=(",", ":"))
+    return json.dumps(normalize_point_key(key), sort_keys=True, separators=(",", ":"))
+
+
+def normalize_point_key(key):
+    """Historical covariance identities without a policy mean pair_sum."""
+    return dict(key, azimuth_policy=validate_azimuth_policy(key.get('azimuth_policy', 'pair_sum')))
+
+
+def provenance_azimuth_policy(text):
+    """Read a unique explicit policy, or the historical default if absent."""
+    entries = [value.strip() for line in text.splitlines()
+               for key, separator, value in (line.partition('='),)
+               if separator and key.strip() == 'azimuth_policy']
+    if len(entries) > 1:
+        raise ValueError('duplicate azimuth_policy provenance')
+    return validate_azimuth_policy(entries[0] if entries else 'pair_sum')
+
+
+def _explicit_azimuth_payload(payload):
+    """Validate supplied declarations and publish one policy in every identity."""
+    policy = provenance_azimuth_policy(payload.provenance)
+    has_provenance = any(separator and key.strip() == 'azimuth_policy'
+                         for line in payload.provenance.splitlines()
+                         for key, separator, _ in (line.partition('='),))
+    declarations = [policy] if has_provenance else []
+    for values in (payload.point_context, payload.extraction_metadata, payload.uncertainty_metadata):
+        if 'azimuth_policy' in values:
+            declarations.append(validate_azimuth_policy(values['azimuth_policy']))
+    if len(set(declarations)) > 1:
+        raise ValueError('azimuth_policy declarations disagree')
+    policy = declarations[0] if declarations else 'pair_sum'
+    provenance = payload.provenance
+    if not has_provenance:
+        provenance = provenance.rstrip('\n') + '\nazimuth_policy=' + policy
+    return replace(payload, provenance=provenance,
+                   point_context=dict(payload.point_context, azimuth_policy=policy),
+                   extraction_metadata=dict(payload.extraction_metadata, azimuth_policy=policy),
+                   uncertainty_metadata=dict(payload.uncertainty_metadata, azimuth_policy=policy))
 
 
 def _validate_payload(payload):
@@ -289,7 +328,7 @@ def _write_diagnostics(root_file, points: Sequence[OutputPoint]) -> None:
     directory.cd()
     graph.Write()
 
-    correction = ROOT.TGraph(len(points))
+    correction = ROOT.TGraph() if not points else ROOT.TGraph(len(points))
     correction.SetName("uncorrected_vs_corrected")
     correction.SetTitle("uncorrected versus background-corrected Sigma")
     for index, item in enumerate(points):
@@ -453,6 +492,7 @@ def _write_payload(path: Path, payload: RootOutputPayload) -> None:
 
 
 def write_root_output(path: Path, payload: RootOutputPayload) -> None:
+    payload = _explicit_azimuth_payload(payload)
     _validate_payload(payload)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
