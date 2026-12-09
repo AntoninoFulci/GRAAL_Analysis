@@ -34,7 +34,7 @@ La migrazione controlla tipi e ogni valore delle tabelle native prima di pubblic
 
 ## Conversione e test
 
-I [parser preservati](../03_mc_simulation/geant4/tests/reference_import/) appartengono solo alla conversione offline e ai test. Una riconversione richiede gli originali completi e una destinazione nuova:
+I [parser preservati](https://github.com/AntoninoFulci/GRAAL_Analysis/tree/main/03_mc_simulation/geant4/tests/reference_import) appartengono solo alla conversione offline e ai test. Una riconversione richiede gli originali completi e una destinazione nuova:
 
 ```sh
 python -B -m mc_simulation.geant4.tests.reference_import.convert \
@@ -47,7 +47,7 @@ La migrazione riguarda i riferimenti della risposta Geant4 e del bridge FLUKA co
 
 ## Contorni PID MC
 
-Il [bundle PID](../data/mc_pid/etadeu_v1/) contiene quattro contorni proton/pion, centrale/forward: `format=graal-pid-contour`, `schema=1`, profilo, assi e unità, punti e `reference_sources`. I punti conservano esattamente i valori binary32 interpretati dal riferimento; le etichette degli assi descrivono le coordinate effettive, correggendo soltanto le etichette documentarie PAW invertite. Il [lettore C++](../01_pre_analysis/LegacyForwardPid.h) lascia invariati lookup300, operazioni binary32, precedenze e gate fisici. Rifiuta contorni non validi, chiavi duplicate, contenuto finale extra, valori non finiti e archivio PAW; nessun fallback.
+Il [bundle PID](https://github.com/AntoninoFulci/GRAAL_Analysis/tree/main/data/mc_pid/etadeu_v1) contiene quattro contorni proton/pion, centrale/forward: `format=graal-pid-contour`, `schema=1`, profilo, assi e unità, punti e `reference_sources`. I punti conservano esattamente i valori binary32 interpretati dal riferimento; le etichette degli assi descrivono le coordinate effettive, correggendo soltanto le etichette documentarie PAW invertite. Il [lettore C++](../01_pre_analysis/LegacyForwardPid.h) lascia invariati lookup300, operazioni binary32, precedenze e gate fisici. Rifiuta contorni non validi, chiavi duplicate, contenuto finale extra, valori non finiti e archivio PAW; nessun fallback.
 
 Il [launcher](../scripts/run_preanalysis.py) e il [default ROOT](../01_pre_analysis/PreAnalysis.C) usano questo bundle. La provenienza autentica i JSON realmente consumati; percorsi/hash originali restano identità documentarie, senza accessi ai file storici. La policy PID dei dati misurati e i percorsi ML mantengono il proprio contratto.
 
@@ -61,12 +61,12 @@ python -B scripts/convert_mc_pid_reference.py \
 
 [Test del formato](../tests/test_mc_pid_data.py), [oracolo forward](../tests/test_legacy_forward_pid.py), [oracolo centrale](../tests/test_legacy_central_pid.py) e [integrazione senza archivio](../tests/test_parallel_preanalysis.py) verificano riproducibilità, punti binary32, bordi/nextafter e launcher/ROOT. Gli originali Fortran restano preservati per conversione e test.
 
-Evidenze d'installazione e verifica: [rapporto della migrazione](../results_test/geant4-modern-response-20261201/report.md).
+Evidenze d'installazione e verifica: rapporto della migrazione (local evidence: `results_test/geant4-modern-response-20261201/report.md`).
 
 ## Installazione trima verificata
 
-Per nuovi replay fino alla selezione corrente usare `/data/graal/runtime/geant4-current-chain-20261202/env.sh`. Il wrapper fissa uno snapshot di 312 file con riferimenti JSON e bundle Stage1/Stage2 approvati, anteponendolo ai pacchetti della virtualenv. Riusa i binari compatibili del precedente `/data/graal/runtime/geant4-forward-aligned-20261202/env.sh`, compresi H13/H14+V14/RUSSWALL. Espone `GRAAL_NEWPLAN_EXE`, `GRAAL_CYLINDERS_EXE`, `GRAAL_CENTRAL_EXE` e `GRAAL_FORWARD_EXE`; passarli ai launcher tramite `--executable`. Impostare TMPDIR/MPLCONFIGDIR nella nuova campagna diagnostica. Checkout principale, virtualenv e campagne congelate restano preservati. [Runtime, replay e verifiche](../results_test/geant4-current-chain-20261202/report.md).
+Per nuovi replay fino alla selezione corrente usare `/data/graal/runtime/geant4-current-chain-20261202/env.sh`. Il wrapper fissa uno snapshot di 312 file con riferimenti JSON e bundle Stage1/Stage2 approvati, anteponendolo ai pacchetti della virtualenv. Riusa i binari compatibili del precedente `/data/graal/runtime/geant4-forward-aligned-20261202/env.sh`, compresi H13/H14+V14/RUSSWALL. Espone `GRAAL_NEWPLAN_EXE`, `GRAAL_CYLINDERS_EXE`, `GRAAL_CENTRAL_EXE` e `GRAAL_FORWARD_EXE`; passarli ai launcher tramite `--executable`. Impostare TMPDIR/MPLCONFIGDIR nella nuova campagna diagnostica. Checkout principale, virtualenv e campagne congelate restano preservati. Runtime, replay e verifiche (local evidence: `results_test/geant4-current-chain-20261202/report.md`).
 
 Replay UV5k/VIS1k con selezione corrente: h70/h80 4.995/994, h85 1.133/271, finale Stage2 739/220. Controllo χ² con gli stessi gate: stesse origini finali, sei/zero assegnazioni di fotoni diverse. Tutti i valori ROOT h80/h85/Stage2 coincidono fra candidato e installazione; file-open tracing completo rileva zero accessi Fortran. I ledger h70 sono autenticati rispetto al produttore e al fascio prima del join. Sono frazioni diagnostiche su origini già usate, con risposta1321 per entrambi i profili.
 
-Replay della migrazione JSON UV10k: 57 tabelle della risposta e 1.785 righe h70 identiche al riferimento, senza accessi all'archivio; [dettagli e prove](../results_test/geant4-modern-response-20261201/report.md). Le differenze pregresse nei limiti del tracking sono riallineate dal 2 dicembre: [verifica separata UV5k](../results_test/geant4-tracking-alignment-20261202/report.md). Il recupero di eventi è effetto delle correzioni di ricostruzione, non della conversione JSON.
+Replay della migrazione JSON UV10k: 57 tabelle della risposta e 1.785 righe h70 identiche al riferimento, senza accessi all'archivio; dettagli e prove (local evidence: `results_test/geant4-modern-response-20261201/report.md`). Le differenze pregresse nei limiti del tracking sono riallineate dal 2 dicembre: verifica separata UV5k (local evidence: `results_test/geant4-tracking-alignment-20261202/report.md`). Il recupero di eventi è effetto delle correzioni di ricostruzione, non della conversione JSON.

@@ -13,7 +13,7 @@ VIS uses the 150-tree mass2 classifier within 0.9313–1.10 GeV.
 Legacy releases remain accepted under their original frozen-gate restrictions.
 
 New immutable releases live under
-[stage2/default-20261201](../results/_cache/bdt_models/stage2/default-20261201/),
+stage2/default-20261201 (local evidence: `results/_cache/bdt_models/stage2/default-20261201`),
 with one `selected-model` per profile. A named Stage-1 bundle under
 `bdt_models/{variant}/{profile}` resolves the matching Stage-2 sibling in the
 same checkout, including with a wheel installation. For a custom Stage-1
@@ -40,8 +40,8 @@ compatible gate is explicitly marked `unmeasured_gate_transfer`; the benchmark
 does not establish its performance. UV improved by 15/4516 qualified test events;
 VIS lost 3/3775. No new training or physical-validation claim follows from adoption.
 
-See [global-default verification](../results_test/stage2-default-all-20261201/report.md)
-and the preserved [earlier UV-only adoption](../results_test/stage2-default-20261201/report.md).
+See global-default verification (local evidence: `results_test/stage2-default-all-20261201/report.md`)
+and the preserved earlier UV-only adoption (local evidence: `results_test/stage2-default-20261201/report.md`).
 
 ## Latest diagnostic comparison: 1 December 2026
 
@@ -72,8 +72,8 @@ selection, retained arrays, folds, receipt inventories, bundles and closure
 accounting. The original search bundles retain their diagnostic provenance:
 the benchmark predates H13/H14 response corrections and labels remain kinematic
 proxies. The subsequent owner-approved UV runtime promotion is documented above.
-See [results, plots and verification](../results_test/stage2-server-20261201/rapporto.md)
-and [independent review](../results_test/stage2-server-20261201/review.md).
+See results, plots and verification (local evidence: `results_test/stage2-server-20261201/rapporto.md`)
+and independent review (local evidence: `results_test/stage2-server-20261201/review.md`).
 
 ## Frozen v2 operational comparison
 
@@ -89,7 +89,7 @@ The eta/pi0 BDT CLI still accepts `--stage2-model-dir` pointing to the selected 
 
 Schema-2 provenance records Stage-2 identity/domain separately; `bdt_score` and `model_inputs` retain Stage-1 semantics. Ordinary extraction validates this explicit provenance. Stage-1-only gate/model comparison tools reject Stage-2 outputs, including two arms sharing the same marker.
 
-Final affected verification: 294 tests passed, including real ROOT roundtrips; the actual UV adapter reproduces all 29,953 Stage-1 survivor choices and physical chi-square values exactly. See [supported command and validation](../results_test/stage2-pairing-v2-20261125/runtime-worker.md) and [independent runtime review](../results_test/stage2-pairing-v2-20261125/runtime-review.md). No production reconstruction was launched.
+Final affected verification: 294 tests passed, including real ROOT roundtrips; the actual UV adapter reproduces all 29,953 Stage-1 survivor choices and physical chi-square values exactly. See supported command and validation (local evidence: `results_test/stage2-pairing-v2-20261125/runtime-worker.md`) and independent runtime review (local evidence: `results_test/stage2-pairing-v2-20261125/runtime-review.md`). No production reconstruction was launched.
 
 ## Additional information and open scientific work
 
@@ -112,15 +112,15 @@ pilots pass exact repeatability; UV/VIS share 24 fit CPUs and a 32 GiB memory
 budget coordinated with the active PID campaign. The corrected launch at
 14:48:40 UTC completed both grids and plot/closure jobs by 15:13:49 UTC.
 All 3,540 search fits have verified receipts; results are reported above.
-See the [resumption report](../results_test/stage2-server-20261201/rapporto.md).
+See the resumption report (local evidence: `results_test/stage2-server-20261201/rapporto.md`).
 The current UV ranker uses the frozen geometry23 kinematics. Calibrated covariance,
 constrained fits and an equivalent experimental cluster reader remain pending. See the
-[implementation report and launch instructions](../results_test/stage2-clusters-20261125/rapporto.md)
-and [server-resumption plan](../docs/plans/2026-11-25-stage2-cluster-grid-search.md).
+implementation report and launch instructions (local evidence: `results_test/stage2-clusters-20261125/rapporto.md`)
+and [server-resumption plan](https://github.com/AntoninoFulci/GRAAL_Analysis/blob/9e1bd99a8f10d1e2ed84c1d2d2e61808ad519d78/docs/plans/2026-11-25-stage2-cluster-grid-search.md).
 No recurring monitoring or scheduled launch is configured.
 
 Cluster crystal multiplicity, Emax/Ecluster, shower shape and measured correction sizes can describe photon measurement reliability beyond current four-vectors. These measured descriptors are now exported from the original native products. Local geometry/channel-quality calibration and calibrated energy/angular covariance remain separate work; the latter could support assignment-specific kinematic fits. These are not direct signatures of the meson mother. No compatible per-cluster BGO timing or calibrated covariance is currently available for deployment.
 
 Next scientific work: qualify detector observables in both data and MC, validate proxy-label purity with genealogy, test physics/response changes and backgrounds, and confirm final-observable effects on independent origins. Frozen benchmark evidence does not revalidate later detector-response changes. No new large transport campaign follows automatically from this study.
 
-See [v2 report, sources and plots](../results_test/stage2-pairing-v2-20261125/rapporto.md), [detector audit](../results_test/stage2-pairing-v2-20261125/detector-audit.md), [numerical verification](../results_test/stage2-pairing-v2-20261125/verification.json), and [independent numerical review](../results_test/stage2-pairing-v2-20261125/numerical-review.md). The immutable [v1 report](../results_test/stage2-pairing-20261125/rapporto.md) and [v1 checks](../results_test/stage2-pairing-20261125/integration-tests.log) preserve the preceding results.
+See v2 report, sources and plots (local evidence: `results_test/stage2-pairing-v2-20261125/rapporto.md`), detector audit (local evidence: `results_test/stage2-pairing-v2-20261125/detector-audit.md`), numerical verification (local evidence: `results_test/stage2-pairing-v2-20261125/verification.json`), and independent numerical review (local evidence: `results_test/stage2-pairing-v2-20261125/numerical-review.md`). The immutable v1 report (local evidence: `results_test/stage2-pairing-20261125/rapporto.md`) and v1 checks (local evidence: `results_test/stage2-pairing-20261125/integration-tests.log`) preserve the preceding results.

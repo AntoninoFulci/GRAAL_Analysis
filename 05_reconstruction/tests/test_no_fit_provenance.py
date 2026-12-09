@@ -18,7 +18,9 @@ def _selected(path, *, metadata=None, empty=False):
     source = ROOT.TFile(str(path), "RECREATE")
     tree = ROOT.TTree("h85", "h85")
     beam = ROOT.TLorentzVector(0, 0, 1.2, 1.2)
-    vectors = {name: ROOT.std.vector("TLorentzVector")() for name in ("gammas", "protons", "neutrons")}
+    vector_type = "ROOT::Math::LorentzVector<ROOT::Math::PxPyPzE4D<double> >"
+    four_vector = getattr(ROOT, vector_type)
+    vectors = {name: ROOT.std.vector(vector_type)() for name in ("gammas", "protons", "neutrons")}
     for name, value in vectors.items():
         tree.Branch(name, value, 32000, 0)
     tree.Branch("beam", "TLorentzVector", beam, 32000, 0)
@@ -26,8 +28,8 @@ def _selected(path, *, metadata=None, empty=False):
     for name, value in scalars.items():
         tree.Branch(name, value, f"{name}/{'F' if name == 'Xstrip' else 'I'}")
     for vector in ((.1, 0, .2, .25), (-.1, 0, .2, .25), (0, .05, .1, .12), (0, -.05, .1, .12)):
-        vectors["gammas"].push_back(ROOT.TLorentzVector(*vector))
-    vectors["protons"].push_back(ROOT.TLorentzVector(0, 0, .1, .95))
+        vectors["gammas"].push_back(four_vector(*vector))
+    vectors["protons"].push_back(four_vector(0, 0, .1, .95))
     if not empty:
         tree.Fill()
         vectors["protons"].clear()

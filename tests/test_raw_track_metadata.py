@@ -141,7 +141,7 @@ def test_labels_and_source_identity_survive_selection_and_buffered_reco(tmp_path
             return np.array([.9, .1]) if self.calls == 1 else np.array([.9])
 
     cfg = reco_core.RecoConfig(selected, tmp_path / "reco.root", chi2_cut=1000,
-                               missing_mass_window=None)
+                               missing_mass_window=None, pairing_method="chi2")
     count = reco_core.run_reconstruction(cfg, ETA_PI0, Gate() if gated else None)
     assert count == (2 if gated else 3)
     f = ROOT.TFile.Open(str(cfg.output_file))

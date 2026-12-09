@@ -19,7 +19,9 @@ def _selected(path, event_ids):
     tree = ROOT.TTree("h85", "h85")
     beam = ROOT.TLorentzVector()
     tree.Branch("beam", "TLorentzVector", beam, 32000, 0)
-    vectors = {name: ROOT.std.vector("TLorentzVector")()
+    vector_type = "ROOT::Math::LorentzVector<ROOT::Math::PxPyPzE4D<double> >"
+    four_vector = getattr(ROOT, vector_type)
+    vectors = {name: ROOT.std.vector(vector_type)()
                for name in ("gammas", "protons", "neutrons")}
     for name, vector in vectors.items():
         tree.Branch(name, vector, 32000, 0)
@@ -34,10 +36,10 @@ def _selected(path, event_ids):
         vectors["gammas"].clear()
         for values in ((.1, 0, .2, .25), (-.1, 0, .2, .25),
                        (0, .05, .1, .12), (0, -.05, .1, .12)):
-            vectors["gammas"].push_back(ROOT.TLorentzVector(*values))
+            vectors["gammas"].push_back(four_vector(*values))
         vectors["protons"].clear()
         if index % 4 != 1:
-            vectors["protons"].push_back(ROOT.TLorentzVector(0, 0, .1, .95))
+            vectors["protons"].push_back(four_vector(0, 0, .1, .95))
         scalars["RunNumber"][0] = 0 if index % 2 else 42
         scalars["Polarization"][0] = index % 2 + 1
         scalars["Xstrip"][0] = index
@@ -87,7 +89,7 @@ def test_parallel_matches_serial_rows_raw_identity_and_cutflow(tmp_path, groups,
 
     gate = Gate() if gated else None
     serial = RecoConfig(inputs, tmp_path/"serial.root", chi2_cut=1000,
-                        missing_mass_window=None)
+                        missing_mass_window=None, pairing_method="chi2")
     parallel = replace(serial, output_file=tmp_path/"parallel.root", workers=2)
     assert run_reconstruction(parallel, ETA_PI0, gate) == run_reconstruction(serial, ETA_PI0, gate)
     names, rows, metadata = _read(parallel.output_file)
@@ -118,7 +120,8 @@ def test_worker_failure_preserves_existing_output_and_cleans_shards(tmp_path):
             assert os.getpid() != parent_pid
             raise RuntimeError("intentional worker failure")
 
-    config = RecoConfig(inputs, output, chi2_cut=1000, missing_mass_window=None, workers=2)
+    config = RecoConfig(inputs, output, chi2_cut=1000, missing_mass_window=None, workers=2,
+                        pairing_method="chi2")
     with pytest.raises(RuntimeError, match="intentional worker failure"):
         run_reconstruction(config, ETA_PI0, BrokenGate())
     assert output.read_bytes() == b"previous result"
@@ -213,7 +216,7 @@ def test_real_bdt_serial_parallel_scores_and_model_identity_match(tmp_path):
     inputs.mkdir()
     _selected(inputs/"events.root", (0, 1, 2, 3, 4, 5))
     serial = RecoConfig(inputs, tmp_path/"serial.root", chi2_cut=1000,
-                        missing_mass_window=None, model_dir=model_dir)
+                        missing_mass_window=None, model_dir=model_dir, pairing_method="chi2")
     parallel = replace(serial, output_file=tmp_path/"parallel.root", workers=2)
     assert run_reconstruction(serial, ETA_PI0, gate) == run_reconstruction(parallel, ETA_PI0, gate)
     names, rows, metadata = _read(parallel.output_file)

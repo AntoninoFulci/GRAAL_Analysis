@@ -8,7 +8,7 @@
 
 **Tech stack:** Existing Python, NumPy, SQLite, uproot, model runtimes and ROOT/C++.
 
-**Spec:** Owner request 2 December 2026; original scientific scope in [end-to-end plan](2026-11-19-pid-end-to-end.md), [server campaign](2026-11-23-pid-server-campaign.md), and [full training](2026-11-24-pid-full-training.md).
+**Spec:** Owner request 2 December 2026; original scientific scope in [end-to-end plan](2026-11-19-pid-end-to-end.md), [server campaign](https://github.com/AntoninoFulci/GRAAL_Analysis/blob/9e1bd99a8f10d1e2ed84c1d2d2e61808ad519d78/docs/plans/2026-11-23-pid-server-campaign.md), and [full training](https://github.com/AntoninoFulci/GRAAL_Analysis/blob/9e1bd99a8f10d1e2ed84c1d2d2e61808ad519d78/docs/plans/2026-11-24-pid-full-training.md).
 
 ## Global constraints
 

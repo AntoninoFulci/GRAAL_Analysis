@@ -28,7 +28,8 @@ def test_preanalysis_stage_sources_cover_native_mc_pid():
 def test_budget_reaches_native_and_process_stages(tmp_path):
     config = workflow_paths.mode_config('production', tmp_path)
     paths = workflow_paths.build_paths(config)
-    stages = planning.build_pipeline_plan(config, paths, models.PreflightResult('root'))
+    stages = planning.build_pipeline_plan(config, paths, models.PreflightResult('root'),
+                                          include_chi2_comparison=True)
     configured = configure_resources(stages, cpus=40, seed=123)
     by_name = {stage.name: stage.argv for stage in models.flatten_stages(configured)}
     for name, flag in [('common:calibrate_flux', '--threads'), ('uv:select', '--threads'),
@@ -46,17 +47,18 @@ def test_budget_reaches_native_and_process_stages(tmp_path):
     assert configured == configure_resources(stages, cpus=40, seed=123)
 
 
-def test_extraction_override_preserves_other_stage_budgets(tmp_path):
+@pytest.mark.parametrize('pairing_method,reconstruction_workers', [('stage2', '1'), ('chi2', '40')])
+def test_extraction_override_preserves_other_stage_budgets(tmp_path, pairing_method, reconstruction_workers):
     config = workflow_paths.mode_config('production', tmp_path)
     stages = planning.build_pipeline_plan(config, workflow_paths.build_paths(config),
-                                          models.PreflightResult('root'))
+                                          models.PreflightResult('root'), pairing_method=pairing_method)
     configured = configure_resources(stages, cpus=40, seed=123, extraction_workers=8)
     by_name = {stage.name: stage.argv for stage in models.flatten_stages(configured)}
     for profile in ('uv', 'vis'):
         extract = by_name[f'{profile}:extract']
         reco = by_name[f'{profile}:reconstruct_bdt']
         assert extract[extract.index('--workers') + 1] == '8'
-        assert reco[reco.index('--workers') + 1] == '40'
+        assert reco[reco.index('--workers') + 1] == reconstruction_workers
 
 
 @pytest.mark.parametrize('workers', [0, -1, True, 1.5, 41])

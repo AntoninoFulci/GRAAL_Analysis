@@ -15,7 +15,7 @@ python 05_reconstruction/reconstruct_eta_pi0_bdt.py \
   --profile uv
 ```
 
-Add `--bdt-variant phase-space` to use the alternative. Model lookup uses [results/_cache/bdt_models/](../results/_cache/bdt_models/) under `geant4/<profile>` or `phase_space/<profile>`. Missing or incompatible models fail validation; no training or silent fallback follows. Feature order, energy-domain checks and saved automatic thresholds remain enforced. [Stage 04](04-bdt-training.md#operational-default--25-november-2026) records bundle domains, thresholds and scientific limits.
+Add `--bdt-variant phase-space` to use the alternative. Model lookup uses results/_cache/bdt_models/ (local evidence: `results/_cache/bdt_models`) under `geant4/<profile>` or `phase_space/<profile>`. Missing or incompatible models fail validation; no training or silent fallback follows. Feature order, energy-domain checks and saved automatic thresholds remain enforced. [Stage 04](04-bdt-training.md#operational-default--25-november-2026) records bundle domains, thresholds and scientific limits.
 
 Named Stage-1 lookup applies to a source checkout or editable installation. For direct reconstruction from an installed wheel, pass the absolute checkout bundle path with `--model-dir`; the pipeline launcher instead resolves its checkout through `--repo-root`. A named Stage-1 path resolves Stage 2 from the profile sibling `bdt_models/stage2/default-20261201/{uv|vis}/selected-model`; custom Stage-1 locations require an explicit `--stage2-model-dir` when using Stage 2.
 

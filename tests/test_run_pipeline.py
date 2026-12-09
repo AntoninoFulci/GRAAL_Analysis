@@ -208,12 +208,13 @@ def test_production_preflight_collects_old_h80_for_separate_warning_table(tmp_pa
     assert "pre_analisi_1998_vis.root" not in warning_table
 
 
-def _plan(tmp_path: Path, mode: str = "test_data"):
+def _plan(tmp_path: Path, mode: str = "test_data", *, include_chi2_comparison: bool = False):
     config = workflow_paths.mode_config(mode, tmp_path)
     paths = workflow_paths.build_paths(config, tmp_path / "out with spaces")
     result = models.PreflightResult("/opt/root/bin/root")
     stages = planning.build_pipeline_plan(
-        config, paths, result, python_executable="/venv/bin/python"
+        config, paths, result, python_executable="/venv/bin/python",
+        include_chi2_comparison=include_chi2_comparison,
     )
     return config, paths, models.flatten_stages(stages)
 
@@ -257,8 +258,10 @@ def test_best_binning_changes_only_extraction_commands(tmp_path):
     after = planning.build_pipeline_plan(config, paths, checked, best_binning=args.best_binning)
     for fixed, best in zip(models.flatten_stages(before), models.flatten_stages(after), strict=True):
         if best.name.endswith(":extract"):
-            assert fixed.argv[-1] == "--no-best-binning"
-            assert best.argv == (*fixed.argv[:-1], "--best-binning")
+            assert fixed.argv.count("--no-best-binning") == 1
+            assert best.argv.count("--best-binning") == 1
+            position = fixed.argv.index("--no-best-binning")
+            assert best.argv == (*fixed.argv[:position], "--best-binning", *fixed.argv[position + 1:])
         else:
             assert best == fixed
 
@@ -288,13 +291,15 @@ def test_plan_enables_reproducible_candle_test_for_both_profiles(tmp_path):
         assert command[command.index("--candle-balance-seed") + 1] == "20261024"
         start = command.index("--energy-edges") + 1
         assert command[start:start + len(edges)] == tuple(str(edge) for edge in edges)
-        assert command[-1] == "--best-binning"
+        assert command.count("--best-binning") == 1
+        assert "--no-best-binning" not in command
 
 
-def test_plan_calibrates_once_then_runs_uv_vis_and_combines(tmp_path):
-    _config, paths, stages = _plan(tmp_path)
+@pytest.mark.parametrize('comparison,stage_count', [(False, 31), (True, 33)])
+def test_plan_calibrates_once_then_runs_uv_vis_and_combines(tmp_path, comparison, stage_count):
+    _config, paths, stages = _plan(tmp_path, include_chi2_comparison=comparison)
 
-    assert len(stages) == 33
+    assert len(stages) == stage_count
     assert stages[0].name == "common:calibrate_flux"
     assert stages[-1].name == "campaign:plots"
     assert sum(stage.name == "common:calibrate_flux" for stage in stages) == 1
@@ -339,7 +344,7 @@ def test_plan_uses_exact_profile_patterns_channels_and_energy_ranges(tmp_path):
 
 
 def test_plan_trains_and_reconstructs_with_profile_local_artifacts(tmp_path):
-    _config, paths, stages = _plan(tmp_path)
+    _config, paths, stages = _plan(tmp_path, include_chi2_comparison=True)
 
     for profile in ("uv", "vis"):
         root = paths.profile_root(profile)
@@ -353,7 +358,7 @@ def test_plan_trains_and_reconstructs_with_profile_local_artifacts(tmp_path):
         assert str(paths.selected_dir(profile)) in _stage(stages, f"{profile}:select").argv
         assert str(paths.mc_dir(profile)) in _stage(stages, f"{profile}:mc_status").argv
         assert str(paths.bdt_dir(profile) / "features_stage1.npz") in _stage(stages, f"{profile}:features").argv
-        assert ("--profile", profile) == bdt.argv[-2:]
+        assert bdt.argv[bdt.argv.index("--profile") + 1] == profile
         assert extract.argv.count(str(reco)) == 1
         assert "--raw-bdt-fit" not in extract.argv
         assert "--by-period" in extract.argv
@@ -484,8 +489,11 @@ def test_run_calls_preflight_prepare_plan_and_execute_in_order(tmp_path, monkeyp
     monkeypatch.setattr(
         cli,
         "build_pipeline_plan",
-        lambda config, paths, preflight_result, *, phi_bins, energy_binnings=None, best_binning=False, flux_study="off", flux_study_metadata=None: (
-            events.append(("plan", preflight_result.root_executable, phi_bins))
+        lambda config, paths, preflight_result, *, phi_bins, energy_binnings=None,
+        best_binning=False, flux_study="off", flux_study_metadata=None,
+        pairing_method="stage2", include_chi2_comparison=False, azimuth_policy="pair_sum": (
+            events.append(("plan", preflight_result.root_executable, phi_bins,
+                           pairing_method, include_chi2_comparison, azimuth_policy))
             or (models.Stage("only", ("true",)),)
         ),
     )
@@ -499,7 +507,7 @@ def test_run_calls_preflight_prepare_plan_and_execute_in_order(tmp_path, monkeyp
     code = cli.run(
         cli.build_parser().parse_args(
             ["--mode", "test_data", "--output-dir", str(tmp_path / "results_test/test_chosen"),
-             "--phi-bins", "16"]
+             "--phi-bins", "16", "--pairing-method", "chi2", "--include-chi2-comparison"]
         ),
         repo_root=tmp_path,
     )
@@ -510,7 +518,7 @@ def test_run_calls_preflight_prepare_plan_and_execute_in_order(tmp_path, monkeyp
     assert completion['status'] == 'complete' and completion['mode'] == 'test_data'
     assert events == [
         ("preflight", "test_data"),
-        ("plan", "root", 16),
+        ("plan", "root", 16, "chi2", True, "pair_sum"),
         ("prepare", tmp_path / "results_test/test_chosen"),
         ("execute", "only"),
     ]
@@ -670,7 +678,9 @@ def test_two_test_campaign_runs_replace_results_without_touching_production(tmp_
     test_root = tmp_path / "results_test/test_repeat"
     run_numbers = []
     monkeypatch.setattr(cli, "preflight", lambda config, paths: models.PreflightResult("root"))
-    monkeypatch.setattr(cli, "build_pipeline_plan", lambda config, paths, checked, *, phi_bins, energy_binnings=None, best_binning=False, flux_study="off", flux_study_metadata=None: ())
+    monkeypatch.setattr(cli, "build_pipeline_plan", lambda config, paths, checked, *, phi_bins,
+                        energy_binnings=None, best_binning=False, flux_study="off", flux_study_metadata=None,
+                        pairing_method="stage2", include_chi2_comparison=False, azimuth_policy="pair_sum": ())
 
     def fake_execute(stages, config, paths, **kwargs):
         run_numbers.append(len(run_numbers) + 1)
@@ -697,7 +707,10 @@ def test_confirmation_refusal_preserves_test_results_and_skips_execution(
     marker.write_text("previous campaign")
     (output / "pipeline_commands.log").write_text("previous command log")
     monkeypatch.setattr(cli, "preflight", lambda *_: models.PreflightResult("root"))
-    monkeypatch.setattr(cli, "build_pipeline_plan", lambda *_, phi_bins, energy_binnings=None, best_binning=False, flux_study="off", flux_study_metadata=None: (models.Stage("uv:select", ("selector",)),))
+    monkeypatch.setattr(cli, "build_pipeline_plan", lambda *_, phi_bins, energy_binnings=None,
+                        best_binning=False, flux_study="off", flux_study_metadata=None,
+                        pairing_method="stage2", include_chi2_comparison=False, azimuth_policy="pair_sum":
+                        (models.Stage("uv:select", ("selector",)),))
     monkeypatch.setattr(
         cli,
         "execute_cached_plan",

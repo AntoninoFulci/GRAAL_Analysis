@@ -24,6 +24,11 @@ def test_operational_corpus_preserves_sources_and_excludes_generated_evidence(bu
     assert "docs/reference/theory/central_parameters.json" not in selected
     assert "01_pre_analysis/cuts/ProtonFwdCut_2006_d.cpp" in selected
     assert "README.md" in selected and "AGENTS.md" in selected
+    for boundary in ("geometry", "input", "interfaces"):
+        assert f"03_mc_simulation/fluka/tests/test_fluka_{boundary}.py" in selected
+        assert f"tests/test_fluka_{boundary}.py" not in selected
+    assert "wiki/status.md" in selected
+    assert "wiki/validation-history.md" not in selected
     assert not any(p.startswith(("graphify-out/", "results/", "results_test/", "docs/plans/", "data/", "data_test/")) for p in selected)
     assert not any(p.endswith((".pdf", ".png", ".root")) for p in selected)
 

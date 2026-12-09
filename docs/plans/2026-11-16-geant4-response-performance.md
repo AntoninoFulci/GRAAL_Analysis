@@ -8,7 +8,7 @@
 
 **Tech stack:** existing Python subprocess controller, C++17, ROOT, unchanged frozen Geant4 transport products; no new dependency required for the first milestone.
 
-**Specification:** user's 16 November request for a concrete plan to improve digitization/cylinders and central/forward reconstruction and use available CPUs. The active training/comparison plan remains `2026-11-16-geant4-stage1-training-comparison.md`.
+**Specification:** user's 16 November request for a concrete plan to improve digitization/cylinders and central/forward reconstruction and use available CPUs. The historical training/comparison plan is retained in commit `9e1bd99a8f10d1e2ed84c1d2d2e61808ad519d78`. Scheduling Tasks 1/2/5/6 are complete; conditional Tasks 3/4 remain open in [current status](../../wiki/status.md).
 
 ## Established behavior
 

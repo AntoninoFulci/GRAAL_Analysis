@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-09",
+  "relocations": [
+    {
+      "previous_path": "docs/appunti.md",
+      "current_path": "docs/reference/analysis-notes.md",
+      "sha256": "103f33e4ca30682fb977cd6e26c1680490f1594fea644ac4a5d718e46e22aafe",
+      "reason": "Preserve original scientific notes under the approved reference root."
+    }
+  ]
+}

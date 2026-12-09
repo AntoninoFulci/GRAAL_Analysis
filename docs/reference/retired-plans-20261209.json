@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-09",
+  "baseline_commit": "9e1bd99a8f10d1e2ed84c1d2d2e61808ad519d78",
+  "reason": "Completed or superseded operating plans; exact text retained in this immutable Git commit. Open scientific work remains in wiki/status.md and eleven active plans.",
+  "plans": [
+    {
+      "path": "docs/plans/2026-10-26-geant4-bdt-design.md",
+      "sha256": "108d3af21c7565e5931977cd432cd042573fb9340c0d5c13ffd704a58d8149f2"
+    },
+    {
+      "path": "docs/plans/2026-10-26-geant4-bdt-execution.md",
+      "sha256": "d31223f0ed301695692c652f15eb5b2b450f348451b9b0d91034afdfa451131e"
+    },
+    {
+      "path": "docs/plans/2026-11-13-geant4-stage1-allruns.md",
+      "sha256": "4e328e1910645e966f5d8a3f00b533ca07ad279a740dc38daff158e368fea9db"
+    },
+    {
+      "path": "docs/plans/2026-11-13-pid-label-qualification-implementation.md",
+      "sha256": "da68155aebb4754a5cf579365152faed62b3863900dbb8f81d4495610f1fbaa5"
+    },
+    {
+      "path": "docs/plans/2026-11-13-pid-mc-truth-pilot-design.md",
+      "sha256": "5b5e886abf6a9e90805aff420a9f2146438103fc9f0581c099df464f57a2e429"
+    },
+    {
+      "path": "docs/plans/2026-11-13-pid-ml-design.md",
+      "sha256": "d742f90edf7d45997a88b942627d0fb1ff834bfe48c288989555a665fe314f51"
+    },
+    {
+      "path": "docs/plans/2026-11-13-pid-ml-implementation.md",
+      "sha256": "e4f5cb8cf5f074fb2de89016e8c0203b08a0184b2c054ba46287b7cbbcdce217"
+    },
+    {
+      "path": "docs/plans/2026-11-16-geant4-stage1-training-comparison.md",
+      "sha256": "d89399d85fa73e1cae2efc8d3054d736481ee461b9619d7e0a8d954978f39c5e"
+    },
+    {
+      "path": "docs/plans/2026-11-16-pid-mc-truth-pilot-implementation.md",
+      "sha256": "3a6ac1adf526d7fc7a16471a6208dc4555fda846564ed150627ba07cb4f09358"
+    },
+    {
+      "path": "docs/plans/2026-11-18-pid-partition-optimization.md",
+      "sha256": "ac60b71de60f274dd450261cf7397d98c5fb1b8b0b2e6333204117d9892cc38a"
+    },
+    {
+      "path": "docs/plans/2026-11-19-pid-exploratory-implementation.md",
+      "sha256": "fd4f1613ff4af10fa7364d4aa2b7883e6ce3c7c4b74a9b3bd5177ea0c4cac483"
+    },
+    {
+      "path": "docs/plans/2026-11-19-pid-signal-quadrature-optimization.md",
+      "sha256": "529fc3c7b12dcba58f0e17bae2f78ef8064a9df6b17be14891b51df97c776576"
+    },
+    {
+      "path": "docs/plans/2026-11-19-stage1-geant4-fluka-handoff.md",
+      "sha256": "8d98ba46d80d474377c26cb96d4f9cd40c5dda7bfcf3630be94194dc050a0f7c"
+    },
+    {
+      "path": "docs/plans/2026-11-23-pid-server-campaign.md",
+      "sha256": "aa10d1d889f6586b712a07feab3c9c93898f9b1dcd5742a22df84f30c6190bd5"
+    },
+    {
+      "path": "docs/plans/2026-11-24-pid-full-training.md",
+      "sha256": "87181bfbcf22bdc0a6dd60c6b1b668212f95ff6d464355769b82828ff5d1c189"
+    },
+    {
+      "path": "docs/plans/2026-11-25-fluka-adapter-efficiencies.md",
+      "sha256": "2fc4894aa89bb2ea41495e72665861733b02f7caf1132ef7a20684b430138525"
+    },
+    {
+      "path": "docs/plans/2026-11-25-fluka-biasing-validation.md",
+      "sha256": "5ac34c5b17f65ad9bbf67a7336ab24330c0b28b3f7475d4350fdb1f0379f9758"
+    },
+    {
+      "path": "docs/plans/2026-11-25-fluka-emf-optimization.md",
+      "sha256": "b535c6cec61db3f446d2d89174dc7edc260905389034adb9b38a423066e38658"
+    },
+    {
+      "path": "docs/plans/2026-11-25-stage2-cluster-grid-search.md",
+      "sha256": "d28c4f92446a2db6df46bde6ad1efb53c2cb6986ca07ed3166f372f6dc197f36"
+    }
+  ]
+}

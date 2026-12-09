@@ -51,7 +51,7 @@ def test_pipeline_propagates_domain_and_skips_closed_channels(tmp_path):
     config = workflow_paths.mode_config("test_data", tmp_path)
     paths = workflow_paths.build_paths(config)
     plan = planning.build_pipeline_plan(config, paths, models.PreflightResult("root"),
-        energy_binnings={"uv": EnergyBinning((.9313, 1.1))})
+        energy_binnings={"uv": EnergyBinning((.9313, 1.1))}, include_chi2_comparison=True)
     stages = {s.name: s.argv for s in models.flatten_stages(plan)}
     assert "uv:generate:etaprime" not in stages
     assert "uv:generate:eta_pi0" in stages

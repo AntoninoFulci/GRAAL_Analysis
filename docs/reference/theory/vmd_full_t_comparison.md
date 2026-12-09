@@ -25,12 +25,13 @@ the repository root:
 
 ```bash
 shasum -a 256 docs/reference_papers/PhysRevC.65.035204.pdf docs/reference_papers/10.1103@PhysRevC.73.045209.pdf
-VMD_FIG_DIR=$(mktemp -d)
-XDG_CACHE_HOME=/private/tmp pdftoppm -f 5 -l 5 -r 300 -png -singlefile docs/reference_papers/PhysRevC.65.035204.pdf "$VMD_FIG_DIR/p65_page5"
-XDG_CACHE_HOME=/private/tmp pdftoppm -f 13 -l 13 -r 300 -png -singlefile docs/reference_papers/10.1103@PhysRevC.73.045209.pdf "$VMD_FIG_DIR/p73_page13"
-XDG_CACHE_HOME=/private/tmp pdftoppm -f 5 -l 5 -r 300 -x 450 -y 2460 -W 1650 -H 570 -png -singlefile docs/reference_papers/PhysRevC.65.035204.pdf "$VMD_FIG_DIR/fig5"
-XDG_CACHE_HOME=/private/tmp pdftoppm -f 13 -l 13 -r 600 -x 900 -y 555 -W 1530 -H 950 -png -singlefile docs/reference_papers/10.1103@PhysRevC.73.045209.pdf "$VMD_FIG_DIR/fig15_left"
-XDG_CACHE_HOME=/private/tmp pdftoppm -f 13 -l 13 -r 600 -x 2780 -y 555 -W 1530 -H 950 -png -singlefile docs/reference_papers/10.1103@PhysRevC.73.045209.pdf "$VMD_FIG_DIR/fig15_right"
+VMD_FIG_DIR="$PWD/results_test/vmd-paper-inspection"
+mkdir -p "$VMD_FIG_DIR/cache"
+XDG_CACHE_HOME="$VMD_FIG_DIR/cache" pdftoppm -f 5 -l 5 -r 300 -png -singlefile docs/reference_papers/PhysRevC.65.035204.pdf "$VMD_FIG_DIR/p65_page5"
+XDG_CACHE_HOME="$VMD_FIG_DIR/cache" pdftoppm -f 13 -l 13 -r 300 -png -singlefile docs/reference_papers/10.1103@PhysRevC.73.045209.pdf "$VMD_FIG_DIR/p73_page13"
+XDG_CACHE_HOME="$VMD_FIG_DIR/cache" pdftoppm -f 5 -l 5 -r 300 -x 450 -y 2460 -W 1650 -H 570 -png -singlefile docs/reference_papers/PhysRevC.65.035204.pdf "$VMD_FIG_DIR/fig5"
+XDG_CACHE_HOME="$VMD_FIG_DIR/cache" pdftoppm -f 13 -l 13 -r 600 -x 900 -y 555 -W 1530 -H 950 -png -singlefile docs/reference_papers/10.1103@PhysRevC.73.045209.pdf "$VMD_FIG_DIR/fig15_left"
+XDG_CACHE_HOME="$VMD_FIG_DIR/cache" pdftoppm -f 13 -l 13 -r 600 -x 2780 -y 555 -W 1530 -H 950 -png -singlefile docs/reference_papers/10.1103@PhysRevC.73.045209.pdf "$VMD_FIG_DIR/fig15_right"
 ```
 
 Full-page rasters are 2550×3300 (P65) and 2475×3300 (P73) pixels at

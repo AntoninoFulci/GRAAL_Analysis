@@ -1,6 +1,6 @@
 # Commands and configuration
 
-Eseguire dal checkout con l'ambiente compatibile con PyROOT attivo. Il [file completo commentato](https://github.com/AntoninoFulci/GRAAL_Analysis/blob/main/config/pipeline.yaml) usa lo schema per stage; il [README](https://github.com/AntoninoFulci/GRAAL_Analysis/blob/main/README.md#pipeline-configurabile-per-stage) descrive ogni campo, valore predefinito, dipendenza ed esempio da raw, selected o soli ricostruiti.
+Eseguire dal checkout con l'ambiente compatibile con PyROOT attivo. Il [file completo commentato](https://github.com/AntoninoFulci/GRAAL_Analysis/blob/main/config/pipeline.yaml) usa lo schema per stage; il [guida alla configurazione](pipeline-configuration#pipeline-configurabile-per-stage) descrive ogni campo, valore predefinito, dipendenza ed esempio da raw, selected o soli ricostruiti.
 
 ```bash
 python scripts/run_pipeline.py config/pipeline.yaml --check
@@ -11,7 +11,7 @@ graal-workflow config/pipeline.yaml --repo-root /path/to/checkout --check
 
 `--check` controlla il piano senza avviare job, chiedere conferma o creare una campagna. Gli input mancanti/incompatibili e le destinazioni non valide restano errori. Un prodotto futuro viene validato dopo il suo produttore, prima del consumatore. I lanci senza check richiedono preflight e conferma.
 
-Il default riusa **BDT-SpazioFasi+Geant4** da [results/_cache/bdt_models/geant4/](../results/_cache/bdt_models/geant4/), con generazione MC e training BDT OFF. Per il riferimento **BDT-SpazioFasi** usare [pipeline_phase_space.yaml](../config/pipeline_phase_space.yaml), che cambia soltanto bundle e destinazione. Modelli, soglie e provenienza restano congelati; nessun fallback automatico o training segue un bundle mancante. [Domini e limiti scientifici](04-bdt-training.md#operational-default--25-november-2026).
+Il default riusa **BDT-SpazioFasi+Geant4** da results/_cache/bdt_models/geant4/ (local evidence: `results/_cache/bdt_models/geant4`), con generazione MC e training BDT OFF. Per il riferimento **BDT-SpazioFasi** usare [pipeline_phase_space.yaml](../config/pipeline_phase_space.yaml), che cambia soltanto bundle e destinazione. Modelli, soglie e provenienza restano congelati; nessun fallback automatico o training segue un bundle mancante. [Domini e limiti scientifici](04-bdt-training.md#operational-default--25-november-2026).
 
 ## YAML strutturato: schema_version 1
 

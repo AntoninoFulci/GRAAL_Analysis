@@ -90,7 +90,7 @@ def test_reconstruction_plot_cannot_replace_external_input_directory(tmp_path):
     assert _snapshot(paths[0].parent) == before
 
 
-@pytest.mark.parametrize('missing', ['--profile', '--chi2', '--bdt', '--output-dir'])
+@pytest.mark.parametrize('missing', ['--profile', '--bdt', '--output-dir'])
 def test_reconstruction_plot_requires_explicit_products_and_destination(tmp_path, missing):
     args = _command([tmp_path / 'chi2.root', tmp_path / 'bdt.root'], tmp_path / 'out')
     index = args.index(missing)

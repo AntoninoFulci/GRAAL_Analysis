@@ -202,7 +202,7 @@ Con 400 riassegnazioni nulle per profilo, il metodo basato sulla verosimiglianza
 
 Il risultato accettato è: **nel controllo integrato eseguito, Σ=0 ritorna compatibile con zero e non emerge un bias integrato aggiunto dal BDT.**
 
-![Controllo nullo originale prima e dopo BDT](../results_test/asymmetry-closure-20261125/plots/zero-prima-dopo.png)
+Controllo nullo originale prima e dopo BDT (local evidence: `results_test/asymmetry-closure-20261125/plots/zero-prima-dopo.png`)
 
 Questo traguardo resta acquisito. Il suo perimetro va però conservato: segnale puro, campioni specifici, esposizioni bilanciate e risposta V/H comune. Non dimostra l’assenza di fondo o di differenze strumentali nei dati reali. Il fatto che il BDT rimuova pochi eventi dopo gli altri tagli non ne misura la capacità di eliminare i fondi.
 
@@ -382,7 +382,7 @@ L’analisi del residuo ha mostrato contributi sia dalle diverse frazioni delle 
 
 Questo **10,88% differenziale fra metà distinte** è diverso dal precedente **12,02% integrato senza calibrazione angolare**. I due numeri rispondono a domande diverse e non vanno confrontati come se fossero la stessa misura.
 
-![Recupero dei gradini con risposta fisica](../results_test/asymmetry-forward-folding-20261127/step-recovery.png)
+Recupero dei gradini con risposta fisica (local evidence: `results_test/asymmetry-forward-folding-20261127/step-recovery.png`)
 
 *Le bande verdi rappresentano la tolleranza dichiarata, non l’errore del singolo fit. Le regioni larghe di questo diagnostico non sostituiscono automaticamente i bin di produzione.*
 
@@ -529,7 +529,7 @@ Nella tabella, “prima” è il metodo con template MC finito fissato nel punto
 
 Il massimo bias medio assoluto del nuovo metodo è circa 0,003111: lo 0,62% di 0,5. Tutte le quattro bande simultanee del bias rientrano nella tolleranza ±0,05 e includono zero.
 
-![Bias medio prima e dopo il trattamento congiunto della risposta](../results_test/asymmetry-production-qualification-20261128/plots/01-primary-bias.png)
+Bias medio prima e dopo il trattamento congiunto della risposta (local evidence: `results_test/asymmetry-production-qualification-20261128/plots/01-primary-bias.png`)
 
 **Come leggere la figura:** arancione indica il metodo precedente, verde il nuovo metodo, blu il riferimento con risposta esatta. L’asse verticale mostra lo scostamento della media dal valore iniettato. La linea a zero rappresenta assenza di bias. Le barre sono incertezze sulla media; la fascia verde indica la tolleranza prefissata.
 
@@ -546,7 +546,7 @@ Il risultato non è ottenuto moltiplicando a posteriori le stime per un fattore 
 
 I conteggi coperti del nuovo metodo sono rispettivamente 1.311, 1.324, 1.353 e 1.312 su 2.000. Nessuna delle quattro percentuali è ottenuta eliminando i casi sfavorevoli.
 
-![Copertura prima e dopo](../results_test/asymmetry-production-qualification-20261128/plots/02-primary-coverage.png)
+Copertura prima e dopo (local evidence: `results_test/asymmetry-production-qualification-20261128/plots/02-primary-coverage.png`)
 
 **Come leggere la figura:** la linea tratteggiata indica il nominale 68,27%; la fascia verde è il margine di equivalenza scelto. Per ottenere PASS deve rientrare nella fascia tutta la barra d’incertezza, non solo il punto centrale.
 
@@ -573,7 +573,7 @@ Con risposta esatta, i metodi Wald e profile restituiscono praticamente lo stess
 
 Passando al template finito nel metodo precedente, compaiono invece bias verso ampiezze ridotte. Il nuovo metodo recupera gran parte di questa perdita e aumenta la copertura di 3,10–4,85 punti percentuali sulle stesse repliche.
 
-![Separazione fra risposta esatta, risposta finita e scelta dell’intervallo](../results_test/asymmetry-production-qualification-20261128/plots/03-exact-noisy-decomposition.png)
+Separazione fra risposta esatta, risposta finita e scelta dell’intervallo (local evidence: `results_test/asymmetry-production-qualification-20261128/plots/03-exact-noisy-decomposition.png`)
 
 **Conclusione causale nel perimetro del test:** trattare come fissa la risposta stimata da MC finito durante la ricerca del punto migliore era una causa importante della distorsione. Aggiungere soltanto dopo una covarianza locale non correggeva il bias della stima centrale.
 
@@ -607,7 +607,7 @@ Il controllo VIS è appena fuori dall’intervallo individuale normale al 95% at
 
 Questi sono controlli diagnostici su 200 repliche, diversi dal test nullo originale. Il traguardo storico accettato resta documentato nel proprio ambito; non viene trasformato in una garanzia che ogni futura media casuale cada entro due errori standard da zero.
 
-![Controlli costanti, zero e ampiezze positive e negative](../results_test/asymmetry-production-qualification-20261128/plots/04-secondary-constant-closure.png)
+Controlli costanti, zero e ampiezze positive e negative (local evidence: `results_test/asymmetry-production-qualification-20261128/plots/04-secondary-constant-closure.png`)
 
 **Come leggere la figura:** l’asse orizzontale mostra il valore iniettato, quello verticale la media estratta. La diagonale è il recupero ideale. Le barre sottili descrivono l’incertezza della media, quelle larghe la dispersione fra repliche. I piccoli spostamenti orizzontali servono soltanto a separare graficamente i metodi.
 
@@ -723,7 +723,7 @@ Abbiamo dimostrato un miglioramento statistico su una popolazione empirica dichi
 
 Cambiare il comportamento predefinito ora trasformerebbe un risultato diagnostico circoscritto in una scelta scientifica generale. Le evidenze disponibili non giustificano ancora quel passaggio.
 
-![Stato distinto dei requisiti statistici e fisici](../results_test/asymmetry-production-qualification-20261128/plots/05-qualification-matrix.png)
+Stato distinto dei requisiti statistici e fisici (local evidence: `results_test/asymmetry-production-qualification-20261128/plots/05-qualification-matrix.png`)
 
 **Come leggere la matrice:** “non qualificato” non significa necessariamente che un componente sia fisicamente sbagliato. Significa che manca una dimostrazione applicabile dell’idoneità richiesta. Analogamente, “inconcludente” non è sinonimo di successo e non è sempre sinonimo di fallimento dimostrato.
 
@@ -763,19 +763,19 @@ Questo testo è una spiegazione trasversale dello stato al 28 novembre 2026. Non
 
 | Documento | Che cosa contiene |
 |---|---|
-| [Chiusura nulla originale](../results_test/asymmetry-closure-20261125/rapporto.md) | Campioni appaiati, Σ=0 prima/dopo BDT, primi controlli a ±0,5 e limiti differenziali |
-| [Integrazione della politica angolare](../results_test/asymmetry-framework-20261125/rapporto.md) | Propagazione di `complementary`, verifiche dei confini del framework e correzioni tecniche |
-| [Diagnosi del residuo VIS pη](../results_test/asymmetry-residual-20261125/rapporto.md) | Momento trasverso, energie e direzioni dei fotoni, prima calibrazione della risposta |
-| [Qualificazione preliminare](../results_test/asymmetry-qualification-20261127/rapporto.md) | Esposizioni, incertezza di calibrazione, migrazioni e inventario fisico |
-| [Prototipo congiunto angolare e cinematico](../results_test/asymmetry-joint-response-20261127/rapporto.md) | Modello di regressione, risultati sfavorevoli e diagnosi della proiezione radiale |
-| [Forward folding con risposta fisica](../results_test/asymmetry-forward-folding-20261127/rapporto.md) | Recupero costante, residuo 10,88%, intervalli e confronto fra popolazioni |
-| [Qualificazione finale del MC finito](../results_test/asymmetry-production-qualification-20261128/rapporto.md) | Confronto a quattro metodi, risultati primari e cinque grafici |
-| [Protocollo statistico finale](../results_test/asymmetry-production-qualification-20261128/protocol.md) | Ipotesi, scenari, criteri di accettazione e limiti fissati prima dei risultati |
-| [Nota matematica del nuovo nucleo](../results_test/asymmetry-production-qualification-20261128/inference-design.md) | Soluzione del problema profilato e certificati numerici |
-| [Revisione indipendente finale](../results_test/asymmetry-production-qualification-20261128/independent-review.md) | Verifica della matematica, dei risultati, dei grafici e dei limiti delle affermazioni |
-| [Audit degli input fisici](../results_test/asymmetry-production-qualification-20261128/physical/report.md) | Origini locali, due bracci VIS 5k, provenienza e risposta non ancora qualificata |
-| [Vincoli misurati e identificabilità](../results_test/asymmetry-production-qualification-20261128/constraints/report.md) | Flusso, correlazioni mancanti, fondo, efficienza V/H e precisioni richieste |
-| [Contratto degli input fisici](../results_test/asymmetry-production-qualification-20261128/constraints/input-contract.json) | Campi e condizioni richiesti per la futura qualificazione |
+| Chiusura nulla originale (local evidence: `results_test/asymmetry-closure-20261125/rapporto.md`) | Campioni appaiati, Σ=0 prima/dopo BDT, primi controlli a ±0,5 e limiti differenziali |
+| Integrazione della politica angolare (local evidence: `results_test/asymmetry-framework-20261125/rapporto.md`) | Propagazione di `complementary`, verifiche dei confini del framework e correzioni tecniche |
+| Diagnosi del residuo VIS pη (local evidence: `results_test/asymmetry-residual-20261125/rapporto.md`) | Momento trasverso, energie e direzioni dei fotoni, prima calibrazione della risposta |
+| Qualificazione preliminare (local evidence: `results_test/asymmetry-qualification-20261127/rapporto.md`) | Esposizioni, incertezza di calibrazione, migrazioni e inventario fisico |
+| Prototipo congiunto angolare e cinematico (local evidence: `results_test/asymmetry-joint-response-20261127/rapporto.md`) | Modello di regressione, risultati sfavorevoli e diagnosi della proiezione radiale |
+| Forward folding con risposta fisica (local evidence: `results_test/asymmetry-forward-folding-20261127/rapporto.md`) | Recupero costante, residuo 10,88%, intervalli e confronto fra popolazioni |
+| Qualificazione finale del MC finito (local evidence: `results_test/asymmetry-production-qualification-20261128/rapporto.md`) | Confronto a quattro metodi, risultati primari e cinque grafici |
+| Protocollo statistico finale (local evidence: `results_test/asymmetry-production-qualification-20261128/protocol.md`) | Ipotesi, scenari, criteri di accettazione e limiti fissati prima dei risultati |
+| Nota matematica del nuovo nucleo (local evidence: `results_test/asymmetry-production-qualification-20261128/inference-design.md`) | Soluzione del problema profilato e certificati numerici |
+| Revisione indipendente finale (local evidence: `results_test/asymmetry-production-qualification-20261128/independent-review.md`) | Verifica della matematica, dei risultati, dei grafici e dei limiti delle affermazioni |
+| Audit degli input fisici (local evidence: `results_test/asymmetry-production-qualification-20261128/physical/report.md`) | Origini locali, due bracci VIS 5k, provenienza e risposta non ancora qualificata |
+| Vincoli misurati e identificabilità (local evidence: `results_test/asymmetry-production-qualification-20261128/constraints/report.md`) | Flusso, correlazioni mancanti, fondo, efficienza V/H e precisioni richieste |
+| Contratto degli input fisici (local evidence: `results_test/asymmetry-production-qualification-20261128/constraints/input-contract.json`) | Campi e condizioni richiesti per la futura qualificazione |
 | [Guida operativa all’estrazione](08-observable-extraction.md) | Comportamento effettivamente disponibile nel framework e convenzioni mantenute |
 | [Stato scientifico del progetto](status.md) | Risultati acquisiti e lavoro ancora aperto |
 

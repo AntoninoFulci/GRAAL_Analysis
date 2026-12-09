@@ -77,3 +77,7 @@ docs/reference/fortran/prean/src
 
 # Disposable TeX editor metadata; original submitted archives remain intact.
 *.synctex.gz
+
+# Independent Overleaf Git checkouts; maintained manuscript sources live under
+# docs/papers_to_publish/. Never stage a nested repository as an accidental gitlink.
+/papers/
