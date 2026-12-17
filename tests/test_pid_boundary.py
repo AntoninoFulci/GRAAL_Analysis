@@ -15,7 +15,7 @@ import ROOT
 import uproot
 
 REPO = Path(__file__).resolve().parents[1]
-ROOT_BIN = shutil.which('root') or '/Users/tonyf/Software/root-6.40.04/bin/root'
+ROOT_BIN = shutil.which('root') or str(Path(os.environ.get('ROOTSYS', sys.prefix)) / 'bin' / 'root')
 
 
 def provenance():

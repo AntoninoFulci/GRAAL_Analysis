@@ -16,10 +16,10 @@ Ottenere curve teoriche da sovrapporre alle asimmetrie sperimentali GRAAL, proce
 | M. Döring, E. Oset, D. Strottman, *Chiral dynamics in the γp → π⁰ηp and γp → π⁰K⁰Σ⁺ reactions*, PRC **73**, 045209 (2006), [DOI](https://doi.org/10.1103/PhysRevC.73.045209) | Fonte principale del modello, riferimento [11] di Ajaka | Testo delle sezioni II, IV e passaggi di V; controllo visivo delle pagine 2, 10–12. Mappa strutturale, non validazione completa delle formule |
 | M. Döring, E. Oset, D. Strottman, *Clues to the nature of the Δ*(1700) resonance from pion- and photon-induced reactions*, PLB **639**, 59–67 (2006), [DOI](https://doi.org/10.1016/j.physletb.2006.06.022) | Aggiornamento del modello, riferimento [12] di Ajaka | Testo delle sezioni 2–4; controllo visivo delle pagine stampate 62 e 65, inclusa Figura 5. Aggiornamento delle larghezze accertato; uso esatto nella Figura 4 di Ajaka da ricostruire |
 
-I tre PDF sono in `docs/reference_papers/`. SHA-256 letti durante questa ricognizione:
+I tre PDF sono in `docs/reference_papers/`. SHA-256 delle copie correnti. Per Ajaka 2008 è stato rimosso il nome utente dalle annotazioni. L’hash originale resta nel registro dei trasferimenti.
 
 ```text
-7fdf85fe56fa8b0e232d070269e3e58d4d7ca542dcd9ac2287291abaa6b4f1cb  Ajaka_2008_EtaPi0_Photoproduction_PRL100_052003.pdf
+310dd5f8fa364e9a1c6e30d02949108a779cadc79bba47bc198239eb29e36732  Ajaka_2008_EtaPi0_Photoproduction_PRL100_052003.pdf
 19a2fbce10ed8201a29bdfbcfb9f3690a280d943c1e83db01aa1b2057d20eccb  10.1103@PhysRevC.73.045209.pdf
 c1def91b01ee5750aca4124ae2469178b204d99649075d7d4f4277facab9d430  10.1016@j.physletb.2006.06.022.pdf
 ```

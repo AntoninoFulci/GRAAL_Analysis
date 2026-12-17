@@ -1,7 +1,7 @@
 {
   "date": "2026-10-26",
-  "source": "/Users/tonyf/Work/GRAAL/GRAAL_Analysis/03_mc_simulation/geant4/spack-macos-qt",
-  "destination": "/Users/tonyf/.local/share/graal/spack-macos-qt",
+  "source": "03_mc_simulation/geant4/spack-macos-qt",
+  "destination": "~/.local/share/graal/spack-macos-qt",
   "sha256": {
     ".gitignore": "a4c7ccce2d5148e3d20d0d2eb2b285facffa2d8f8da56eecbee2785bb704fa48",
     ".spack-env/repos/builtin/spack_repo/builtin/packages/apple_clang/package.py": "bdef55e441abf62bce3d42e8c1b6f22dddca0571a599325ac9a750cb3a00ece4",

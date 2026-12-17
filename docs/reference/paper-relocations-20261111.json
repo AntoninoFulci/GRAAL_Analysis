@@ -21,7 +21,8 @@
     {
       "previous_path": "docs/papers/Ajaka_2008_EtaPi0_Photoproduction_PRL100_052003.pdf",
       "current_path": "docs/reference_papers/Ajaka_2008_EtaPi0_Photoproduction_PRL100_052003.pdf",
-      "sha256": "7fdf85fe56fa8b0e232d070269e3e58d4d7ca542dcd9ac2287291abaa6b4f1cb"
+      "original_sha256": "7fdf85fe56fa8b0e232d070269e3e58d4d7ca542dcd9ac2287291abaa6b4f1cb",
+      "sha256": "310dd5f8fa364e9a1c6e30d02949108a779cadc79bba47bc198239eb29e36732"
     },
     {
       "previous_path": "docs/papers/BDT.pdf",

@@ -118,7 +118,7 @@ LEPS/LEPS2 a SPring-8 è il confronto da documentare se si vuole discutere altri
 ## Rigenerazione e compilazione
 
 ```bash
-cd /Users/tonyf/Work/GRAAL/GRAAL_Analysis
+cd "$(git rev-parse --show-toplevel)"
 PYTHONDONTWRITEBYTECODE=1 python3 docs/papers_to_publish/method/make_figures.py
 cd docs/papers_to_publish/method
 /Library/TeX/texbin/latexmk -pdf draft.tex
@@ -126,6 +126,6 @@ cd docs/papers_to_publish/method
 
 Lo script imposta `TMPDIR`, `MPLCONFIGDIR` e cache font sotto `results_test/method-paper-preservation-20261111/`. Legge soltanto gli input scientifici, genera sei PDF e un manifest e si interrompe se falliscono i controlli sul dominio o sui fit.
 
-Compilare dalla cartella del manoscritto per caricare [.latexmkrc](.latexmkrc). REVTeX 4.2, 10 pt, due colonne come `/Users/tonyf/Work/BDX/Articolo_Neutroni/revtex.tex`; stile BibTeX copiato dal BDX con licenza conservata. La configurazione preferisce MacTeX: il TeX MacPorts locale non dispone della classe richiesta. Build sotto `results_test/method-paper-preservation-20261111/build/`, con jobname `method` per evitare il vecchio `draft.bbl` accanto al sorgente; dopo revisione copiare `build/method.pdf` in `draft.pdf`. La copia consegnata non si aggiorna automaticamente compilando.
+Compilare dalla cartella del manoscritto per caricare [.latexmkrc](.latexmkrc). REVTeX 4.2, 10 pt, due colonne come nel manoscritto BDX; stile BibTeX copiato dal BDX con licenza conservata. La configurazione preferisce MacTeX: il TeX MacPorts locale non dispone della classe richiesta. Build sotto `results_test/method-paper-preservation-20261111/build/`, con jobname `method` per evitare il vecchio `draft.bbl` accanto al sorgente; dopo revisione copiare `build/method.pdf` in `draft.pdf`. La copia consegnata non si aggiorna automaticamente compilando.
 
 Build e rendering temporanei rimossi dopo la verifica; log e rapporto minimo restano in quella campagna come evidenza del documento consegnato. I vecchi `draft.bbl`, `draft.synctex.gz` e `draftNotes.bib` locali preesistevano: non sono sorgenti da mantenere e non vengono eliminati arbitrariamente. Il build isolato usa i sorgenti attuali.

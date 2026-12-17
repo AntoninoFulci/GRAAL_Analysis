@@ -4,7 +4,8 @@
     {
       "previous_path": "docs/appunti.md",
       "current_path": "docs/reference/analysis-notes.md",
-      "sha256": "103f33e4ca30682fb977cd6e26c1680490f1594fea644ac4a5d718e46e22aafe",
+      "original_sha256": "103f33e4ca30682fb977cd6e26c1680490f1594fea644ac4a5d718e46e22aafe",
+      "sha256": "a4aa0f834f682023c6ecbfe3b05986e31ec5c042f5b0aaeea2fd0156f55085b9",
       "reason": "Preserve original scientific notes under the approved reference root."
     }
   ]

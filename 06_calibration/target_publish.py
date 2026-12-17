@@ -62,6 +62,8 @@ def _publish_support(products, output):
                 rows = list(csv.DictReader(stream))
             for row in rows:
                 row['plot_archive'] = archive
+                if row.get('source_campaign') and os.path.isabs(row['source_campaign']):
+                    row['source_campaign'] = os.path.relpath(row['source_campaign'], output)
             with (out/name).open('w', newline='') as stream:
                 writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
                 writer.writeheader()
@@ -70,10 +72,13 @@ def _publish_support(products, output):
         for period in candidates['periods'].values():
             period['photon_beam_proxy']['profile_file'] = archive
         (out/'geant4_candidates.json').write_text(json.dumps(candidates, indent=2, allow_nan=False)+'\n')
+        catalog = metadata['catalog'].copy()
+        if catalog.get('path') and os.path.isabs(catalog['path']):
+            catalog['path'] = os.path.relpath(catalog['path'], output)
         publication = dict(schema=1, source_products=os.path.relpath(products, output),
                            source_checksums=checksums,
                            metadata_file=os.path.relpath(products/'metadata.json', output),
-                           catalog=metadata['catalog'], code_hashes=metadata['code_hashes'],
+                           catalog=catalog, code_hashes=metadata['code_hashes'],
                            output_checksums={p.name: _sha256(p) for p in out.iterdir() if p.is_file()},
                            note='Relative paths resolve from this configuration directory. Geometry proposals remain explicit approximations; no GEANT4 source modified.')
         (out/'publication.json').write_text(json.dumps(publication, indent=2, allow_nan=False)+'\n')

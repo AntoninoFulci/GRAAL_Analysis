@@ -113,7 +113,7 @@
   "native": {
     "geant4_version": "11.4.3",
     "spack_hash": "oobiuvctfdg4emuyqpnhr5p7z4l565cr",
-    "prefix": "/Users/tonyf/Software/spack/opt/spack/darwin-m4/geant4-11.4.3-oobiuvctfdg4emuyqpnhr5p7z4l565cr",
+    "prefix": "~/Software/spack/opt/spack/darwin-m4/geant4-11.4.3-oobiuvctfdg4emuyqpnhr5p7z4l565cr",
     "platform": "Darwin",
     "architecture": "arm64",
     "compiler": "AppleClang 21.0.0",

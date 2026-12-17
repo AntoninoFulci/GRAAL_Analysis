@@ -32,7 +32,7 @@
   },
   "metadata_file": "../../../results/2026-11-06-target-edges-final/products/metadata.json",
   "catalog": {
-    "path": "/Users/tonyf/Work/GRAAL/GRAAL_Analysis/results_test/2026-11-06-target-edges-production/source/config/support/run_manifest.csv",
+    "path": "../../../results_test/2026-11-06-target-edges-production/source/config/support/run_manifest.csv",
     "sha256": "64a2096602e0db2a7de2b5a2c4b64c94df3e2719c3f8510b69b44018033d3160"
   },
   "code_hashes": {
@@ -51,7 +51,7 @@
   "output_checksums": {
     "target_periods.csv": "2bce895aa6998eec53ef803e3fe3bc5bbbc478fdee964a175ff92c676049270e",
     "geant4_candidates.json": "fc0ba41746b8a2cc40bc554546c7cafebddbac6a44d742670b7abaee0c8cfb6c",
-    "target_runs.csv": "786c045190fff314d4fefcf6b08f990c3c783f29742e040cf3b04ba881a2c314"
+    "target_runs.csv": "c6ec696208f5bc092cfe839e8688b3c7e26e2538aafe8b52db4f5b62c5a17d6a"
   },
   "note": "Relative paths resolve from this configuration directory. Geometry proposals remain explicit approximations; no GEANT4 source modified."
 }

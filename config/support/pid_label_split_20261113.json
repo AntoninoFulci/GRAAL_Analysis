@@ -16,7 +16,7 @@
   "inputs": [
     {
       "sha256": "38f506a40e498be3082b16b4cec7477e62201f5caf7520ac132ed542e8444b78",
-      "canonical_path": "/Users/tonyf/Work/GRAAL/GRAAL_Analysis/data_test/raw_data/1998_uv/run1321.root",
+      "canonical_path": "data_test/raw_data/1998_uv/run1321.root",
       "aliases": [],
       "run": 1321,
       "role": "training",
@@ -32,7 +32,7 @@
     },
     {
       "sha256": "135be78019a1369614605d1d033b34cabd167c6aa49888ee1920c01da6ae7c74",
-      "canonical_path": "/Users/tonyf/Work/GRAAL/GRAAL_Analysis/data_test/raw_data/1998_uv/run1324.root",
+      "canonical_path": "data_test/raw_data/1998_uv/run1324.root",
       "aliases": [],
       "run": 1324,
       "role": "tuning",
@@ -48,7 +48,7 @@
     },
     {
       "sha256": "7744567dfdd6926c530f4cf2d95f0ea61a804e0fe26c96094946cc95eb145417",
-      "canonical_path": "/Users/tonyf/Work/GRAAL/GRAAL_Analysis/data_test/raw_data/1998_uv/run1325.root",
+      "canonical_path": "data_test/raw_data/1998_uv/run1325.root",
       "aliases": [],
       "run": 1325,
       "role": "calibration",
@@ -58,7 +58,7 @@
     },
     {
       "sha256": "32e467029df94fee64209f5d91923b4e15d809bb5663133db5af0d00b742e7cf",
-      "canonical_path": "/Users/tonyf/Work/GRAAL/GRAAL_Analysis/data_test/raw_data/1998_uv/run1326.root",
+      "canonical_path": "data_test/raw_data/1998_uv/run1326.root",
       "aliases": [],
       "run": 1326,
       "role": "calibration",
@@ -68,7 +68,7 @@
     },
     {
       "sha256": "1b97a0d1f2044c8635881739dcaff87d856594dd5934a84d6917d6f1f6d85091",
-      "canonical_path": "/Users/tonyf/Work/GRAAL/GRAAL_Analysis/data_test/raw_data/1998_uv/run1328.root",
+      "canonical_path": "data_test/raw_data/1998_uv/run1328.root",
       "aliases": [],
       "run": 1328,
       "role": "test",
@@ -78,7 +78,7 @@
     },
     {
       "sha256": "ae6d11b73248a5baa7ec209c3bd15d6c3166c8f69d64692b52865ad41b85d90d",
-      "canonical_path": "/Users/tonyf/Work/GRAAL/GRAAL_Analysis/data_test/raw_data/1998_uv/run1329.root",
+      "canonical_path": "data_test/raw_data/1998_uv/run1329.root",
       "aliases": [],
       "run": 1329,
       "role": "test",

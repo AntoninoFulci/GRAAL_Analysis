@@ -127,8 +127,12 @@ def test_publication_checks_hashes_and_relocates_profile_paths(tmp_path):
     products.mkdir(parents=True)
     for name in ['target_runs.csv', 'target_periods.csv']:
         (products/name).write_text('run,plot_archive\n1,run_plots.npz\n')
+    campaign = tmp_path/'previous'/'run_plots.npz'
+    catalog = tmp_path/'inputs'/'catalog.csv'
+    (products/'target_runs.csv').write_text(f'run,plot_archive,source_campaign\n1,run_plots.npz,{campaign}\n')
     (products/'run_plots.npz').write_bytes(b'fixture')
-    (products/'metadata.json').write_text(json.dumps(dict(periods={'p':{'coverage_status':'complete'}}, catalog={}, code_hashes={})))
+    (products/'metadata.json').write_text(json.dumps(dict(
+        periods={'p': {'coverage_status': 'complete'}}, catalog={'path': str(catalog)}, code_hashes={})))
     (products/'geant4_candidates.json').write_text(json.dumps(dict(periods={'p':{'photon_beam_proxy':{'profile_file':'run_plots.npz'}}})))
     (products/'checksums.json').write_text(json.dumps({p.name:_sha256(p) for p in products.iterdir()}))
     support = tmp_path/'config'/'support'/'conditions'
@@ -141,6 +145,13 @@ def test_publication_checks_hashes_and_relocates_profile_paths(tmp_path):
     candidate = json.loads((support/'geant4_candidates.json').read_text())
     profile = support/candidate['periods']['p']['photon_beam_proxy']['profile_file']
     assert profile.resolve() == products/'run_plots.npz'
+    publication = json.loads((support/'publication.json').read_text())
+    with (support/'target_runs.csv').open() as stream:
+        row = next(csv.DictReader(stream))
+    for value, original in [(publication['catalog']['path'], catalog), (row['source_campaign'], campaign)]:
+        assert not Path(value).is_absolute()
+        assert (support/value).resolve() == original
+    assert _sha256(support/'target_runs.csv') == publication['output_checksums']['target_runs.csv']
     assert publish_support(products, support) == support
     (products/'run_plots.npz').write_bytes(b'corrupt')
     with pytest.raises(ValueError, match='checksum'):

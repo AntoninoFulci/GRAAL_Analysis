@@ -159,7 +159,7 @@ flowchart TD
     - decadimenti;
     - pesi;
     - correttezza del campionamento.
-  - Negli appunti è indicata la presenza nel repository di [test dedicati, riga 11](/Users/tonyf/Work/GRAAL/GRAAL_Analysis/03_mc_simulation/tests/test_generator_truth.py:11).
+  - Negli appunti è indicata la presenza nel repository di [test dedicati, riga 11](../../03_mc_simulation/tests/test_generator_truth.py#L11).
 
 - **Modello della reazione**
   - Confrontare con misure pubblicate corrette per accettanza o con modelli dichiarati:
