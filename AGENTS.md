@@ -1,5 +1,7 @@
 # Repository maintenance
 
+Start with [the handoff guide](wiki/lavorare-con-ia.md) and [current scientific status](wiki/status.md). Check the relevant stage and its tests against the current checkout. Dated notes and plans describe prior decisions and evidence. They grant no permission to start jobs or publish results.
+
 - Current technical documentation lives in `wiki/`; keep exactly one project README at the repository root. `docs/` contains only `reference_papers/` (original sources), `papers_to_publish/` (manuscripts), `plans/`, and `reference/`, as approved on 11 November 2026. Retire completed/obsolete operating plans after preserving unique evidence and mapping open scientific work to `wiki/status.md`.
 - Preserve raw inputs, the immutable UV+VIS cohort in `data_test/sample/`, detector cuts by period, original papers/bibliography, Fortran, manifests, BDT bundles/provenance and GEANT4 snapshots. Never rewrite historical scientific output to satisfy a new test or metadata contract. Record relocation hashes and update active consumers.
 - Inputs/links belong in `data/` and `data_test/`; production output in `results/`, reusable production products in `results/_cache/`. Tests, diagnostics, reports, generated graphs/builds and agent work use explicit `results_test/<campaign>/` roots (active Graphify output is `graphify-out/`). Set bytecode off, absolute `TMPDIR`/`MPLCONFIGDIR`, pytest `--basetemp` and `cache_dir` there.

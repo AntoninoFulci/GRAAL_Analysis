@@ -1,6 +1,6 @@
 # Targhetta dai vertici di due carichi centrali
 
-`python -m plots.target_vertex` ricostruisce il vertice direttamente dagli **h70 grezzi**, senza BDT o selezione di un canale esclusivo. Il calcolo riprende il ramo centrale–centrale (`IWHERE=1`) di [vertex2.F](https://github.com/AntoninoFulci/GRAAL_Analysis/blob/main/docs/reference/fortran/pimdeu_2apr2009/src/vertex2.F), conservato intatto. È una diagnostica geometrica indipendente: non modifica la ricostruzione ηπ⁰, i tagli di periodo o i contratti di produzione.
+`python -m plots.target_vertex` ricostruisce il vertice direttamente dagli **h70 grezzi**, senza BDT o selezione di un canale esclusivo. Il calcolo riprende il ramo centrale–centrale (`IWHERE=1`) del sorgente locale `docs/reference/fortran/pimdeu_2apr2009/src/vertex2.F`, conservato intatto. È una diagnostica geometrica indipendente: non modifica la ricostruzione ηπ⁰, i tagli di periodo o i contratti di produzione.
 
 ## Produzione corrente: fit locali dei bordi su tutte le run
 

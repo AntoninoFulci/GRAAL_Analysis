@@ -1,14 +1,15 @@
 *.root
 *.npz
 graal_data/
-.DS_Store
 **.DS_Store**
-
 
 __pycache__/
 *.pyc
 
 .venv/
+.env
+.env.*
+!.env.example
 *.egg-info/
 .vscode/
 *cache*
@@ -18,11 +19,8 @@ __pycache__/
 
 .superpowers/
 
-/data/
-
 # Small, versioned external calibration input. Keep all other runtime data
 # ignored while allowing this directory and its flux ROOT file into Git.
-!/data/
 /data/*
 !/data/00_external/
 /data/00_external/*
@@ -62,14 +60,12 @@ graphify-out/
 /build/
 
 /results_test/
-/data_test/
 docs/reference/fortran/prog
 docs/reference/fortran/pimdeu_2apr2009
 docs/reference/fortran/lib_cluster_c
 docs/reference/fortran/prean/src
 
 # Preserve the small diagnostic count reference after moving it out of config.
-!/data_test/
 /data_test/*
 !/data_test/reference/
 /data_test/reference/*

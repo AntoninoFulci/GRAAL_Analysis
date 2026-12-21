@@ -1,5 +1,7 @@
 # Scientific reference evidence
 
+The [14 December systematics notes](research/2026-12-14-sistematiche.md) cover the UV 1998 and VIS 1999 diagnostic sample. The [21 December article notes](research/2026-12-21-metodo.md) cover the wider period selection, duplicate UV input and the candidate classifier. Both identify local source reports by SHA-256. See the [handoff guide](../../wiki/lavorare-con-ia.md) for the current reading order.
+
 This directory contains the original central/forward track classifiers in `fortran/` and the current graph corpus policy in `graph-corpus.json`. Use the [current wiki](../../wiki/Home.md) and [scientific status](../../wiki/status.md) for operation and unresolved work.
 
 On 27 October the owner supplied the local original `fortran/prog/` archive. It remains in place and excluded from Git according to the owner's configuration. The [Fortran map](../../wiki/legacy-fortran-map.md) records its inventory and the LAGGEN/LAGDIG/PREAN chain; [Geant4 validation](../../wiki/geant4-validation.md) records the resulting scientific requirements and external dependencies. Referencing this local archive does not imply that its bytes are published in the repository.

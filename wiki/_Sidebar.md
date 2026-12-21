@@ -1,6 +1,7 @@
 # Navigation
 
 - [GRAAL analysis wiki](Home)
+- [Lavorare con l’IA](lavorare-con-ia)
 - [Getting started](getting-started)
 - [Architecture and ownership](architecture)
 - [Workflow and reuse](workflow)

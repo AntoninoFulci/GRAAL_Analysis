@@ -4,6 +4,8 @@ Analysis of γp → pηπ⁰ with η, π⁰ → γγ. The pipeline defaults to a
 
 The [GitHub Wiki](https://github.com/AntoninoFulci/GRAAL_Analysis/wiki) is the current technical guide; its [source index](wiki/Home.md) is versioned here. Start with [setup](wiki/getting-started.md), [workflow](wiki/workflow.md), [commands](wiki/commands-and-configuration.md), and [scientific status](wiki/status.md).
 
+**Per riprendere il lavoro con l’IA**, parti dalla [guida per chi collabora](wiki/lavorare-con-ia.md). Trovi gli [appunti originali](docs/reference/analysis-notes.md), le [verifiche sulle sistematiche](docs/reference/research/2026-12-14-sistematiche.md) e le [note su articolo, BDT e run 1508](docs/reference/research/2026-12-21-metodo.md).
+
 The [analysis portal guide](wiki/analysis-portal.md) covers exporting completed campaigns into a searchable plot gallery with provenance, documentation and a GitHub Pages deployment workflow. Historical reports remain explicitly labelled; publication never reruns the analysis.
 
 Use Python ≥3.10 compatible with CERN ROOT/PyROOT. Load ROOT, then:

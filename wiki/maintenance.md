@@ -39,6 +39,12 @@ Host semantic extraction is a required manual agent step; the shell command cann
 
 If a command fails, check the selected PyROOT-compatible interpreter, declared checkout root, input digests/cohort, BDT coverage and ROOT provenance before recomputation. Retain the failing log and existing valid artifacts. Missing calibration/flux coverage is a scientific input issue, not a reason to substitute synthetic flux.
 
+## Software review, 14 December 2026
+
+The local review in `results_test/review-20261214/review.md` covered input protection, ROOT I/O, model validation and exposure accounting. When checking these changes, include the three `test_parallel.py` files from stages 00, 07 and 08 in one invocation. Earlier collection could silently repeat the first module. The test configuration now requires pytest ≥ 8.1.1 and resolves the local test package.
+
+The review recorded 4,523 distinct passes across groups, 17 skipped cases and one optional module skipped during collection. Eleven transport failures were rechecked with the nominal deuterium geometry. All 28 nominal cases passed in that configuration. These counts describe the December review across separate runs. See [Stage 08](08-observable-extraction) for the distinction between pooled exposures and the legacy bootstrap.
+
 ## Repository consolidation, 9 December 2026
 
 The integration snapshot `9e1bd99a8f10d1e2ed84c1d2d2e61808ad519d78` preserves the previously uncommitted detector, PID, pairing and flux work before cleanup. Nineteen completed/superseded plans were retired with exact paths and SHA-256 values in the [retirement registry](../docs/reference/retired-plans-20261209.json). Eleven active plans remain; completed engineering must not be confused with scientific qualification.
