@@ -23,7 +23,7 @@ graal-workflow = "graal_workflow.cli:main"
 graal-analysis-site = "graal_workflow.analysis_site:main"
 
 [project.optional-dependencies]
-test = ["pytest>=8.0", "tomli>=2; python_version < '3.11'"]
+test = ["pytest>=8.1.1", "tomli>=2; python_version < '3.11'"]
 pid-neural = ["torch==2.10.0", "tabicl==2.2.0"]
 
 # The pipeline dirs are numbered so their order is visible on disk, but a
@@ -88,6 +88,9 @@ graal_workflow = ["web_assets/*.html", "web_assets/*.css", "web_assets/*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "00_common/tests", "03_mc_simulation/tests", "04_bdt_training/tests", "05_reconstruction/tests", "06_calibration/tests", "07_flux_studies/tests", "08_observable_extraction/tests", "09_theory/tests", "plots/tests"]
-# The tests/ dirs would all collide on the package name "tests" under the
-# default import mode, because their numbered parents cannot prefix them.
+# Keep the numbered parent in module names. Otherwise pytest may silently
+# collect the first tests.test_parallel again for both stages 07 and 08.
+minversion = "8.1.1"
+pythonpath = ["."]
+consider_namespace_packages = true
 addopts = "--import-mode=importlib"

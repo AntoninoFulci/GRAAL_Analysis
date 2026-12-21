@@ -65,6 +65,30 @@ def test_cli_generates_manifest_from_farm_tree(tmp_path):
     assert output.is_file()
 
 
+@pytest.mark.parametrize("as_link", [False, True])
+def test_scanner_preserves_catalog_created_during_scan(tmp_path, monkeypatch, capsys, as_link):
+    from calibration import build_run_manifest
+
+    raw = tmp_path / "raw"
+    _touch_run(raw, "1998_uv", 3)
+    output = tmp_path / "candidate.csv"
+    catalog = tmp_path / "curated.csv" if as_link else output
+
+    def competing_scan(root):
+        records = scan_runs(root)
+        catalog.write_text("manual classifications\n")
+        if as_link:
+            output.symlink_to(catalog)
+        return records
+
+    monkeypatch.setattr(build_run_manifest, "scan_runs", competing_scan)
+    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "--input-dir", str(raw), "--output", str(output)])
+    assert build_run_manifest.main() == 1
+    assert "ERROR" in capsys.readouterr().err
+    assert catalog.read_text() == "manual classifications\n"
+    assert output.is_symlink() == as_link
+
+
 def test_cli_validates_curated_manifest(tmp_path):
     path = tmp_path / "manifest.csv"
     path.write_text(

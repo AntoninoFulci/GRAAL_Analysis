@@ -153,6 +153,20 @@ def test_malformed_declared_pid_policy_is_not_treated_as_historical(tmp_path, po
     assert not cfg.output_file.exists()
 
 
+def test_output_cannot_replace_stage2_receipt(tmp_path, runtime_bundle):
+    f = runtime_bundle
+    selected = tmp_path / 'selected'
+    selected.mkdir()
+    _selected(selected / 'input.root')
+    receipt = f.path.parent / 'selection.json'
+    original = receipt.read_bytes()
+    cfg = reco_core.RecoConfig(selected, receipt, model_dir=f.stage1, stage2_model_dir=f.path,
+                              beam_profile='uv', energy_range_gev=(1.1, 1.5))
+    with pytest.raises(ValueError, match="must not overwrite an input"):
+        reco_core.run_reconstruction(cfg, rp.ETA_PI0, f.gate)
+    assert receipt.read_bytes() == original
+
+
 def test_real_stage2_root_preserves_stage1_score_and_captured_artifacts(tmp_path, runtime_bundle, monkeypatch):
     from reconstruction.runtime.provenance import validate_reconstruction_selection, validate_energy_domain
     from graal_common.physics.pairing import chi2_per_pairing, pair_masses, pairings

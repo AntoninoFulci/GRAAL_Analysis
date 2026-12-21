@@ -198,6 +198,41 @@ def test_period_workflow_shares_engine_preserves_empty_periods_and_closes(tmp_pa
         assert index['period_differences'][0]['sigma_difference'] == pytest.approx(.65 / .9549, abs=.02)
 
 
+@pytest.mark.parametrize("protected", ["raw-bdt", "energy-config", "bootstrap-universe-manifest", "run-quality"])
+def test_period_mode_rejects_output_containing_input(tmp_path, monkeypatch, protected):
+    from calibration.run_quality import DEFAULT_RUN_QUALITY_PATH
+
+    output = tmp_path / "result"
+    output.mkdir()
+    nominal = tmp_path / "nominal.root"
+    nominal.write_bytes(b"input identity")
+    flux = tmp_path / "flux.root"
+    flux.touch()
+    manifest = tmp_path / "runs.csv"
+    write_manifest(_records()[:1], manifest)
+    config = tmp_path / "energy.json"
+    config.write_text('{"uv": {"energy_edges_gev": [1.1, 1.5]}}')
+    paths = {
+        "raw-bdt": nominal, "energy-config": config,
+        "bootstrap-universe-manifest": manifest, "run-quality": DEFAULT_RUN_QUALITY_PATH,
+    }
+    link = output / "input"
+    link.symlink_to(paths[protected].resolve())
+    paths[protected] = link
+    monkeypatch.setattr(period_workflow, "_validate_energy_inputs", lambda args: None)
+    monkeypatch.setattr(period_workflow, "read_reconstructed", lambda *args: _synthetic_events())
+    monkeypatch.setattr(period_workflow, "read_run_universe", lambda path: ({811}, []))
+    monkeypatch.setattr(period_workflow, "load_exposures", lambda *args, **kwargs: {})
+    monkeypatch.setattr(period_workflow, "_run_single", lambda *args, **kwargs: pytest.fail("unsafe extraction"))
+    with pytest.raises(ValueError, match="would remove input"):
+        beam_asymmetry.main([
+            "--by-period", "--output-dir", str(output), "--run-manifest", str(manifest),
+            "--flux-file", str(flux), "--bootstrap-diagnostics-replicas", "2",
+            *[value for key, path in paths.items() for value in (f"--{key}", str(path))],
+        ])
+    assert link.is_symlink() and link.exists()
+
+
 def test_period_mode_rejects_unknown_input_before_writing(tmp_path, monkeypatch):
     # This test mocks input ROOT I/O; real energy-domain guards have dedicated tests.
     monkeypatch.setattr(period_workflow, "_validate_energy_inputs", lambda args: None)

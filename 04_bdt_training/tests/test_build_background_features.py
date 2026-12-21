@@ -14,6 +14,19 @@ from bdt_training.build_background_features import (
 )
 
 
+@pytest.mark.parametrize("backend", ["fast", "geant4"])
+def test_repeated_background_rejected_before_io(monkeypatch, capsys, backend):
+    monkeypatch.setattr(sys, "argv", [
+        "build_background_features", "--detector-backend", backend,
+        "--background-channels", "pi0pi0", "pi0pi0", "--beam-spectrum", "missing.npz",
+        *(["--observed-manifest", "missing.json"] if backend == "geant4" else []),
+    ])
+    with pytest.raises(SystemExit) as error:
+        build_background_features.main()
+    assert error.value.code == 2
+    assert "duplicate background" in capsys.readouterr().err
+
+
 def test_vis_profile_rejects_mismatched_spectrum_before_loading_channels(
     tmp_path, monkeypatch
 ):

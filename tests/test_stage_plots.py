@@ -90,6 +90,21 @@ def test_reconstruction_plot_cannot_replace_external_input_directory(tmp_path):
     assert _snapshot(paths[0].parent) == before
 
 
+def test_reconstruction_plot_preserves_input_links_and_output_targets(tmp_path):
+    paths = _inputs(tmp_path)
+    output = tmp_path / 'diagnostics'
+    output.mkdir()
+    link = output / 'bdt.root'
+    link.symlink_to(paths[1])
+    with pytest.raises(ValueError, match='would remove input'):
+        plot_campaign.main(_command([paths[0], link], output))
+    alias = tmp_path / 'alias'
+    alias.symlink_to(output, target_is_directory=True)
+    with pytest.raises(ValueError, match='symlink'):
+        plot_campaign.main(_command(paths, alias))
+    assert link.is_symlink() and link.samefile(paths[1])
+
+
 @pytest.mark.parametrize('missing', ['--profile', '--bdt', '--output-dir'])
 def test_reconstruction_plot_requires_explicit_products_and_destination(tmp_path, missing):
     args = _command([tmp_path / 'chi2.root', tmp_path / 'bdt.root'], tmp_path / 'out')

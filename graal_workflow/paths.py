@@ -266,16 +266,24 @@ def prepare_output_dirs(paths: PipelinePaths) -> None:
         path.mkdir(parents=True, exist_ok=True)
 
 
+def _validate_campaign_directory(output: Path, parent: Path) -> None:
+    if parent.is_symlink() or output.parent.is_symlink() or output.is_symlink():
+        raise PipelineError(f"{parent.name}/<campaign> must not contain symlinks")
+    if output.name.casefold() in {"..", ".pipeline.lock", "_cache"}:
+        raise PipelineError(f"reserved campaign output name: {output.name}")
+    if output.exists() and not output.is_dir():
+        raise PipelineError(f"output root is not a directory: {output}")
+
+
 def validate_test_output(paths: PipelinePaths) -> None:
     parent = paths.repo_root / "results_test"
+    _validate_campaign_directory(paths.output_root, parent)
     output = paths.output_root.resolve()
     inputs = paths.preanalysis_dir.resolve()
     if output == inputs or output.is_relative_to(inputs) or inputs.is_relative_to(output):
         raise PipelineError("test output must not overlap input through aliases")
-    if parent.is_symlink():
-        raise PipelineError("test output results parent must not be a symlink")
-    if (paths.output_root.parent.resolve() != parent.resolve() or paths.output_root.is_symlink()
-            or paths.output_root.name in {"archive", "diagnostics", "_cache"}):
+    if (paths.output_root.parent.resolve() != parent.resolve()
+            or paths.output_root.name.casefold() in {"archive", "diagnostics"}):
         raise PipelineError("test output must be results_test/<campaign> without symlinks")
     if paths.artifact_root.is_symlink():
         raise PipelineError("test artifact root must not be a symlink")
@@ -291,8 +299,8 @@ def validate_test_output(paths: PipelinePaths) -> None:
 
 def validate_production_output(paths: PipelinePaths) -> None:
     results = paths.repo_root / "results"
-    if (results.is_symlink() or paths.output_root.is_symlink() or
-            paths.output_root.parent.resolve() != results.resolve() or
+    _validate_campaign_directory(paths.output_root, results)
+    if (paths.output_root.parent.resolve() != results.resolve() or
             paths.output_root.name.startswith("test_")):
         raise PipelineError("production output must be results/<campaign> without symlinked results paths")
 

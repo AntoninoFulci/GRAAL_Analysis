@@ -150,6 +150,31 @@ def test_rdataframe_selection_preserves_metadata_in_h85(tmp_path):
         selected.Close()
 
 
+@pytest.mark.parametrize("layout", ["same", "ancestor", "directory_alias", "file_alias"])
+def test_selection_cannot_replace_its_h80_inputs(tmp_path, monkeypatch, layout):
+    source = tmp_path / "data" / "pre"
+    source.mkdir(parents=True)
+    original = source / "pre_run.root"
+    original.write_text("original h80")
+    output = source.parent if layout == "ancestor" else source
+    inputs = source
+    if layout == "directory_alias":
+        inputs = tmp_path / "linked"
+        inputs.symlink_to(source, target_is_directory=True)
+    elif layout == "file_alias":
+        inputs = tmp_path / "linked"
+        inputs.mkdir()
+        (inputs / original.name).symlink_to(original)
+
+    def unexpected_selection(*args):
+        pytest.fail("overlap must be rejected before selection")
+
+    monkeypatch.setattr(select_events, "_select_file", unexpected_selection)
+    with pytest.raises(ValueError, match="output directory.*input"):
+        select_events.run(inputs, output)
+    assert original.read_text() == "original h80"
+
+
 def test_successful_selection_replaces_stale_output_dataset(tmp_path, monkeypatch):
     input_dir = tmp_path / "pre_analisi"
     input_dir.mkdir()

@@ -8,10 +8,11 @@ import numpy as np
 
 from graal_common.parallel import validate_workers
 from observable_extraction.core.binning import (
-    PHI_EDGES_RAD, PHI_BIN_CHOICES, PAIR_NAMES, energy_bin_index,
+    PHI_EDGES_RAD, PHI_BIN_CHOICES, PAIR_NAMES,
     pair_mass_edges, phi_edges_rad, effective_best_binning,
 )
 from observable_extraction.core.conditional_likelihood import extract_likelihood_grid
+from observable_extraction.core.exposure_grid import ExposureGrid
 from observable_extraction.core.kinematics import project_all_pairs
 from observable_extraction.core.models import FluxExposure
 from observable_extraction.core.ratio_fit import extract_ratio_grid, binning_quality_key
@@ -51,6 +52,7 @@ def extract_sample(
     best_binning = effective_best_binning(estimator, best_binning)
     projections = project_all_pairs(events.proton, events.eta, events.pi0,
                                     azimuth_policy=azimuth_policy)
+    exposure_grid = ExposureGrid(exposures, energy_edges)
     output_points, ratio_objects, candidates, candidate_objects = [], [], [], []
     if estimator == "likelihood":
         binnings = {}
@@ -68,7 +70,7 @@ def extract_sample(
             results = extract_ratio_grid(
                 pair=pair, mass_gev=masses, phi_rad=phis,
                 beam_energy_gev=events.beam_energy_gev,
-                polarization=events.polarization, exposures=exposures,
+                polarization=events.polarization, exposures=exposure_grid,
                 energy_edges=energy_edges, phi_edges=edges,
                 workers=workers,
             )
@@ -104,7 +106,7 @@ def extract_sample(
             output_points.extend(
                 _likelihood_output_point(
                     sample_name, item, events=events, masses=masses,
-                    exposures=exposures, energy_edges=energy_edges,
+                    exposure_grid=exposure_grid,
                 )
                 for item in likelihood_results
             )
@@ -144,13 +146,13 @@ def _ratio_output_point(sample: str, result) -> OutputPoint:
 
 
 def _likelihood_output_point(
-    sample: str, result, *, events, masses, exposures, energy_edges,
+    sample: str, result, *, events, masses, exposure_grid: ExposureGrid,
 ) -> OutputPoint:
     point = result.point
     energy = events.beam_energy_gev
     energy_mask = (energy >= point.energy_low_gev) & (
         (energy < point.energy_high_gev)
-        | ((point.energy_bin == len(energy_edges) - 2) & (energy <= point.energy_high_gev))
+        | ((point.energy_bin == len(exposure_grid.edges) - 2) & (energy <= point.energy_high_gev))
     )
     mass_mask = (masses >= point.mass_low_gev) & (
         (masses < point.mass_high_gev)
@@ -159,12 +161,7 @@ def _likelihood_output_point(
     selected = energy_mask & mass_mask
     # Count the likelihood's own events and all exposure strata in its energy
     # bin, including when sparse phi bins cannot support a ratio fit.
-    selected_exposures = [
-        item for item in exposures.values()
-        if energy_bin_index(item.energy_gev, energy_edges) == point.energy_bin
-    ]
-    flux_vertical = float(sum(item.flux_vertical for item in selected_exposures))
-    flux_horizontal = float(sum(item.flux_horizontal for item in selected_exposures))
+    totals = exposure_grid.totals[point.energy_bin]
     return OutputPoint(
         sample=sample,
         estimator="likelihood",
@@ -174,12 +171,8 @@ def _likelihood_output_point(
         background_fraction=0.0,
         count_vertical=int(np.count_nonzero(selected & (events.polarization == 1))),
         count_horizontal=int(np.count_nonzero(selected & (events.polarization == 2))),
-        flux_vertical=flux_vertical,
-        flux_horizontal=flux_horizontal,
-        polarization_vertical=float(sum(
-            item.flux_vertical * item.polarization_vertical for item in selected_exposures
-        ) / flux_vertical) if flux_vertical else 0.0,
-        polarization_horizontal=float(sum(
-            item.flux_horizontal * item.polarization_horizontal for item in selected_exposures
-        ) / flux_horizontal) if flux_horizontal else 0.0,
+        flux_vertical=totals.flux_vertical,
+        flux_horizontal=totals.flux_horizontal,
+        polarization_vertical=totals.polarization_vertical,
+        polarization_horizontal=totals.polarization_horizontal,
     )

@@ -9,20 +9,18 @@ from graal_workflow.resources import configure_resources
 
 
 def test_preanalysis_stage_sources_cover_native_mc_pid():
+    from scripts import run_preanalysis
+
     repo = Path(__file__).resolve().parents[1]
     paths = workflow_paths.build_paths(workflow_paths.mode_config('production', repo))
     stage = models.Stage('preanalysis', ('python', str(repo / 'scripts/run_preanalysis.py')),
                          kind='preanalysis')
     sources = set(execution._stage_sources(paths, (stage,)))
-    expected = {repo / '01_pre_analysis/LegacyForwardPid.h'}
-    legacy = repo / 'docs/reference/fortran/prog/etadeu'
-    expected.update(legacy / relative for relative in (
-        'cut/proton_ow_sim.cut', 'cut/pion_ow_sim.cut', 'src/cut_2d.F',
-        'src/check_cut_2d_ow.F', 'src/track_forw_classify.F',
-        'src/define_cut_2d.F', 'include/out_cut2d.inc', 'include/etadeu_const.inc',
-        'cut/proton_bgo_sim.cut', 'cut/pion_bgo_sim.cut',
-        'src/check_cut_2d_bgo.F', 'src/track_centr_classify.F'))
+    expected = {repo / '01_pre_analysis/LegacyForwardPid.h', repo / '01_pre_analysis/PidBoundary.h',
+                *run_preanalysis._legacy_pid_sources(), *run_preanalysis._legacy_central_pid_sources()}
     assert expected <= sources
+    assert all(path.is_file() for path in expected)
+    assert not any(path.is_relative_to(repo / 'docs/reference/fortran') for path in sources)
 
 
 def test_budget_reaches_native_and_process_stages(tmp_path):

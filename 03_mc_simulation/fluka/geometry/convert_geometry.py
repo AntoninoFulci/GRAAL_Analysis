@@ -1233,6 +1233,10 @@ def adapt_native_deck(deck, materials, names, rows=None, aric_ownership=None, ax
 
 def convert(gdml_path, transport, output):
     import pyg4ometry as pg
+    if __package__:
+        from .assemble_input import sha256
+    else:
+        from assemble_input import sha256
 
     gdml = ET.parse(gdml_path)
     reference, materials, conditions = read_reference(transport)
@@ -1273,13 +1277,9 @@ def convert(gdml_path, transport, output):
         blackhole_id = list(freg.regionDict).index("BLKHOLE") + 1
         rows = [row for _, row in placements] + [dict(BLACKHOLE, region_id=blackhole_id)]
         csv_writer.writerows(sorted(rows, key=lambda row: row["region_id"]))
-    with gdml_path.open("rb") as stream:
-        gdml_hash = hashlib.file_digest(stream, "sha256").hexdigest()
-    with transport.open("rb") as stream:
-        transport_hash = hashlib.file_digest(stream, "sha256").hexdigest()
     provenance = {"placements": len(placements), "regions": len(rows), "sensitive": counts,
-                  "gdml_sha256": gdml_hash, "geant4_transport_sha256": transport_hash,
-                  "converter_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                  "gdml_sha256": sha256(gdml_path), "geant4_transport_sha256": sha256(transport),
+                  "converter_sha256": sha256(__file__),
                   "pyg4ometry": version("pyg4ometry"), "target": target,
                   "non_target_isotopes": "FLUKA natural elemental data",
                   "native_bodies": dict(Counter(re.findall(

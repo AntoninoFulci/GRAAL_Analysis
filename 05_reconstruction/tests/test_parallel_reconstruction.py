@@ -106,7 +106,46 @@ def test_parallel_matches_serial_rows_raw_identity_and_cutflow(tmp_path, groups,
     assert sorted(path.name for path in tmp_path.iterdir()) == ["parallel.root", "selected", "serial.root"]
 
 
-def test_worker_failure_preserves_existing_output_and_cleans_shards(tmp_path):
+@pytest.mark.parametrize("workers", [1, 2])
+@pytest.mark.parametrize("alias", ["same", "symlink", "hardlink"])
+def test_output_cannot_replace_input(tmp_path, workers, alias):
+    inputs = tmp_path / "selected"
+    inputs.mkdir()
+    source = inputs / "events.root"
+    _selected(source, (0, 2))
+    original = source.read_bytes()
+    destination = tmp_path / "output.root"
+    if alias == "symlink":
+        destination.symlink_to(source)
+    elif alias == "hardlink":
+        destination.hardlink_to(source)
+    else:
+        destination = source
+
+    with pytest.raises(ValueError, match="must not overwrite an input"):
+        run_reconstruction(RecoConfig(inputs, destination, workers=workers), ETA_PI0)
+    assert source.read_bytes() == original
+    assert destination.samefile(source)
+
+
+@pytest.mark.parametrize("workers", [1, 2])
+@pytest.mark.parametrize("name", ["bdt_stage1.json", "stage1_threshold.txt", "stage1_provenance.json"])
+def test_output_cannot_replace_stage1_artifact(tmp_path, workers, name):
+    inputs = tmp_path / "selected"
+    inputs.mkdir()
+    _selected(inputs / "events.root", (0, 2))
+    model = tmp_path / "model"
+    model.mkdir()
+    for artifact in ("bdt_stage1.json", "stage1_threshold.txt", "stage1_provenance.json"):
+        (model / artifact).write_bytes(b"original")
+    cfg = RecoConfig(inputs, model / name, workers=workers, model_dir=model, pairing_method="chi2")
+    with pytest.raises(ValueError, match="must not overwrite an input"):
+        run_reconstruction(cfg, ETA_PI0)
+    assert cfg.output_file.read_bytes() == b"original"
+
+
+@pytest.mark.parametrize("workers", [1, 2])
+def test_gate_failure_preserves_existing_output_and_cleans_up(tmp_path, workers):
     inputs = tmp_path/"selected"
     inputs.mkdir()
     _selected(inputs/"events.root", (0, 2, 3, 4))
@@ -117,10 +156,10 @@ def test_worker_failure_preserves_existing_output_and_cleans_shards(tmp_path):
     class BrokenGate:
         threshold = .5
         def scores_many(self, photons, protons, beams):
-            assert os.getpid() != parent_pid
+            assert (os.getpid() != parent_pid) == (workers > 1)
             raise RuntimeError("intentional worker failure")
 
-    config = RecoConfig(inputs, output, chi2_cut=1000, missing_mass_window=None, workers=2,
+    config = RecoConfig(inputs, output, chi2_cut=1000, missing_mass_window=None, workers=workers,
                         pairing_method="chi2")
     with pytest.raises(RuntimeError, match="intentional worker failure"):
         run_reconstruction(config, ETA_PI0, BrokenGate())

@@ -150,8 +150,12 @@ def compose(geometry, *, mode="photon", histories=None, seed=DEFAULT_SEED,
 
 
 def sha256(path):
+    """Keep the geometry and replay CLIs usable without an installed package."""
+    digest = hashlib.sha256()
     with Path(path).open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        while block := stream.read(1024 * 1024):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def _geometry_records(geometry):

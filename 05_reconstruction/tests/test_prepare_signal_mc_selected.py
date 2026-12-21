@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+import pytest
 import ROOT
 
 
@@ -35,6 +36,17 @@ def _write_signal_mc(path: Path) -> None:
         tree.Fill()
     tree.Write()
     output.Close()
+
+
+def test_signal_mc_cannot_replace_directory_containing_its_input(tmp_path):
+    from reconstruction.prepare_signal_mc_selected import prepare_signal_mc
+
+    source = tmp_path / "cache" / "eta_pi0_mc.root"
+    source.parent.mkdir()
+    source.write_text("original MC")
+    with pytest.raises(ValueError, match="output directory.*input"):
+        prepare_signal_mc(source, source.parent, threads=1)
+    assert source.read_text() == "original MC"
 
 
 def test_cli_writes_detector_like_h85_for_signal_reconstruction(tmp_path):

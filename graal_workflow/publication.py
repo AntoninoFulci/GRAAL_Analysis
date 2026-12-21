@@ -65,7 +65,9 @@ def organize_campaign_reports(campaign: Path) -> None:
             raise PipelineError(f'conflicting campaign reports for {target}')
         planned[target] = published
         old = target.read_bytes() if target.exists() else None
-        if old is not None and old != published and source.suffix != '.root':
+        if old is not None and source.samefile(target):
+            raise PipelineError(f'campaign report aliases its destination: {source} -> {target}')
+        if old is not None and old != published and source.name != 'istogrammi.root':
             raise PipelineError(f'conflicting campaign report: {source} -> {target}')
         previous[target] = old
     manifest = campaign / 'metadata/output_layout.json'

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
+from graal_common.io.filesystem import sha256_file as file_hash
 from graal_common.physics.channels import ETA_PI0_HYP
 from graal_common.physics.pairing import pairings
 from bdt_training.training.stage2_diagnostic import FEATURE_NAMES, candidate_features
@@ -40,11 +41,6 @@ GRID = tuple(ModelConfig(features, objective, trees, depth)
 def json_hash(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'),
                                      allow_nan=False).encode()).hexdigest()
-
-
-def file_hash(path):
-    with Path(path).open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def feature_schema(feature_set):

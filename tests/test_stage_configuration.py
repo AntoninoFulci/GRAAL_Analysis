@@ -58,6 +58,41 @@ def test_yaml_and_cli_paths_have_distinct_origins(tmp_path, monkeypatch):
     assert config.data['stages']['bdt']['uv']['hyperparams'] == Path.home() / 'parameters.json'
 
 
+@pytest.mark.parametrize("binding", ["structured", "legacy", "cli", "set"])
+@pytest.mark.parametrize("alias", ["campaign", "parent"])
+def test_campaign_output_alias_cannot_select_another_campaign(tmp_path, binding, alias):
+    from graal_workflow.models import PipelineError
+    from graal_workflow.paths import build_paths, mode_config, validate_test_output
+
+    original = tmp_path / "results_test/previous"
+    metadata = original / "metadata"
+    metadata.mkdir(parents=True)
+    (metadata / "pipeline_commands.log").write_text("previous run")
+    if alias == "campaign":
+        linked = original.with_name("alias")
+        linked.symlink_to(original, target_is_directory=True)
+    else:
+        linked = tmp_path / "alternate/previous"
+        linked.parent.symlink_to(original.parent, target_is_directory=True)
+    folder = tmp_path / "config"
+    folder.mkdir()
+    relative = str(Path("..") / linked.relative_to(tmp_path))
+    values = configuration()
+    overrides = []
+    if binding == "legacy":
+        values = {"mode": "test_data", "output_dir": relative}
+    elif binding == "structured":
+        values["campaign"]["output_dir"] = relative
+    elif binding == "cli":
+        overrides = ["--output-dir", str(linked)]
+    else:
+        overrides = ["--set", f"campaign.output_dir={linked}"]
+    args = parse_args([str(write_config(folder, values)), *overrides])
+    paths = build_paths(mode_config(args.mode, tmp_path), args.output_dir)
+    with pytest.raises(PipelineError, match="symlink"):
+        validate_test_output(paths)
+
+
 def test_reconstruction_pairing_defaults_and_profile_override(tmp_path):
     values = configuration()
     values['stages']['reconstruction']['uv'] = {'stage2_model_dir': 'ranker'}

@@ -4,11 +4,23 @@ import json
 import shutil
 
 import pytest
+import numpy as np
 import ROOT
 import uproot
 import awkward as ak
 
 from scripts import run_preanalysis
+
+
+@pytest.mark.parametrize('branch', ['RunNumber', 'Polarization'])
+def test_shard_rejects_misassigned_events_with_unchanged_total(branch):
+    raw = dict(Idrun=np.array([811, 811, 812]), Ipol=np.array([1, 1, 2]),
+               Ncstrip=np.array([1, 0, 2]))
+    converted = dict(RunNumber=np.array([811, 812]), Polarization=np.array([1, 2]))
+    run_preanalysis._validate_tagged_states(raw, converted)
+    converted[branch] = converted[branch][::-1]
+    with pytest.raises(ValueError, match=branch):
+        run_preanalysis._validate_tagged_states(raw, converted)
 
 
 def _empty_h70(path, metadata=None):

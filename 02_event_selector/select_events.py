@@ -18,7 +18,7 @@ from pathlib import Path
 
 import ROOT
 
-from graal_common.io.filesystem import atomic_output_directory
+from graal_common.io.filesystem import atomic_output_directory, ensure_output_preserves_inputs
 
 INPUT_TREE = "h80"   # written by 01_pre_analysis/PreAnalysis.C
 OUTPUT_TREE = "h85"  # read by 05_reconstruction/runtime/reco_core.py
@@ -135,12 +135,6 @@ def run(
         raise ValueError("threads must be at least 1")
     if Path(pattern).name != pattern:
         raise ValueError("pattern must be a basename glob without directories")
-    if ROOT.IsImplicitMTEnabled():
-        ROOT.DisableImplicitMT()
-    if threads > 1:
-        ROOT.EnableImplicitMT(threads)
-    print(f"RDataFrame implicit multithreading: {threads} threads")
-
     root_files = sorted(
         path
         for path in input_dir.glob(pattern)
@@ -163,6 +157,13 @@ def run(
             "Refusing to let the reconstruction run against stale files already in "
             f"{str(output_dir)!r}."
         )
+
+    ensure_output_preserves_inputs(output_dir, root_files)
+    if ROOT.IsImplicitMTEnabled():
+        ROOT.DisableImplicitMT()
+    if threads > 1:
+        ROOT.EnableImplicitMT(threads)
+    print(f"RDataFrame implicit multithreading: {threads} threads")
 
     with atomic_output_directory(output_dir) as staging:
         for input_path in root_files:

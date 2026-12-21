@@ -89,12 +89,11 @@ class BeamSpectrum:
 
     @classmethod
     def load(cls, path: str | Path) -> "BeamSpectrum":
-        d = np.load(path)
-        return cls(edges=d["edges"], density=d["density"])
+        with np.load(path) as d:
+            return cls(edges=d["edges"], density=d["density"])
 
 
-def _density(E: np.ndarray, edges: np.ndarray) -> np.ndarray:
-    counts, _ = np.histogram(E, bins=edges)
+def _normalized_density(counts: np.ndarray, edges: np.ndarray) -> np.ndarray:
     total = counts.sum()
     if total == 0:
         raise ValueError("no events inside the spectrum range")
@@ -107,7 +106,8 @@ def from_energies(
     range_: tuple[float, float] = DEFAULT_RANGE,
 ) -> BeamSpectrum:
     edges = np.linspace(range_[0], range_[1], bins + 1)
-    return BeamSpectrum(edges=edges, density=_density(E, edges))
+    counts, _ = np.histogram(E, bins=edges)
+    return BeamSpectrum(edges=edges, density=_normalized_density(counts, edges))
 
 
 def read_beam_energies(path: str | Path, tree: str = trees.AUTO) -> np.ndarray:
@@ -215,12 +215,14 @@ def reweight(
     counts, _ = np.histogram(reference, bins=target.edges)
     reliable = counts >= min_mc_per_bin
 
-    density = np.where(reliable, _density(reference, target.edges), 0.0)
-    mc = BeamSpectrum(edges=target.edges, density=density)
-
-    numerator = target.pdf(mc_beam_E)
-    denominator = mc.pdf(mc_beam_E)
-    return np.where(denominator > 0, numerator / np.maximum(denominator, 1e-12), 0.0)
+    # Both spectra share the same grid. Compute each bin's ratio once and
+    # reuse the PDF lookup's inclusive upper edge and out-of-range handling.
+    density = _normalized_density(counts, target.edges)
+    ratios = np.divide(
+        target.density, np.maximum(density, 1e-12),
+        out=np.zeros_like(density), where=reliable & (density > 0),
+    )
+    return BeamSpectrum(edges=target.edges, density=ratios).pdf(mc_beam_E)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

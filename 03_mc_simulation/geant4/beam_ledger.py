@@ -4,7 +4,6 @@ The all-event denominator is the exported generator cohort, including events wit
 no detector hits. Native input identity and recorded primaries prove the binding;
 matching event counts alone never authorize attaching generator information.
 """
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -15,6 +14,7 @@ import numpy as np
 import uproot
 
 from mc_simulation.geant4.central import sha256
+from mc_simulation.geant4.run import digest as replay_digest
 from mc_simulation.geant4.tagger import _table
 from mc_simulation.geant4.trigger import _strict_json
 from mc_simulation.geant4.root_output import read_transport_summary
@@ -150,8 +150,7 @@ def _binding(transport, truth, watched, *, allow_fluka=True):
         _ordered(source, count)
         _require(np.all(source['aborted'] == 0), 'Aborted replay events are unsupported')
         if mode == 'root_replay':
-            with truth.open('rb') as stream:
-                digest = hashlib.file_digest(stream, 'md5').hexdigest()
+            digest = replay_digest(truth, 'md5')
             _require(summary.get('replay_input_path') == str(truth)
                      and summary.get('replay_input_md5') == digest
                      and str(root['input_source']) == str(truth) and str(root['input_md5']) == digest,

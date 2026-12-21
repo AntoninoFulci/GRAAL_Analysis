@@ -5,7 +5,6 @@ This runs the transport test, not digitization, clustering or h85 selection.
 Default truth/vertices are the existing 128-origin period-specific pilot.
 """
 import argparse
-import hashlib
 import json
 import math
 import os
@@ -17,15 +16,10 @@ import sys
 import time
 
 sys.dont_write_bytecode = True
-from geometry.assemble_input import prepare_replay
+from geometry.assemble_input import prepare_replay, sha256 as sha
 
 MODULE = Path(__file__).resolve().parent
 REPO = MODULE.parents[1]
-
-
-def sha(path):
-    with Path(path).open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def save(path, record):

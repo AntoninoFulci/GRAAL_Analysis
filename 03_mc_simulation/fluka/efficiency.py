@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-import hashlib
 import json
 from pathlib import Path
 from statistics import NormalDist
@@ -225,8 +224,8 @@ def paired_difference(fluka, geant4, *, seed, replicates=10000):
 
 
 def sha256(path):
-    with Path(path).open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
+    from graal_common.io.filesystem import sha256_file
+    return sha256_file(path)
 
 
 def _metadata(path, key='metadata'):

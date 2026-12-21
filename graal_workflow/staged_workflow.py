@@ -21,7 +21,7 @@ from .paths import (pipeline_lock, prepare_output_dirs, validate_test_output,
                     validate_production_output, _replace_test_output, _writable_ancestor)
 from .publication import organize_campaign_reports
 from .report_manifest import complete_campaign
-from .resources import bounded_runner
+from .resources import bounded_runner, preanalysis_sources
 from .stage_configuration import StageConfiguration, PROFILE_STAGES, COMMON_STAGES
 from .stage_inputs import validate_product
 from .stage_planning import CampaignPlan, build_stage_plan
@@ -254,8 +254,7 @@ def _validate_raw(plan):
             cache.validate_root(path, 'h70', (), nonempty=False)
     except Exception as exc:
         raise PipelineError(f'inputs.raw_dir: invalid h70 input: {exc}') from exc
-    for name in ('PreAnalysis.C', 'PreAnalysis.h', 'RawTrackContract.h', 'CutManager.h'):
-        path = plan.paths.repo_root / '01_pre_analysis' / name
+    for path in preanalysis_sources(plan.paths.repo_root):
         if not path.is_file():
             raise PipelineError(f'preanalysis source not found: {path}')
 

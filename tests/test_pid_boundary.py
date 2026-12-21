@@ -267,6 +267,38 @@ def test_ambiguous_adapter_decision_is_contract_error(tmp_path, raw):
             assert 'h80' not in f or f['h80'].num_entries == 0
 
 
+@pytest.mark.parametrize('bad_branch,missing', [
+    ('Eclusc_track', True), ('Phi_trf', False), ('Ipol', False)
+])
+def test_historical_pid_checks_each_input_before_output(tmp_path, raw, bad_branch, missing):
+    fixture_h70(raw / '1998_uv/run1322.root', **{('omit' if missing else 'incompatible'): bad_branch})
+    output = tmp_path / 'must-not-exist.root'
+    run_macro(tmp_path / 'run', setup(raw) + f'''
+      try {{ PreAnalysis({json.dumps(str(raw / "1998_uv/*.root"))}, {json.dumps(str(output))}); }}
+      catch (const std::runtime_error& error) {{
+         if (std::string(error.what()).find("{bad_branch}") != std::string::npos) return;
+         throw;
+      }}
+      throw std::runtime_error("bad h70 accepted");''')
+    assert not output.exists()
+
+
+def test_preanalysis_refuses_output_alias_of_input(tmp_path, raw):
+    source = raw / '1998_uv/run1321.root'
+    original = source.read_bytes()
+    output = tmp_path / 'alias.root'
+    output.symlink_to(source)
+    run_macro(tmp_path / 'run', setup(raw) + f'''
+      try {{ PreAnalysis({json.dumps(str(source))}, {json.dumps(str(output))}); }}
+      catch (const std::runtime_error& error) {{
+         if (std::string(error.what()).find("overlaps") != std::string::npos) return;
+         throw;
+      }}
+      throw std::runtime_error("input alias accepted as output");''')
+    assert output.is_symlink()
+    assert source.read_bytes() == original
+
+
 def test_historical_policy_does_not_require_ml_timing(tmp_path, raw):
     # Break caught: introducing a new input-schema obligation in the historical route.
     fixture_h70(raw / '1998_uv/run1321.root', omit='T_bar_track')

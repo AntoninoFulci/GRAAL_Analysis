@@ -39,7 +39,10 @@ def bins(tmp_path_factory):
 
 @pytest.fixture(scope='module')
 def tables():
-    spec=importlib.util.spec_from_file_location('forward_config',G4/'forward_config.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+    # The Fortran parser belongs to the offline oracle, outside the runtime profiles.
+    spec = importlib.util.spec_from_file_location('forward_config', G4/'tests/reference_import/forward_config.py')
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
     source=(ROOT/'docs/reference/fortran/prog/prean/src/blockdata.F').read_text()
     return dict(theta=m._table(source,'TET',15),phi=m._table(source,'PHI',32),volume=m._table(source,'VOL',15))
 

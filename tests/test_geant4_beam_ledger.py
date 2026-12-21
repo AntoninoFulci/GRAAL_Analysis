@@ -85,6 +85,29 @@ def mutate_native(path, table=None, mutate=None, meta_mutate=None):
         for name,text in objects.items(): root[name]=text
 
 
+def test_fluka_export_preserves_truth_and_transport_hashes_on_python310(tmp_path, monkeypatch):
+    from mc_simulation.fluka.source.export_primaries import export
+
+    transport, truth, _ = build_replay_inputs(tmp_path / "input", count=1)
+
+    def add_vertex(types, rows):
+        for field in ("x_mm", "y_mm", "z_mm", "time_ns"):
+            types[field] = "float64"
+            for row in rows:
+                row[field] = 0.
+
+    mutate_native(transport, "primaries", add_vertex)
+    with uproot.update(transport) as root:
+        types = dict(run="int32", event="int32", x_mm="float64", y_mm="float64", z_mm="float64")
+        root.mktree("vertices", types).extend({k: np.zeros(1, dtype=t) for k, t in types.items()})
+
+    monkeypatch.delattr(hashlib, "file_digest", raising=False)
+    report = export(truth, transport, tmp_path / "primaries.dat", "eta_pi0")
+    assert report["truth_sha256"] == sha256(truth)
+    assert report["transport_sha256"] == sha256(transport)
+    assert report["verified_geant4_primary_rows"] == 5
+
+
 @pytest.mark.parametrize('compact', [False, True])
 def test_binding_preserves_prefix_denominator_and_zero_hit_events(tmp_path, compact):
     transport,truth,source=build_replay_inputs(tmp_path/'input')

@@ -15,7 +15,7 @@ from graal_common.physics.channels import get_channel
 from graal_common.physics.energy_binning import EnergyBinning, load_energy_config
 from observable_extraction.core.binning import PHI_BIN_CHOICES, effective_best_binning
 from observable_extraction.core.kinematics import AZIMUTH_POLICIES
-from .configuration import _ConfigLoader, read_config
+from .configuration import _ConfigLoader, _campaign_output_path, read_config
 from .models import PROFILE_PATTERNS, UV_CHANNELS, VIS_CHANNELS
 
 
@@ -74,8 +74,8 @@ def _field(value: Any, default: Any, key: str, base: Path):
     if default is None or isinstance(default, Path):
         if not isinstance(value, (str, Path)) or not str(value).strip():
             _error(key, 'must be a nonempty path; omit optional fields instead of null')
-        path = Path(value).expanduser()
-        return (base / path).resolve() if not path.is_absolute() else path.resolve()
+        path = base / Path(value).expanduser()
+        return _campaign_output_path(path) if key == 'campaign.output_dir' else path.resolve()
     expected = type(default)
     if expected is float:
         if type(value) not in (int, float) or not math.isfinite(value):

@@ -116,7 +116,7 @@ def run(args):
                                "No comparison to publication or claim of improved physics precision."])
     if source_before != file_identities(code_paths):
         raise RuntimeError("source changed during study; rerun after concurrent edits settle")
-    with atomic_output_directory(args.output_dir) as output:
+    with atomic_output_directory(args.output_dir, overwrite=False) as output:
         (output / "comparison.json").write_text(json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n")
         np.savez_compressed(output / "paired_replicas.npz", values=replica_values,
                             keys=np.array(replica_keys), run_draws=np.array(run_draws))

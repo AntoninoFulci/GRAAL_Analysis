@@ -21,7 +21,7 @@ import sys
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from graal_common.io.filesystem import atomic_output_directory
+from graal_common.io.filesystem import atomic_output_directory, sha256_file as _sha256
 from graal_common.parallel import available_cpus, thread_environment, validate_workers
 from graal_workflow.artifact_manifest import inventory, source_fingerprint
 
@@ -35,14 +35,6 @@ PID_FEATURES = {'central': (('energy', 'GeV'), ('dedx', 'MeV'), ('tof', 'ns')),
 PID_REGIONS = {'central': {13, 14}, 'forward': {6, 7}}
 PID_ROUTE_COUNTS = ('ml_proton', 'ml_pion', 'fallback_unsupported_domain',
                     'fallback_ambiguous_score', 'fallback_invalid_signal')
-
-
-def _sha256(path):
-    digest = hashlib.sha256()
-    with Path(path).open('rb') as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b''):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _require_pid(condition, detail):
@@ -370,6 +362,16 @@ def _candidate_counts(shard, models, states):
     return rows
 
 
+def _validate_tagged_states(raw, converted):
+    """Each shard preserves h70 order after discarding events without a tagger."""
+    import numpy as np
+
+    tagged = raw['Ncstrip'] > 0
+    for source, target in (('Idrun', 'RunNumber'), ('Ipol', 'Polarization')):
+        if not np.array_equal(raw[source][tagged], converted[target]):
+            raise ValueError(f'h80 {target} differs from tagged h70 {source}')
+
+
 def _convert(task):
     source, target, raw_root, cuts, scratch, forward_pid_policy, central_pid_policy = task[:7]
     models = task[7] if len(task) > 7 else {}
@@ -409,9 +411,11 @@ def _convert(task):
         with uproot.open(target) as file:
             written = int(file['h80'].num_entries)
             skipped = int(file['preanalysis_skipped_no_tagger'].member('fVal'))
+            converted = file['h80'].arrays(['RunNumber', 'Polarization'], library='np')
         with uproot.open(source) as file:
             inputs = int(file['h70'].num_entries)
             arrays = file['h70'].arrays(['Idrun', 'Ipol', 'Ncstrip'], library='np')
+            _validate_tagged_states(arrays, converted)
             import numpy as np
             pairs = np.column_stack((arrays['Idrun'], arrays['Ipol']))
             states = []

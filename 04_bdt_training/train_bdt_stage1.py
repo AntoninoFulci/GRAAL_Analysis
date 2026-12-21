@@ -28,6 +28,7 @@ import json
 import numpy as np
 from pathlib import Path
 
+from graal_common.io.filesystem import sha256_file
 from graal_common.physics.channels import TAGGER_FWHM_GEV, TAGGER_SIGMA_GEV
 from graal_common.stage1.artifacts import (
     MODEL_FILE,
@@ -118,8 +119,7 @@ def train(
     if detector is not None:
         if dataset.rows is None or dataset.rows.split is None:
             raise ValueError("Geant4 training requires stored grouped splits")
-        with open(features_path, "rb") as source:
-            dataset_hash = hashlib.file_digest(source, "sha256").hexdigest()
+        dataset_hash = sha256_file(features_path)
         groups = sorted(zip(dataset.split_origins.tolist(), dataset.split_assignment.tolist(), dataset.split_channels.tolist()))
         split_hash = hashlib.sha256(json.dumps(groups, separators=(",", ":")).encode()).hexdigest()
         detector = {**detector, "dataset_sha256": dataset_hash, "split_sha256": split_hash}

@@ -3,7 +3,6 @@ import argparse
 from array import array
 from collections import defaultdict
 import csv
-from hashlib import file_digest
 from itertools import groupby
 import json
 import math
@@ -12,6 +11,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import uproot
+
+from graal_common.io.filesystem import sha256_file as sha256
+from mc_simulation.geant4.response_data import load_profile, verify_sources
 
 SCORER = "graal_fluka_scoring_v2"
 LEGACY_SCORER = "graal_fluka_scoring_v1"
@@ -33,17 +35,11 @@ ROLES = ("", "bgo", "barrel", "tof_h", "tof_v", "shower", "cyl_surface_1", "cyl_
 PDG = {1: 2212, 7: 22}
 CENTRAL = {6, 7, 10, 11}
 GUSTEP = "laggen/src/gustep.F"
-from mc_simulation.geant4.response_data import load_profile, verify_sources
 
 
 def require(condition, message):
     if not condition:
         raise ValueError(message)
-
-
-def sha256(path):
-    with path.open("rb") as stream:
-        return file_digest(stream, "sha256").hexdigest()
 
 
 def rows(root, name, fields):

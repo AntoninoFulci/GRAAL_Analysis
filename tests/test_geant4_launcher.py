@@ -1,4 +1,5 @@
 """Portable launcher failures must preserve inputs and fail before building."""
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -8,6 +9,24 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "03_mc_simulation/geant4/run.py"
+
+
+def test_root_replay_hashes_truth_in_bounded_memory(tmp_path, monkeypatch):
+    from mc_simulation.geant4 import run
+
+    data = b"truth" * 250_000
+    path = tmp_path / "truth.root"
+    path.write_bytes(data)
+    truth = dict(schema_version=2, events=1, truth_root_sha256=hashlib.sha256(data).hexdigest())
+    summary = dict(events=1, source_mode="root_replay", input_source=str(path),
+                   input_md5=hashlib.md5(data).hexdigest())
+    monkeypatch.setattr(run, "validate_truth", lambda directory: truth)
+    monkeypatch.setattr(Path, "read_bytes", lambda self: pytest.fail("unbounded truth read"))
+    run.validate_replay_completion(truth, path, summary)
+    with pytest.raises(ValueError, match="identity"):
+        run.validate_replay_completion(truth, path, dict(summary, input_md5="0" * 32))
+    with pytest.raises(ValueError, match="truth manifest"):
+        run.validate_replay_completion(dict(truth, truth_root_sha256="0" * 64), path, summary)
 
 
 @pytest.mark.parametrize("storage", [None, "full", "compact"])

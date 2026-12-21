@@ -15,7 +15,7 @@ from calibration.run_manifest import validate_manifest
 from calibration.run_quality import load_run_quality
 from reconstruction.runtime.provenance import file_identities
 from graal_common.physics.beam_profiles import get_beam_profile
-from graal_common.io.filesystem import atomic_output_directory
+from graal_common.io.filesystem import atomic_output_directory, ensure_output_preserves_inputs
 from graal_common.parallel import validate_workers
 from graal_common.physics.energy_binning import energy_binning_from_args
 from observable_extraction.extraction import extract_sample
@@ -191,6 +191,15 @@ def run_periods(args) -> int:
         if set(map(int, inputs[broad_key].run_number)) - runs:
             raise ValueError("sideband input runs outside inclusive universe")
         paths.extend([args.sideband, args.signal_mc])
+    # Publication replaces the complete directory. Check original input names
+    # as well as symlink targets before resolving paths for provenance.
+    paths.append(Path(getattr(args, "run_quality", None) or quality["path"]))
+    if getattr(args, "energy_config", None) is not None:
+        paths.append(args.energy_config)
+    bootstrap_manifest = getattr(args, "bootstrap_universe_manifest", None)
+    if bootstrap_manifest is not None and Path(bootstrap_manifest).is_file():
+        paths.append(bootstrap_manifest)
+    ensure_output_preserves_inputs(args.output_dir, paths)
     flux_audit = {"_run_quality": quality}
     exposures = load_exposures(args.flux_file, manifest_path=args.run_manifest, run_numbers=runs,
                               polarization_model=profile.polarization, target=profile.target,
@@ -198,7 +207,6 @@ def run_periods(args) -> int:
                               audit=flux_audit, allow_empty=True, run_quality=quality)
     if {key[0] for key in exposures} - runs:
         raise ValueError("exposures outside inclusive run universe")
-    paths.append(Path(quality["path"]))
     identities = file_identities(set(paths))
     campaign = str(args.output_dir.resolve())
     all_periods = sorted({record.source_period for record in records

@@ -1,4 +1,4 @@
-"""Apply one CPU budget to existing pipeline commands."""
+"""Resolve runtime sources and apply the CPU budget to pipeline commands."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -10,6 +10,18 @@ from pathlib import Path
 from graal_common.parallel import thread_environment, validate_workers
 from .logging import run_streamed
 from .models import ArtifactGroup, PipelinePlan, PipelineError, Stage
+
+
+def preanalysis_sources(repo_root: Path) -> tuple[Path, ...]:
+    """Freeze both PID routes because auto resolves the producer per acquisition."""
+    native = repo_root / "01_pre_analysis"
+    contours = repo_root / "data/mc_pid/etadeu_v1"
+    return (
+        *(native / name for name in ("PreAnalysis.C", "PreAnalysis.h", "RawTrackContract.h",
+                                     "CutManager.h", "LegacyForwardPid.h", "PidBoundary.h")),
+        *(contours / name for name in ("proton_ow_sim.json", "pion_ow_sim.json",
+                                       "proton_bgo_sim.json", "pion_bgo_sim.json")),
+    )
 
 
 def installed_package_sources(package_name: str) -> tuple[Path, ...]:

@@ -7,12 +7,13 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-import hashlib
 import json
 from pathlib import Path
 import time
 
 import numpy as np
+
+from graal_common.io.filesystem import sha256_file as sha
 
 
 def validate_origin_split(origins, split, full_origins, full_split):
@@ -51,11 +52,6 @@ def paired_accuracy(baseline_correct, candidate_correct):
                 mcnemar_exact_p=float(binomtest(recovered, discordant, .5).pvalue) if discordant else 1.,
                 recovered=recovered, spoiled=spoiled,
                 both_correct=int((a & b).sum()), both_wrong=int((~a & ~b).sum()))
-
-
-def sha(path):
-    with Path(path).open('rb') as f:
-        return hashlib.file_digest(f, 'sha256').hexdigest()
 
 
 def nominal_selection(data, choices):

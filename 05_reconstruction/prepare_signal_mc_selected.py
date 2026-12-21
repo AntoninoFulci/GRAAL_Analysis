@@ -10,7 +10,7 @@ import tempfile
 
 import ROOT
 
-from graal_common.io.filesystem import atomic_output_directory
+from graal_common.io.filesystem import atomic_output_directory, ensure_output_preserves_inputs
 
 
 INPUT_TREE = "mc"
@@ -84,6 +84,7 @@ def prepare_signal_mc(input_file: Path, output_dir: Path, threads: int) -> Path:
     if threads <= 0:
         raise ValueError("--threads must be positive")
 
+    ensure_output_preserves_inputs(output_dir, (input_file,))
     entries = _validate_source(input_file)
     print(f"Signal MC input: {input_file}")
     print(f"Input events: {entries}")

@@ -37,15 +37,17 @@ using std::vector;
 namespace {
 // Check the embedded producer identity, including for empty or untagged files.
 // Run numbers identify acquisition conditions, not whether events are simulated.
-bool UseLegacyPid(TChain* chain, const std::string& requested, const std::string& mc_policy) {
-   if (requested != "auto" && requested != "data_period" && requested != mc_policy && requested != "ml")
-      throw std::invalid_argument("Unknown PID policy: " + requested);
+bool PreflightInputs(TChain* chain, const std::string& output, bool central_ml) {
+   const bool output_exists = std::filesystem::exists(output);
    int kind = -1;
    TIter next(chain->GetListOfFiles());
    while (auto* element = dynamic_cast<TChainElement*>(next())) {
+      if (output_exists && std::filesystem::equivalent(output, element->GetTitle()))
+         throw std::runtime_error("PreAnalysis output overlaps h70 input: " + output);
       std::unique_ptr<TFile> source(TFile::Open(element->GetTitle(), "READ"));
       if (!source || source->IsZombie())
          throw std::runtime_error("Cannot inspect h70 producer identity");
+      graal_raw_tracks::CheckSchema(dynamic_cast<TTree*>(source->Get("h70")), central_ml);
       bool is_mc = false;
       if (auto* marker = source->Get("metadata")) {
          auto* text = dynamic_cast<TObjString*>(marker);
@@ -58,45 +60,19 @@ bool UseLegacyPid(TChain* chain, const std::string& requested, const std::string
          throw std::runtime_error("Mixed data and MC h70 inputs are not supported");
       kind = is_mc;
    }
-   if (requested == mc_policy && kind != 1)
+   if (kind == -1) throw std::runtime_error("No h70 input files");
+   return kind == 1;
+}
+
+bool UseLegacyPid(bool is_mc, const std::string& requested, const std::string& mc_policy) {
+   if (requested != "auto" && requested != "data_period" && requested != mc_policy && requested != "ml")
+      throw std::invalid_argument("Unknown PID policy: " + requested);
+   if (requested == mc_policy && !is_mc)
       throw std::runtime_error("Legacy MC PID requires Geant4 h70 producer metadata");
-   return requested == mc_policy || (requested == "auto" && kind == 1);
+   return requested == mc_policy || (requested == "auto" && is_mc);
 }
 
-void CheckMlSchema(TTree* tree, bool central, bool forward) {
-   if (!tree) throw std::runtime_error("Missing h70 tree for ML PID");
-   struct Field { const char* name; const char* type; const char* count; };
-   const auto check = [&](const Field& f) {
-      auto* leaf = tree->GetLeaf(f.name);
-      if (!leaf || std::string(leaf->GetTypeName()) != f.type || leaf->GetLenStatic() != 1 ||
-          std::string(leaf->GetLeafCount() ? leaf->GetLeafCount()->GetName() : "") != f.count)
-         throw std::runtime_error(std::string("Missing/incompatible ML PID branch: ") + f.name);
-   };
-   check({"Idrun", "UInt_t", ""});
-   if (central) {
-      check({"Nass_3", "Int_t", ""});
-      check({"Itipo_track", "Int_t", "Nass_3"});
-      for (const auto* name : {"Eclusc_track", "Dedx_track", "T_bar_track", "Thet_centr_track", "Phi_centr_track"})
-         check({name, "Float_t", "Nass_3"});
-   }
-   if (forward) {
-      check({"Nparf", "Int_t", ""});
-      check({"N_traf", "Int_t", ""});
-      check({"Index_trf", "UChar_t", "Nparf"});
-      check({"Iass_trf", "UChar_t", "N_traf"});
-      for (const auto* name : {"Tof_trf", "De_trf", "Theta_trf", "Phi_trf"})
-         check({name, "Float_t", "Nparf"});
-   }
-}
-
-void PreflightMlSchema(TChain* chain, bool central, bool forward) {
-   if (!central && !forward) return;
-   TIter next(chain->GetListOfFiles());
-   while (auto* element = dynamic_cast<TChainElement*>(next())) {
-      std::unique_ptr<TFile> source(TFile::Open(element->GetTitle(), "READ"));
-      if (!source || source->IsZombie()) throw std::runtime_error("Cannot inspect ML h70 schema");
-      CheckMlSchema(dynamic_cast<TTree*>(source->Get("h70")), central, forward);
-   }
+void EnableMlBranches(TChain* chain, bool central, bool forward) {
    // A direct Loop call may have used EnableOnly without the new timing signal.
    // Enable all populated Candidate signals after validating each source schema.
    if (central)
@@ -161,15 +137,17 @@ void PreAnalysis::Loop(std::string output_file, const std::string& forward_pid_p
                        const std::string& mc_cut_directory, const std::string& central_pid_policy,
                        const graal::pid::Adapter* central_ml, const graal::pid::Adapter* forward_ml) {
 
+   if (!fChain || !h70chain) throw std::runtime_error("Missing h70 chain");
    graal::pid::ValidatePolicyAdapter(central_pid_policy, central_ml);
    graal::pid::ValidatePolicyAdapter(forward_pid_policy, forward_ml);
-   PreflightMlSchema(h70chain, central_ml != nullptr, forward_ml != nullptr);
+   const bool is_mc = PreflightInputs(h70chain, output_file, central_ml != nullptr);
+   EnableMlBranches(h70chain, central_ml != nullptr, forward_ml != nullptr);
    const bool central_needs_contours = !central_ml || central_ml->uses_historical_fallback;
    const bool forward_needs_contours = !forward_ml || forward_ml->uses_historical_fallback;
    PidDecisionAudit pid_audit;
 
-   const bool use_mc_pid = UseLegacyPid(h70chain, forward_pid_policy, "legacy_mc_etadeu_ow");
-   const bool use_central_mc_pid = UseLegacyPid(h70chain, central_pid_policy, "legacy_mc_etadeu_bgo");
+   const bool use_mc_pid = UseLegacyPid(is_mc, forward_pid_policy, "legacy_mc_etadeu_ow");
+   const bool use_central_mc_pid = UseLegacyPid(is_mc, central_pid_policy, "legacy_mc_etadeu_bgo");
    std::unique_ptr<graal::legacy_pid::ForwardPid> mc_pid;
    std::unique_ptr<graal::legacy_pid::CentralPid> central_mc_pid;
    std::string resolved_mc_cut_directory;
@@ -199,7 +177,8 @@ void PreAnalysis::Loop(std::string output_file, const std::string& forward_pid_p
    vector<unsigned char> raw_index_trf, raw_iass_trf;
 
    // Create output file and tree
-   TFile *dati = new TFile(output_file.c_str(), "RECREATE");
+   auto dati = std::make_unique<TFile>(output_file.c_str(), "RECREATE");
+   if (dati->IsZombie()) throw std::runtime_error("Cannot create h80 output: " + output_file);
    TTree *output_tree = new TTree("h80", "Graal data Analysis");
 
  
@@ -263,13 +242,6 @@ void PreAnalysis::Loop(std::string output_file, const std::string& forward_pid_p
    output_tree->Branch("RawSourceFile", &raw_source_file);
    output_tree->Branch("RawSourceEntry", &raw_source_entry, "RawSourceEntry/L");
 
-   // Check to see if we have a chain
-   if (fChain == nullptr) {
-      std::cerr << "PreAnalysis::Loop - fChain is null, nothing to do." << std::endl;
-      delete dati;
-      return;
-   }
-
    Long64_t nentries = fChain->GetEntriesFast();
    Long64_t skipped_no_tagger = 0;
    int raw_schema_tree = -1;
@@ -281,8 +253,7 @@ void PreAnalysis::Loop(std::string output_file, const std::string& forward_pid_p
       // Read counts before GetEntry can write past the generated fixed arrays.
       auto *raw_tree = fChain->GetTree();
       if (raw_schema_tree != fChain->GetTreeNumber()) {
-         graal_raw_tracks::CheckSchema(raw_tree);
-         if (central_ml || forward_ml) CheckMlSchema(raw_tree, central_ml != nullptr, forward_ml != nullptr);
+         graal_raw_tracks::CheckSchema(raw_tree, central_ml != nullptr);
          raw_schema_tree = fChain->GetTreeNumber();
       }
       if (raw_tree->GetBranch("Ncstrip")->GetEntry(ientry) <= 0)
@@ -539,12 +510,14 @@ void PreAnalysis::Loop(std::string output_file, const std::string& forward_pid_p
       }
 
       // Basic event selection and fill of the output tree
-      output_tree->Fill();
+      if (output_tree->Fill() < 0)
+         throw std::runtime_error("Cannot fill h80 output: " + output_file);
    }
 
    dati->cd();
-   output_tree->Write("", TObject::kOverwrite);  // reuse the key, avoid extra ;N cycles
-   TParameter<Long64_t>("preanalysis_skipped_no_tagger", skipped_no_tagger).Write();
+   if (output_tree->Write("", TObject::kOverwrite) <= 0 ||
+       TParameter<Long64_t>("preanalysis_skipped_no_tagger", skipped_no_tagger).Write() <= 0)
+      throw std::runtime_error("Cannot write h80 output: " + output_file);
    // Direct ROOT use must also declare the policy. The Python launcher adds
    // full source/input SHA256 identities and run counters when merging shards.
    nlohmann::json pid = {{"name", use_mc_pid ? "legacy_mc_etadeu_ow" : "data_period"},
@@ -568,10 +541,14 @@ void PreAnalysis::Loop(std::string output_file, const std::string& forward_pid_p
                                       {"forward_pid_policy", pid}, {"central_pid_policy", central_pid}};
    if ((central_ml && central_ml->uses_historical_fallback) || (forward_ml && forward_ml->uses_historical_fallback))
       provenance["pid_candidate_counts"] = pid_audit.Records();
-   TNamed("preanalysis_provenance", provenance.dump().c_str()).Write();
-   std::cout << "PreAnalysis: written=" << output_tree->GetEntries()
-             << " skipped_no_tagger=" << skipped_no_tagger << std::endl;
+   if (TNamed("preanalysis_provenance", provenance.dump().c_str()).Write() <= 0)
+      throw std::runtime_error("Cannot write h80 provenance: " + output_file);
+   const auto written = output_tree->GetEntries();
    dati->Close();
+   if (dati->TestBit(TFile::kWriteError))
+      throw std::runtime_error("Failed to close h80 output: " + output_file);
+   std::cout << "PreAnalysis: written=" << written
+             << " skipped_no_tagger=" << skipped_no_tagger << std::endl;
 
 }
 

@@ -11,7 +11,7 @@ import ROOT
 
 from graal_common.parallel import ordered_map
 from reconstruction.runtime.provenance import KEY, acquisition_counts
-from reconstruction.runtime.reco_core import _build_chain, _run_serial, _snapshot_inputs
+from reconstruction.runtime.reco_core import _build_chain, _prepare_destination, _run_serial, _snapshot_inputs
 
 
 def _entry_shards(files, workers):
@@ -36,16 +36,9 @@ def _run_shard(task):
             model.set_params(n_jobs=1)
         if hasattr(model, "get_booster"):
             model.get_booster().set_param({"nthread": 1})
-    try:
-        count = _run_serial(cfg, channel, gate, input_files=(filename,),
-                            entry_range=(start, stop), snapshot=snapshot,
-                            include_acquisition_counts=False)
-    finally:
-        # On an event/gate exception the serial writer may still own a file.
-        # Close it before the parent removes the temporary directory.
-        opened = ROOT.gROOT.GetListOfFiles().FindObject(str(cfg.output_file))
-        if opened:
-            opened.Close()
+    count = _run_serial(cfg, channel, gate, input_files=(filename,),
+                        entry_range=(start, stop), snapshot=snapshot,
+                        include_acquisition_counts=False)
     return {"input": filename, "entry_start": start, "entry_stop": stop,
             "entries_written": int(count), "process_id": os.getpid()}
 
@@ -105,9 +98,13 @@ def _merge_shards(paths, destination, output_tree, execution, input_run_states):
         expected = sum(shard["entries_written"] for shard in execution["shards"])
         if count != expected:
             raise OSError(f"merged reconstruction count {count} differs from shards {expected}")
-        ROOT.TNamed(KEY, json.dumps(metadata, sort_keys=True)).Write("", ROOT.TObject.kOverwrite)
+        record = ROOT.TNamed(KEY, json.dumps(metadata, sort_keys=True))
+        if record.Write("", ROOT.TObject.kOverwrite) <= 0:
+            raise OSError("failed to write merged reconstruction provenance")
     finally:
         output.Close()
+    if output.TestBit(ROOT.TFile.kWriteError):
+        raise OSError(f"failed to write merged reconstruction: {destination}")
     return count
 
 
@@ -121,10 +118,7 @@ def run_parallel_reconstruction(cfg, channel, gate=None):
     chain.Reset()
     del chain
     ranges = tuple(_entry_shards(files, cfg.workers))
-    destination = Path(cfg.output_file)
-    if any(destination.resolve() == Path(filename) for filename, _ in files):
-        raise ValueError("reconstruction output must not overwrite an input ROOT file")
-    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination = _prepare_destination(cfg.output_file, files, snapshot)
     with tempfile.TemporaryDirectory(prefix=f".{destination.name}.shards-",
                                       dir=destination.parent) as temporary:
         staging = Path(temporary)

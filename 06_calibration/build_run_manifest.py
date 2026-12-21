@@ -47,7 +47,8 @@ def main() -> int:
         if args.output.exists() or args.output.is_symlink():
             raise ManifestError("refusing to overwrite a run catalog; choose a new candidate output")
         records = scan_runs(args.input_dir)
-        write_manifest(records, args.output)
+        # Another process can publish the catalog while scan_runs is running.
+        write_manifest(records, args.output, overwrite=False)
         unresolved = sum(
             record.classification_source == "unresolved" for record in records
         )

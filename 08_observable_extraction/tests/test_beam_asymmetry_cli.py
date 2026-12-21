@@ -38,6 +38,43 @@ def test_cli_defaults_to_raw_bdt_nominal_and_public_root_pdf_only():
     assert not hasattr(args, "json_output")
 
 
+@pytest.mark.parametrize("options", [[], ["--by-period"]])
+def test_raw_nominal_requires_explicit_input(options):
+    with pytest.raises(ValueError, match="--nominal-sample raw requires --raw"):
+        beam_asymmetry.main(["--nominal-sample", "raw", *options])
+
+
+def test_standalone_result_cannot_replace_input(tmp_path):
+    result = tmp_path / "beam_asymmetry.root"
+    result.write_bytes(b"existing input")
+    link = tmp_path / "nominal.root"
+    link.symlink_to(result)
+    with pytest.raises(ValueError, match="overwrite.*input"):
+        beam_asymmetry.main(["--raw-bdt", str(link), "--output-dir", str(tmp_path)])
+    assert result.read_bytes() == b"existing input"
+
+
+def test_standalone_discloses_run_universe(monkeypatch, capsys):
+    monkeypatch.setattr(workflow, "_validate_energy_inputs", lambda args: None)
+    monkeypatch.setattr(workflow, "_run_single", lambda args: None)
+    assert beam_asymmetry.main([]) == 0
+    assert "--by-period to include exposed runs" in capsys.readouterr().err
+
+
+def test_legacy_bootstrap_discloses_exposed_runs_without_events(capsys):
+    events = _synthetic_events()
+    events = replace(events, run_number=811 + np.arange(len(events)) % 2)
+    exposures = {(run, 17): FluxExposure(run, 17, 1.15, 1.2, .9, .2, .6, .55)
+                 for run in (811, 812, 813)}
+    inputs = dict(events=events, exposures=exposures, sample_name="raw_bdt",
+                  estimator="ratio", energy_edges=ENERGY_EDGES_GEV)
+    points = extract_sample(**inputs, retain_ratio_objects=False).points
+    covariance = extraction_systematics._bootstrap_covariance_for_points(
+        **inputs, points=points, replicas=2, seed=7)
+    assert covariance.shape == (len(points), len(points))
+    assert "exposed runs with zero selected events (count=1)" in capsys.readouterr().err
+
+
 def _synthetic_events(sigma=0.30, beam_energy_gev=1.15, phi_bins=12):
     edges = np.linspace(-np.pi / phi_bins, 2.0 * np.pi - np.pi / phi_bins, phi_bins + 1)
     centers = 0.5 * (edges[:-1] + edges[1:])

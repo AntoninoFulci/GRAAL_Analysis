@@ -17,8 +17,10 @@ stage2/default-20261201 (local evidence: `results/_cache/bdt_models/stage2/defau
 with one `selected-model` per profile. A named Stage-1 bundle under
 `bdt_models/{variant}/{profile}` resolves the matching Stage-2 sibling in the
 same checkout, including with a wheel installation. For a custom Stage-1
-location outside this layout, pass `--stage2-model-dir` explicitly. Workflow
-reuse resolves the default from the configured repository root.
+location outside this layout, pass `--stage2-model-dir` to select a release
+explicitly. Otherwise direct reconstruction looks for the profile default
+relative to the installed code. Workflow reuse resolves the default from
+the configured repository root.
 
 The structured workflow exposes `pairing_method`, optional `stage2_model_dir`
 and `include_chi2_comparison` under `stages.reconstruction.common` or a profile

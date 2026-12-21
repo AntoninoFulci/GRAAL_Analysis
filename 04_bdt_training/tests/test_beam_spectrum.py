@@ -80,6 +80,18 @@ class TestBeamSpectrum:
 
 
 class TestReweight:
+    def test_exact_ratio_on_nonuniform_bins_with_frozen_reference(self):
+        edges = np.array([0.75, 0.9, 1.1, 1.6])
+        target = BeamSpectrum(edges, np.array([2., 1., 1.]))
+        reference = np.array([0.1, 0.75, 0.8, 0.9, 1.1, 1.3, 1.6, 1.8])
+        events = np.r_[edges, np.nextafter(edges, -np.inf), 1.61, np.nan]
+        # Reference counts [2, 1, 3]. The middle bin is below threshold.
+        mc = BeamSpectrum(edges, np.array([2, 0, 3]) / (6 * np.diff(edges)))
+        expected = np.divide(target.pdf(events), mc.pdf(events),
+                             out=np.zeros_like(events), where=mc.pdf(events) > 0)
+        actual = reweight(events, target, min_mc_per_bin=2, reference_E=reference)
+        np.testing.assert_array_equal(actual, expected)
+
     def test_a_flat_sample_takes_the_shape_of_the_target(self):
         # The whole job: the generators draw flat, the experiment did not.
         rng = np.random.default_rng(4)

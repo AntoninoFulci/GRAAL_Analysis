@@ -380,6 +380,15 @@ def test_intermediates_live_under_mode_data_root(tmp_path, mode, root):
     assert paths.combined_dir == paths.output_root / "plots/common"
 
 
+def test_root_macro_preserves_exact_mc_energy_limits(tmp_path):
+    macro = tmp_path / "generate_eta_pi0_dataset.C"
+    output = tmp_path / "eta_pi0_mc.root"
+    lower, upper = 1.123456789, 1.432104321
+    call = planning.root_macro_call(macro, 100, lower, upper, output)
+    assert call == f'{macro}(100,1.123456789,1.432104321,"{output}")'
+    assert call != planning.root_macro_call(macro, 100, lower + 1e-8, upper, output)
+
+
 def test_root_macro_argument_preserves_spaces_and_rejects_metacharacters(tmp_path):
     macro = tmp_path / "generator folder/generate_eta_pi0_dataset.C"
     output = tmp_path / "output folder/eta_pi0_mc.root"
@@ -915,6 +924,21 @@ def test_test_output_cannot_alias_input_or_production(tmp_path):
 def test_test_campaign_accepts_unprefixed_name(tmp_path):
     config = workflow_paths.mode_config('test_data', tmp_path)
     workflow_paths.validate_test_output(workflow_paths.build_paths(config, tmp_path / 'results_test/smoke'))
+
+
+@pytest.mark.parametrize("mode,namespace", [("test_data", "results_test"), ("production", "results")])
+@pytest.mark.parametrize("name", ["..", ".pipeline.lock", "_cache", "existing-file"])
+def test_campaign_requires_a_nonreserved_directory(tmp_path, mode, namespace, name):
+    config = workflow_paths.mode_config(mode, tmp_path)
+    output = tmp_path / namespace / name
+    if name == "existing-file":
+        output.parent.mkdir()
+        output.write_bytes(b"evidence")
+    paths = workflow_paths.build_paths(config, output)
+    validate = (workflow_paths.validate_test_output if mode == "test_data"
+                else workflow_paths.validate_production_output)
+    with pytest.raises(models.PipelineError):
+        validate(paths)
 
 
 def test_artifact_directory_symlink_is_rejected(tmp_path):

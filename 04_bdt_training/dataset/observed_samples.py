@@ -37,9 +37,9 @@ def join_origins(source_sha256, source_entry, h70_entry, selected_entry):
 
 def load_observed_manifest(path):
     """Validate the v1 manifest and return its payload with verified file paths."""
-    import hashlib
     import json
     from pathlib import Path
+    from graal_common.io.filesystem import sha256_file
     from graal_common.physics.channels import CHANNELS
     from graal_common.physics.beam_profiles import get_beam_profile
     from graal_common.physics.energy_binning import EnergyBinning
@@ -66,9 +66,7 @@ def load_observed_manifest(path):
             if not isinstance(identity, dict) or set(identity) != {'path', 'sha256'}:
                 raise ValueError(f'invalid file identity {channel}/{kind}')
             item = (path.parent / identity['path']).resolve(strict=True)
-            with item.open('rb') as stream:
-                digest = hashlib.file_digest(stream, 'sha256').hexdigest()
-            if digest != identity['sha256']:
+            if sha256_file(item) != identity['sha256']:
                 raise ValueError(f'SHA256 mismatch for {channel}/{kind}')
             identity['path'] = str(item)
     return manifest

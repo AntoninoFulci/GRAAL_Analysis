@@ -5,12 +5,13 @@ filtering are allowed. The caller binds each source file's bytes explicitly.
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 from pathlib import Path
 
 import numpy as np
+
+from graal_common.io.filesystem import sha256_file as _sha
 
 NUMERIC_FIELDS = ('multiplicity', 'problem_index', 'flag', 'status', 'raw_energy_GeV',
                   'maximum_energy_GeV', 'corrected_energy_GeV', 'theta_deg', 'phi_deg',
@@ -22,11 +23,6 @@ SOURCE_ROLES = ('observed', 'h70', 'h70_ledger', 'h70_provenance', 'beam_ledger'
 def _require(condition, message):
     if not condition:
         raise ValueError(message)
-
-
-def _sha(path):
-    with Path(path).open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def _json(root, name):

@@ -127,7 +127,8 @@ def test_already_complete_input_is_rejected_instead_of_duplicating_cards():
         assembler.compose(GEOMETRY + "START,2\nSTOP\n")
 
 
-def test_assembly_records_geometry_source_and_default_position(tmp_path):
+def test_assembly_records_geometry_source_and_default_position(tmp_path, monkeypatch):
+    monkeypatch.delattr(hashlib, "file_digest", raising=False)  # Python 3.10
     geometry = tmp_path / "geometry.inp"
     geometry.write_text(GEOMETRY)
     (tmp_path / "geometry.json").write_text(json.dumps({"target": {"centre_mm": [0, 0, 1.7]}}))

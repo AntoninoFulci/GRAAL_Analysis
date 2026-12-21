@@ -10,7 +10,7 @@ import shutil
 import numpy as np
 import ROOT
 
-from graal_common.io.filesystem import atomic_output_directory
+from graal_common.io.filesystem import atomic_output_directory, ensure_output_preserves_inputs
 from graal_workflow.publication import organize_campaign_reports
 from observable_extraction import combine_profiles
 from observable_extraction.io.root_input import read_output_points, read_output_contract
@@ -241,6 +241,24 @@ def render_campaign(campaign: Path, reference: Path, *, workers: int = 1) -> Non
     from graal_common.parallel import ordered_map, validate_workers
     validate_workers(workers)
     campaign = Path(campaign).expanduser().resolve()
+    plots = campaign / "plots"
+    if plots.is_symlink():
+        raise ValueError(f"campaign plots directory must not be a symlink: {plots}")
+    inputs = [reference]
+    for profile in ("uv", "vis"):
+        root = _profile_root(campaign, profile)
+        metadata = campaign / "metadata" / profile
+        # A profile, a subdirectory or an individual ROOT file may point
+        # inside a different plot set. Validate all sets before publishing any.
+        candidates = (root, metadata, metadata / "beam_asymmetry", root / "reco",
+                      root / "beam_asymmetry/beam_asymmetry.root",
+                      root / "reco/reco_eta_pi0_bdt.root", root / "reco/reco_eta_pi0_chi2.root")
+        inputs.extend(path for path in candidates if path.exists())
+    for folder in ("uv", "vis", "common"):
+        destination = plots / folder
+        if destination.is_symlink():
+            raise ValueError(f"campaign plot set must not be a symlink: {destination}")
+        ensure_output_preserves_inputs(destination, inputs)
     payloads = {profile: _read_profile(campaign, profile)
                 for profile in ("uv", "vis")}
     with ExitStack() as stack:
@@ -263,14 +281,15 @@ def render_reconstruction(
     mass: bool = True, quality_controls: bool = True, dalitz_plots: bool = False,
 ) -> None:
     """Publish reconstruction diagnostics without requiring extraction products."""
-    bdt, output_dir = (Path(path).expanduser().resolve() for path in (bdt, output_dir))
-    chi2 = Path(chi2).expanduser().resolve() if chi2 is not None else None
-    if any(path.is_relative_to(output_dir) for path in (chi2, bdt) if path is not None):
-        raise ValueError("plot output directory cannot contain reconstruction inputs")
+    bdt, output_dir = (Path(path).expanduser() for path in (bdt, output_dir))
+    chi2 = Path(chi2).expanduser() if chi2 is not None else None
+    if output_dir.is_symlink():
+        raise ValueError(f"plot output directory must not be a symlink: {output_dir}")
+    ensure_output_preserves_inputs(output_dir, (path for path in (chi2, bdt) if path is not None))
     with atomic_output_directory(output_dir) as output:
         ROOT.gROOT.GetListOfCanvases().Delete()
         dalitz.main([
-            *(['--chi2', str(chi2)] if chi2 is not None else []), "--bdt", str(bdt),
+            *(['--chi2', str(chi2.resolve())] if chi2 is not None else []), "--bdt", str(bdt.resolve()),
             "--out-dir", str(output), "--profile", profile,
             "--mass" if mass else "--no-mass",
             "--quality-controls" if quality_controls else "--no-quality-controls",

@@ -78,6 +78,7 @@ try:
 except ImportError as exc:
     raise ImportError("uproot required: pip install uproot") from exc
 
+from graal_common.io.filesystem import sha256_file
 from graal_common.physics.channels import (
     CHANNEL_NAMES,
     HYPOTHESES,
@@ -195,8 +196,7 @@ def build_observed_dataset(args):
     weights = observed_training_weights(channels, samples, splits, generated, target, args.signal_prior,
         min_mc_per_bin=support["minimum_train_per_cell"] if support else None)
     y = np.concatenate([np.full(len(samples[n].X), int(n == args.signal_channel), dtype=np.int8) for n in names])
-    with open(args.observed_manifest, "rb") as stream:
-        manifest_hash = hashlib.file_digest(stream, "sha256").hexdigest()
+    manifest_hash = sha256_file(args.observed_manifest)
     detector = dict(schema=1, backend="geant4", input_manifest_sha256=manifest_hash,
                     selection_stage="h85_pre_stage1", response_status="diagnostic_uncertified", channels=names,
                     response_sources=response_sources)
@@ -259,6 +259,8 @@ def main() -> None:
     parser.add_argument("--record-origins", action="store_true",
                         help="persist parent MC SHA-256/entry for grouped comparisons (requires --profile)")
     args = parser.parse_args()
+    if args.background_channels and len(set(args.background_channels)) != len(args.background_channels):
+        parser.error("duplicate background channels would count the same MC events more than once")
     if args.final_weighted and (args.detector_backend != "geant4" or not args.beam_spectrum
                                 or args.signal_channel != "eta_pi0"):
         parser.error("--final-weighted requires Geant4, --beam-spectrum and signal eta_pi0")
@@ -363,11 +365,7 @@ def main() -> None:
         all_y.append(np.full(len(sample.X), 1 if is_signal else 0, dtype=np.int8))
         all_w.append(w.astype(np.float32))
         if args.record_origins:
-            with (mc_dir / channel.mc_filename).open("rb") as stream:
-                hasher = hashlib.sha256()
-                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                    hasher.update(chunk)
-                digest = hasher.hexdigest()
+            digest = sha256_file(mc_dir / channel.mc_filename)
             origins.extend(f"{digest}:{entry}" for entry in sample.origin_entries)
             row_channels.extend([channel.name] * len(sample.X))
 

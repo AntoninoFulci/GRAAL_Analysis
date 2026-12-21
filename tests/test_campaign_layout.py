@@ -118,6 +118,30 @@ def test_report_publication_never_overwrites_conflicting_report(tmp_path):
     assert target.read_bytes() == b'old'
 
 
+def test_report_publication_protects_scientific_root_from_plot_collision(tmp_path):
+    from graal_workflow.publication import organize_campaign_reports
+    source = tmp_path / 'plots/uv/beam_asymmetry/beam_asymmetry.root'
+    target = tmp_path / 'root/uv/beam_asymmetry/beam_asymmetry.root'
+    for file, content in ((source, b'plot'), (target, b'scientific result')):
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(content)
+    with pytest.raises(models.PipelineError, match='conflicting'):
+        organize_campaign_reports(tmp_path)
+    assert target.read_bytes() == b'scientific result'
+    assert source.read_bytes() == b'plot'
+
+
+def test_report_publication_preserves_original_if_metadata_aliases_root(tmp_path):
+    from graal_workflow.publication import organize_campaign_reports
+    source = tmp_path / 'root/common/qa.json'
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b'original')
+    (tmp_path / 'metadata').symlink_to(tmp_path / 'root', target_is_directory=True)
+    with pytest.raises(models.PipelineError, match='aliases'):
+        organize_campaign_reports(tmp_path)
+    assert source.read_bytes() == b'original'
+
+
 def test_report_publication_failure_restores_reports_and_previous_histograms(tmp_path, monkeypatch):
     from pathlib import Path
     from graal_workflow.publication import organize_campaign_reports

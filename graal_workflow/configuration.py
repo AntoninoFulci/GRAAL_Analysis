@@ -41,6 +41,11 @@ _ConfigLoader.add_implicit_resolver(
 )
 
 
+def _campaign_output_path(path: Path) -> Path:
+    """Resolve YAML prefixes while leaving the namespace and campaign links visible to preflight."""
+    return path.parent.parent.resolve() / path.parent.name / path.name
+
+
 def load_config(path: Path, actions: Sequence[argparse.Action]) -> dict:
     """Validate every supplied default, including ones later overridden by CLI.
 
@@ -66,7 +71,10 @@ def load_config(path: Path, actions: Sequence[argparse.Action]) -> dict:
             if not value.strip():
                 raise ValueError(f"{path}: {key} must be a nonempty path")
             value = Path(value).expanduser()
-            value = (path.parent / value).resolve() if not value.is_absolute() else value
+            if key == "output_dir":
+                value = _campaign_output_path(path.parent / value)
+            elif not value.is_absolute():
+                value = (path.parent / value).resolve()
         elif action.type is not None:
             try:
                 value = action.type(value)

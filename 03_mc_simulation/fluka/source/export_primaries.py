@@ -8,14 +8,23 @@ import numpy as np
 import uproot
 
 
+def _sha256(path, *, md5=None):
+    """Compute both truth identities from the same blocks when replay requires MD5."""
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        while block := stream.read(1024 * 1024):
+            digest.update(block)
+            if md5 is not None:
+                md5.update(block)
+    return digest.hexdigest()
+
+
 def export(truth_path, transport_path, output, channel):
     primary_count = {"eta_pi0": 5, "3pi0": 7}[channel]
-    with truth_path.open("rb") as stream:
-        truth_md5 = hashlib.file_digest(stream, "md5").hexdigest()
-        stream.seek(0)
-        truth_sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
+    truth_md5 = hashlib.md5()
+    truth_sha256 = _sha256(truth_path, md5=truth_md5)
     with uproot.open(truth_path) as truth, uproot.open(transport_path) as transport:
-        if str(transport["input_md5"]) != truth_md5:
+        if str(transport["input_md5"]) != truth_md5.hexdigest():
             raise ValueError("Transport did not replay this truth file")
         metadata = json.loads(str(truth["metadata"]))
         if (metadata["schema_version"], metadata["units"], metadata["weight_policy"]) != (
@@ -76,8 +85,7 @@ def export(truth_path, transport_path, output, channel):
                                          momenta[start:start + primary_count], strict=True):
                 code = {2212: 1, 22: 7}[int(pdg)]
                 stream.write(f"{code} {px:.17g} {py:.17g} {pz:.17g}\n")
-    with transport_path.open("rb") as stream:
-        transport_sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
+    transport_sha256 = _sha256(transport_path)
     return {"channel": channel, "origins": count, "primaries": count * primary_count,
             "verified_geant4_primary_rows": len(recorded["event"]),
             "truth_sha256": truth_sha256, "transport_sha256": transport_sha256,

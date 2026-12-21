@@ -250,6 +250,35 @@ def test_completed_campaign_root_fixture_generates_canonical_pdfs(tmp_path, work
         assert (common / name).read_bytes().startswith(b"%PDF")
 
 
+@pytest.mark.parametrize("folder", ["uv", "vis", "common"])
+def test_plot_regeneration_cannot_remove_reference_csv(tmp_path, folder):
+    source = tmp_path / "plots" / folder / "reference.csv"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"reference")
+    with pytest.raises(ValueError, match="would remove input"):
+        plot_campaign.render_campaign(tmp_path, source)
+    assert source.read_bytes() == b"reference"
+
+
+@pytest.mark.parametrize("alias", ["plots", "plots/uv", "root/uv", "metadata/vis", "root/uv/reco"])
+def test_plot_regeneration_rejects_aliases_of_scientific_inputs(tmp_path, monkeypatch, alias):
+    reference = tmp_path / "ajaka.csv"
+    reference.write_bytes(b"reference")
+    link = tmp_path / alias
+    target = tmp_path / {"plots": "root", "plots/uv": "root/uv"}.get(alias, "plots/common")
+    target.mkdir(parents=True)
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(target, target_is_directory=True)
+    source = tmp_path / "root/uv/beam_asymmetry/beam_asymmetry.root"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"immutable")
+    monkeypatch.setattr(plot_campaign, "_read_profile", lambda *_: pytest.fail("read before checks"))
+    with pytest.raises(ValueError, match="symlink|would remove input"):
+        plot_campaign.render_campaign(tmp_path, reference)
+    assert source.read_bytes() == b"immutable"
+    assert link.is_symlink()
+
+
 def test_postprocessing_publishes_all_plot_sets_without_changing_root_inputs(tmp_path, monkeypatch):
     campaign = tmp_path / "results/campaign"
     roots = []

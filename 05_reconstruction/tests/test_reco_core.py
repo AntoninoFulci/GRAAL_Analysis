@@ -40,6 +40,7 @@ class _VectorList(list):
 class _Chain:
     def __init__(self, events):
         self.events = events
+        self.input_file_entries = []
 
     def GetEntries(self):
         return len(self.events)
@@ -53,6 +54,7 @@ class _Chain:
         self.RunNumber = event["run_number"]
         self.Polarization = event["polarization"]
         self.Xstrip = event["strip"]
+        return 1
 
 
 class _Tree:
@@ -72,17 +74,24 @@ class _Tree:
             else:
                 entry[name] = value[0]
         self.entries.append(entry)
+        return 1
 
     def Write(self, *_args):
-        return None
+        return 1
 
     def GetEntries(self):
         return len(self.entries)
 
 
 class _File:
-    def __init__(self, *_args):
-        pass
+    kWriteError = 1
+
+    def __init__(self, path, mode):
+        assert mode == "RECREATE"
+        Path(path).write_bytes(b"test ROOT file")
+
+    def TestBit(self, bit):
+        return False
 
     def cd(self):
         return None
@@ -144,7 +153,7 @@ def root_adapter(monkeypatch, tmp_path):
         return tree
 
     root = SimpleNamespace(
-        TNamed=lambda *args: SimpleNamespace(Write=lambda: None),
+        TNamed=lambda *args: SimpleNamespace(Write=lambda: 1),
         TFile=_File,
         TTree=make_tree,
         TLorentzVector=_LorentzVector,
@@ -157,7 +166,7 @@ def root_adapter(monkeypatch, tmp_path):
         lambda _input_dir, _input_tree: _Chain([_input_event()]),
     )
     config = reco_core.RecoConfig(
-        input_dir=tmp_path,
+        input_dir=tmp_path / "input",
         output_file=tmp_path / "result.root",
         input_tree="h80",
         output_tree="reco",
@@ -267,6 +276,48 @@ def test_reject_all_gate_writes_nothing_without_pairing(
 
     assert reco_core.run_reconstruction(config, rp.ETA_PI0, gate=_Gate(False)) == 0
     assert trees[-1].entries == []
+
+
+@pytest.mark.parametrize("scores", [[], [.8, .7], [[.8]], [np.nan], [np.inf], [-.1], [1.01]])
+def test_invalid_gate_scores_cannot_drop_or_misclassify_events(root_adapter, scores):
+    config, trees = root_adapter
+    config.pairing_method = "chi2"
+    gate = SimpleNamespace(threshold=.5, scores_many=lambda *_: np.array(scores))
+    with pytest.raises(ValueError, match="Stage-1.*scores"):
+        reco_core.run_reconstruction(config, rp.ETA_PI0, gate)
+    assert trees[-1].entries == []
+    assert not config.output_file.exists()
+
+
+@pytest.mark.parametrize("read_result", [0, -1])
+def test_unreadable_entry_does_not_reuse_previous_event(root_adapter, monkeypatch, read_result):
+    config, _ = root_adapter
+    chain = _Chain([_input_event(), _input_event()])
+    read = chain.GetEntry
+    monkeypatch.setattr(chain, "GetEntry", lambda i: read(i) if i == 0 else read_result)
+    monkeypatch.setattr(reco_core, "_build_chain", lambda *_: chain)
+    with pytest.raises(OSError, match="entry 1"):
+        reco_core.run_reconstruction(config, rp.ETA_PI0)
+    assert not config.output_file.exists()
+
+
+@pytest.mark.parametrize("failure", ["fill", "tree", "provenance", "close"])
+def test_root_write_failure_keeps_previous_reconstruction(root_adapter, monkeypatch, failure):
+    config, _ = root_adapter
+    config.output_file.write_bytes(b"previous")
+    config.chi2_cut = float("inf")
+    if failure == "fill":
+        monkeypatch.setattr(_Tree, "Fill", lambda self: -1)
+    elif failure == "tree":
+        monkeypatch.setattr(_Tree, "Write", lambda *_: 0)
+    elif failure == "provenance":
+        monkeypatch.setattr(reco_core.ROOT, "TNamed", lambda *_: SimpleNamespace(Write=lambda: 0))
+    else:
+        monkeypatch.setattr(_File, "TestBit", lambda self, bit: bit == self.kWriteError)
+
+    with pytest.raises(OSError, match="failed to .*reconstruction"):
+        reco_core.run_reconstruction(config, rp.ETA_PI0)
+    assert config.output_file.read_bytes() == b"previous"
 
 
 def test_energy_profile_filters_before_gate_and_keeps_exact_boundaries(

@@ -14,11 +14,11 @@ from observable_extraction.core.binning import (
     ENERGY_EDGES_GEV,
     PHI_EDGES_RAD,
     phi_bin_divisor,
-    energy_bin_index,
     pair_mass_edges,
     validate_edges,
     wrap_phi_rad,
 )
+from observable_extraction.core.exposure_grid import ExposureGrid
 from observable_extraction.core.models import (
     FitDiagnostics,
     FluxExposure,
@@ -223,7 +223,7 @@ def extract_ratio_grid(
     phi_rad: np.ndarray,
     beam_energy_gev: np.ndarray,
     polarization: np.ndarray,
-    exposures: Mapping[tuple[int, int], FluxExposure],
+    exposures: Mapping[tuple[int, int], FluxExposure] | ExposureGrid,
     energy_edges: np.ndarray = ENERGY_EDGES_GEV,
     phi_edges: np.ndarray = PHI_EDGES_RAD,
     min_events: int = 20,
@@ -246,40 +246,25 @@ def extract_ratio_grid(
     if not isinstance(min_events, int) or min_events < 0:
         raise ValueError("min_events must be a non-negative integer")
 
+    if isinstance(exposures, ExposureGrid):
+        if exposures.edges != tuple(energy_edges):
+            raise ValueError("exposure grid does not match energy edges")
+    else:
+        exposures = ExposureGrid(exposures, energy_edges)
     mass_edges = pair_mass_edges(pair)
     tasks = []
     for energy_bin, (energy_low, energy_high) in enumerate(
         zip(energy_edges[:-1], energy_edges[1:])
     ):
-        selected_exposures = [
-            exposure
-            for exposure in exposures.values()
-            if energy_bin_index(exposure.energy_gev, energy_edges) == energy_bin
-        ]
         energy_mask = (beam_energy_gev >= energy_low) & (
             (beam_energy_gev < energy_high)
             | ((energy_bin == len(energy_edges) - 2) & (beam_energy_gev <= energy_high))
         )
         if not np.any(energy_mask):
             continue
-        if not selected_exposures:
+        flux_v, flux_h, pol_v, pol_h = exposures.totals[energy_bin]
+        if not flux_v or not flux_h:
             raise ValueError(f"no flux exposure for energy bin {energy_bin}")
-        flux_v = float(sum(item.flux_vertical for item in selected_exposures))
-        flux_h = float(sum(item.flux_horizontal for item in selected_exposures))
-        pol_v = float(
-            sum(
-                item.flux_vertical * item.polarization_vertical
-                for item in selected_exposures
-            )
-            / flux_v
-        )
-        pol_h = float(
-            sum(
-                item.flux_horizontal * item.polarization_horizontal
-                for item in selected_exposures
-            )
-            / flux_h
-        )
 
         for mass_bin, (mass_low, mass_high) in enumerate(
             zip(mass_edges[:-1], mass_edges[1:])

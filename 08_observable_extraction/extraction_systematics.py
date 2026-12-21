@@ -133,7 +133,8 @@ def _bootstrap_covariance_for_points(
         return None
     if replicas < 0:
         raise ValueError("bootstrap replicas must be non-negative")
-    if len(np.unique(events.run_number)) < 2:
+    event_runs = set(np.unique(events.run_number))
+    if len(event_runs) < 2:
         print(
             "warning: run bootstrap skipped because nominal sample has fewer than two runs",
             file=sys.stderr,
@@ -154,6 +155,13 @@ def _bootstrap_covariance_for_points(
     ]
     if not reference_keys:
         return None
+    missing_runs = {exp.run_number for exp in exposures.values()} - event_runs
+    if missing_runs:
+        print(
+            "warning: legacy run bootstrap excludes exposed runs with zero selected events "
+            f"(count={len(missing_runs)}). Its run universe differs from the nominal exposure.",
+            file=sys.stderr,
+        )
 
     def estimate(replica_events, replica_exposures) -> np.ndarray:
         bundle = extract_sample(

@@ -110,12 +110,18 @@ def find_geant4(prefix):
     raise ValueError(f"Geant4 CMake package not found below {prefix}; set Geant4_DIR explicitly")
 
 
-def digest(path):
-    result = hashlib.sha256()
+def _digests(path, *algorithms):
+    """Read large ROOT files once for the native MD5 and manifest SHA-256."""
+    hashes = [hashlib.new(name) for name in algorithms]
     with Path(path).open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            result.update(chunk)
-    return result.hexdigest()
+        while chunk := stream.read(1024 * 1024):
+            for result in hashes:
+                result.update(chunk)
+    return tuple(result.hexdigest() for result in hashes)
+
+
+def digest(path, algorithm="sha256"):
+    return _digests(path, algorithm)[0]
 
 
 def validate_truth(directory):
@@ -186,11 +192,15 @@ def validate_replay_completion(truth, input_path, summary):
     root_replay = truth["schema_version"] == 2
     if summary["events"] != truth["events"]:
         raise ValueError("Transport count differs from truth manifest")
-    if root_replay and (summary.get("source_mode") != "root_replay"
-            or summary.get("input_source") != str(input_path)
-            or summary.get("input_md5") != hashlib.md5(input_path.read_bytes()).hexdigest()):
-        raise ValueError("Transport ROOT input identity differs from truth")
-    if digest(input_path) != truth["truth_root_sha256" if root_replay else "primary_sha256"]:
+    if root_replay:
+        if summary.get("source_mode") != "root_replay" or summary.get("input_source") != str(input_path):
+            raise ValueError("Transport ROOT input identity differs from truth")
+        md5, sha256 = _digests(input_path, "md5", "sha256")
+        if summary.get("input_md5") != md5:
+            raise ValueError("Transport ROOT input identity differs from truth")
+    else:
+        sha256 = digest(input_path)
+    if sha256 != truth["truth_root_sha256" if root_replay else "primary_sha256"]:
         raise ValueError("Transported input differs from truth manifest")
     if root_replay and validate_truth(input_path.parent) != truth:
         raise ValueError("Truth provenance changed during build or transport")

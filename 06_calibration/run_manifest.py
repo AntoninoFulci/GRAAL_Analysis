@@ -95,10 +95,12 @@ def scan_runs(input_dir: Path) -> list[RunRecord]:
     return sorted(records, key=lambda record: record.run_number)
 
 
-def write_manifest(records: Sequence[RunRecord], output: Path) -> None:
+def write_manifest(
+    records: Sequence[RunRecord], output: Path, *, overwrite: bool = True,
+) -> None:
     path = Path(output)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="") as stream:
+    with path.open("w" if overwrite else "x", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=FIELDNAMES, lineterminator="\n")
         writer.writeheader()
         for record in records:

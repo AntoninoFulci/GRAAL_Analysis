@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 import re
 
-# ROOT leaf types and dimensions in RawTrackContract.h and CheckMlSchema.
+# ROOT leaf types and dimensions in RawTrackContract.h, plus the event ID.
 # Units are assumed from the established source contract; ROOT leaves do not certify units.
 FIELDS = {
     'Idrun': ('uint32_t', None), 'Idevt': ('uint32_t', None), 'Ipol': ('uint8_t', None),

@@ -29,7 +29,7 @@ def root_macro_call(
         if '"' in text or "\\" in text or "\n" in text or "\r" in text:
             raise PipelineError(f"unsafe ROOT macro path: {text!r}")
     return (
-        f'{macro}({events},{energy_min_gev:g},{energy_max_gev:g},'
+        f'{macro}({events},{energy_min_gev},{energy_max_gev},'
         f'"{output}")'
     )
 

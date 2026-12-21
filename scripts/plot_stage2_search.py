@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -11,6 +10,8 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
+
+from graal_common.io.filesystem import sha256_file
 
 
 def plot_cluster_coverage(predictions, output):
@@ -61,8 +62,7 @@ def render(input_dir: Path, output: Path) -> None:
     for profile in ('uv', 'vis'):
         folder = input_dir / profile
         for name in ('metrics.json', 'predictions.npz', 'validation.json', 'selection.json', 'manifest.json', 'completion.json'):
-            with (folder / name).open('rb') as stream:
-                hashes[f'{profile}/{name}'] = hashlib.file_digest(stream, 'sha256').hexdigest()
+            hashes[f'{profile}/{name}'] = sha256_file(folder / name)
         reports[profile] = json.loads((folder / 'metrics.json').read_text())
         completion = json.loads((folder / 'completion.json').read_text())
         expected = {name + '_sha256': hashes[f'{profile}/{filename}']

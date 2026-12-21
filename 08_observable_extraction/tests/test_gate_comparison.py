@@ -200,11 +200,11 @@ def test_empty_joint_grid_records_no_bootstrap_without_failure():
     assert len(keys) == len(draws) == 0
 
 
-def test_closed_gate_writes_full_coverage_report(tmp_path, monkeypatch):
+@pytest.fixture
+def closed_gate_study(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from observable_extraction import compare_gate
     from observable_extraction.core.models import FluxExposure
-    import json
     paths = [tmp_path / name for name in ("pairing.root", "bdt.root", "flux.root", "manifest.csv")]
     for path in paths:
         path.touch()
@@ -214,8 +214,34 @@ def test_closed_gate_writes_full_coverage_report(tmp_path, monkeypatch):
         SimpleNamespace(run_number=1, source_period="period1", target="P", beam_type="UV")])
     monkeypatch.setattr(compare_gate, "load_exposures", lambda *args, **kwargs: {
         (1, 1): FluxExposure(1, 1, 1.2, 1., 1., 0., .6, .6)})
-    args = SimpleNamespace(pairing=paths[0], bdt=paths[1], flux_file=paths[2], run_manifest=paths[3],
+    return SimpleNamespace(pairing=paths[0], bdt=paths[1], flux_file=paths[2], run_manifest=paths[3],
                            output_dir=tmp_path / "study", replicas=2, seed=12, profile="uv")
+
+
+def test_closed_gate_preserves_concurrent_study(closed_gate_study, monkeypatch):
+    from observable_extraction import compare_gate
+
+    args = closed_gate_study
+    bootstrap = compare_gate.bootstrap_comparison
+    other_result = args.output_dir / "comparison.json"
+
+    def competing_study(*positional, **kwargs):
+        args.output_dir.mkdir()
+        other_result.write_text("first writer")
+        return bootstrap(*positional, **kwargs)
+
+    monkeypatch.setattr(compare_gate, "bootstrap_comparison", competing_study)
+    with pytest.raises(FileExistsError):
+        compare_gate.run(args)
+    assert other_result.read_text() == "first writer"
+
+
+@pytest.mark.filterwarnings("error:No artists with labels found")
+def test_closed_gate_writes_full_coverage_report(closed_gate_study):
+    import json
+    from observable_extraction import compare_gate
+
+    args = closed_gate_study
     compare_gate.run(args)
     report = json.loads((args.output_dir / "comparison.json").read_text())
     assert len(report["rows"]) == 240

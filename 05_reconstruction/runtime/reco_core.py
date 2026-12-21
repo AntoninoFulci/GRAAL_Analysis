@@ -2,8 +2,8 @@
 
 Event decisions live in event_logic. This module moves data in and out of ROOT,
 applies the optional event gate, and counts rejected events. In the released UV
-domain, Stage-2 pairing is the BDT path's default after Stage 1, with exactly
-four photons required for every surviving event. Other domains use chi2 pairing.
+and VIS domains, Stage-2 pairing is the BDT path's default after Stage 1, with
+exactly four photons required for every surviving event.
 
 Event requirements, applied identically to the chi2 run and the BDT-gated run,
 before either the gate or the chi2 pairing run:
@@ -32,7 +32,9 @@ import os
 import json
 import subprocess
 import sys
+import tempfile
 from array import array
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -264,19 +266,58 @@ def run_reconstruction(
     return _run_serial(cfg, channel, gate)
 
 
+def _prepare_destination(output_file, input_file_entries, snapshot, stage2=None):
+    """Protect selected ROOT files and all artifacts bound to this run."""
+    destination = Path(output_file)
+    if destination.exists():
+        protected = [path for path, _ in input_file_entries]
+        for records in (snapshot["model_inputs"], snapshot["source_files"]):
+            protected.extend(record["path"] for record in records)
+        if stage2 is not None:
+            protected.extend(row["path"] for row in stage2.provenance["stage2_model_inputs"])
+        if any(destination.samefile(path) for path in protected):
+            raise ValueError("reconstruction output must not overwrite an input file")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    return destination
+
+
 def _run_serial(cfg, channel, gate=None, *, input_files=None, entry_range=None,
                 snapshot=None, include_acquisition_counts=True, stage2=None) -> int:
     snapshot = _snapshot_inputs(cfg, stage2=stage2) if snapshot is None else snapshot
     chain = (_build_chain(Path(cfg.input_dir), cfg.input_tree) if input_files is None
              else _build_chain(Path(cfg.input_dir), cfg.input_tree, files=input_files))
+    # Workers already write into the private staging directory of their parent.
+    if input_files is None:
+        destination = _prepare_destination(cfg.output_file, chain.input_file_entries, snapshot, stage2)
+        staging = tempfile.TemporaryDirectory(prefix=".reco-", dir=destination.parent)
+    else:
+        destination = cfg.output_file
+        staging = nullcontext(destination.parent)
+    with staging as directory:
+        path = Path(directory) / destination.name
+        fout = ROOT.TFile(str(path), "RECREATE")
+        try:
+            n_written = _write_tree(fout, chain, cfg, channel, gate, stage2, snapshot,
+                                    entry_range, include_acquisition_counts)
+        finally:
+            fout.Close()
+        if fout.TestBit(ROOT.TFile.kWriteError):
+            raise OSError(f"failed to write reconstruction: {destination}")
+        if input_files is None:
+            os.replace(path, destination)
+    print(f"Created file  : {destination}")
+    return n_written
+
+
+def _write_tree(fout, chain, cfg, channel, gate, stage2, snapshot,
+                entry_range, include_acquisition_counts):
     n_entries = chain.GetEntries()
     start, stop = (0, n_entries) if entry_range is None else entry_range
     counts = acquisition_counts(getattr(chain, "input_run_states", ())
                                 if include_acquisition_counts else ())
     print(f"Total events in chain: {n_entries}")
 
-    cfg.output_file.parent.mkdir(parents=True, exist_ok=True)
-    fout = ROOT.TFile(str(cfg.output_file), "RECREATE")
+    fout.cd()
     tout = ROOT.TTree(cfg.output_tree, cfg.output_tree)
     raw_track_writer = (RawTrackWriter(tout)
                         if getattr(chain, "raw_track_metadata_available", False) else None)
@@ -380,7 +421,8 @@ def _run_serial(cfg, channel, gate=None, *, input_files=None, entry_range=None,
             bdt_score[0] = score
         if raw_track_writer is not None:
             raw_track_writer.assign(raw_tracks)
-        tout.Fill()
+        if tout.Fill() < 0:
+            raise OSError(f"failed to fill reconstruction tree {cfg.output_tree!r}")
 
     def _flush(buf: list) -> None:
         """Ask the gate about a whole buffer, then reconstruct what it keeps.
@@ -397,11 +439,14 @@ def _run_serial(cfg, channel, gate=None, *, input_files=None, entry_range=None,
             keep = [True] * len(buf)
             scores: list[float | None] | np.ndarray = [None] * len(buf)
         else:
-            scores = gate.scores_many(
+            scores = np.asarray(gate.scores_many(
                 np.stack([event.photons for event, _ in buf]),
                 np.stack([event.proton for event, _ in buf]),
                 np.stack([event.beam for event, _ in buf]),
-            )
+            ))
+            if (scores.shape != (len(buf),) or scores.dtype.kind not in "fiu"
+                    or not ((scores >= 0) & (scores <= 1)).all()):
+                raise ValueError("Stage-1 scores must contain one finite probability in [0, 1] per event")
             accepted = scores >= gate.threshold
             n_gated_out += int(len(buf) - np.count_nonzero(accepted))
             keep = accepted
@@ -432,7 +477,8 @@ def _run_serial(cfg, channel, gate=None, *, input_files=None, entry_range=None,
     pending: list[tuple[EventInput, dict | None]] = []
 
     for iev in range(start, stop):
-        chain.GetEntry(iev)
+        if chain.GetEntry(iev) <= 0:
+            raise OSError(f"failed to read ROOT entry {iev} from {cfg.input_dir}")
         counter = counts[(int(chain.RunNumber), int(chain.Polarization))]
         counter["input"] += 1
 
@@ -487,7 +533,8 @@ def _run_serial(cfg, channel, gate=None, *, input_files=None, entry_range=None,
     _flush(pending)
 
     fout.cd()
-    tout.Write("", ROOT.TObject.kOverwrite)  # reuse the key, avoid extra ;N cycles
+    if tout.Write("", ROOT.TObject.kOverwrite) <= 0:
+        raise OSError(f"failed to write reconstruction tree {cfg.output_tree!r}")
     n_written = tout.GetEntries()
     metadata = {
         "schema": 2, "selection_algorithm": "pairing_missing_mass", "channel": channel.name,
@@ -514,11 +561,10 @@ def _run_serial(cfg, channel, gate=None, *, input_files=None, entry_range=None,
         metadata.update(stage2.provenance)
         metadata['selection'].update(pairing=stage2.pairing_identity,
                                      photons='exactly_four_after_stage1')
-    ROOT.TNamed(KEY, json.dumps(metadata, sort_keys=True)).Write()
-    fout.Close()
+    if ROOT.TNamed(KEY, json.dumps(metadata, sort_keys=True)).Write() <= 0:
+        raise OSError("failed to write reconstruction provenance")
 
     print("====================================")
-    print(f"Created file  : {cfg.output_file}")
     print(f"Tree          : {cfg.output_tree}")
     print(f"Skipped (outside beam profile): {n_outside_energy}")
     print(f"Skipped (not exactly 1 proton): {n_no_proton}")

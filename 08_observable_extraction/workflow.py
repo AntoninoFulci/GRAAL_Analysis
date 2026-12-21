@@ -553,6 +553,9 @@ def _run_single(args: argparse.Namespace, *, prepared=None, period="pooled", met
 
 
 def _validate_energy_inputs(args):
+    if _sample_path(args, args.nominal_sample) is None:
+        flag = args.nominal_sample.replace("_", "-")
+        raise ValueError(f"--nominal-sample {args.nominal_sample} requires --{flag}")
     grid = energy_binning_from_args(args, args.profile)
     nominal_low, nominal_high = get_beam_profile(args.profile).energy_range_gev
     low, high = grid.energy_range_gev
@@ -566,6 +569,13 @@ def _validate_energy_inputs(args):
         inputs.append((args.sideband, True))
     if args.signal_mc is not None:
         inputs.append((args.signal_mc, True))
+    # Standalone extraction replaces one ROOT file. Period extraction guards
+    # its complete output directory before publishing the pooled result.
+    output = args.output_dir / "beam_asymmetry.root"
+    if not args.by_period and output.exists():
+        sources = [args.flux_file, *(path for path, _ in inputs)]
+        if any(path.is_file() and output.samefile(path) for path in sources):
+            raise ValueError(f"extraction output would overwrite an input: {output}")
     for path, requires_bdt in inputs:
         # Missing nominal inputs are reported by the existing event reader.
         if allow_legacy and not path.is_file():
@@ -590,5 +600,10 @@ def run_single(args: argparse.Namespace) -> int:
     _validate_energy_inputs(args)
     if args.run_universe_manifest is not None:
         raise ValueError("--run-universe-manifest requires --by-period")
+    print(
+        "warning: standalone normalization uses runs present in the nominal reconstruction. "
+        "Use --by-period to include exposed runs with zero reconstructed events.",
+        file=sys.stderr,
+    )
     _run_single(args)
     return 0

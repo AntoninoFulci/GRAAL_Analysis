@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from array import array
 from dataclasses import asdict, dataclass
-import hashlib
 import importlib
 import json
 from pathlib import Path
@@ -20,6 +19,7 @@ import numpy as np
 
 from bdt_training.dataset.stage1_dataset import load_stage1_dataset
 from bdt_training.dataset.grouped_split import audit_group_splits
+from graal_common.io.filesystem import sha256_file as _sha256
 from graal_common.physics.channels import HYPOTHESES, M_PROTON
 from graal_common.stage1.feature_descriptions import FeatureDefinition, feature_definitions
 
@@ -44,18 +44,6 @@ class FeatureReport:
     definitions: tuple[FeatureDefinition, ...]
     histograms: dict
     metadata: dict
-
-
-def _sha256(path: Path) -> str:
-    with path.open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest() if hasattr(hashlib, 'file_digest') else _hash_stream(stream)
-
-
-def _hash_stream(stream) -> str:
-    digest = hashlib.sha256()
-    for block in iter(lambda: stream.read(1024 * 1024), b''):
-        digest.update(block)
-    return digest.hexdigest()
 
 
 def _totals(weights: np.ndarray) -> dict:
