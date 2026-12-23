@@ -1,4 +1,73 @@
-# Initial charged-PID model comparison
+# Particle identification from h70
+
+## What changes at fixed target?
+
+On 48 additional H runs disjoint from all 298 raw identities below, the two frozen event models and original D calibration thresholds were replayed without refitting. Each year contributes 12 UV and 12 VIS runs. With the full detector input 78/485 p roles pass in 1999 and 1,368/1,576 in 2002. With only timing and event kinematics, 431/485 and 1,395/1,576 pass. The latter model accepts fewer mixed pairs in 1999 (19.7% vs 34.1%) and slightly more in 2002 (18.4% vs 17.3%). These event filters share inputs with the provisional roles. Changes of period matter even on one target.
+
+The historical Fortran calibration tables and ETADEU contours switch at run 2157. The current VIS 1999 pion polygon and the old ETADEU pion polygon cover disjoint energy-loss ranges. In the first two test cohorts ETADEU selects 1,950 VIS pion candidates where the current contour selects none. Their species and the exact reconstruction constants applied to each h70 file remain unverified. Preserve both references.
+
+On D, selecting the nearest π⁰ and examining the other photon pair without an η preselection gives a sideband-subtracted confirmation excess of 806 with the current manual p selection, 887 with full recovery, 865 with historical p additions and 892 with mass-only additions. Of the 81 net additions from full recovery, 53 overlap ETADEU proton decisions and 28 lie outside its p and π selections. Sidebands are asymmetric. The earlier 162 raw proposals use a different pairing requirement. The 49 manual p with both d role and d track prediction in confirmation include 27 within 2 ns of the predicted d time. A proton sharing recoil with an unobserved neutron can mimic that time. Keep these exploratory comparisons separate from production qualification.
+
+Local evidence is in `results_test/pid_review_20261222/`, including the Italian report `output/pdf/GRAAL_PID_rapporto.pdf` and per-run receipts. This follow-up brings the inventory to 346 distinct raw identities across studies. The report itself includes 228 runs, with 56 development runs reused from earlier work.
+
+## Which variables transfer between runs?
+
+The earlier KNN was a proof of concept on ideal generated events, as confirmed by the owner. Its generator remains unidentified. The 22 December recoil study uses measured h70 events only. The [extractor](../scripts/pid_recoil_events.py) keeps technically valid four-photon events with one forward charge before PID cuts. The [two classifiers](../scripts/pid_recoil_models.py) answer distinct questions. The [offline benchmark](../scripts/benchmark_pid_recoil.py) uses 56 previously examined deuterium runs for training and 12 new D runs for tuning. Calibration uses 16 separate D runs. The first test and the follow-up confirmation each use 24 D and 24 H runs. This brings the combined 22 December inventory to 298 distinct raw identities. No asymmetry, ideal event, earlier three-charge label or manual PID decision is a training target.
+
+* **Track.** In aligned ηπ⁰ candidates, the two-body energy residuals define provisional p and d roles without forward timing or energy loss. They select particular recoil momenta and can be affected by Fermi motion, breakup and background. TabM with time of flight and energy loss won on tuning. Moving to ten detector inputs decreased confirmation log loss from 0.2144 to 0.2100 on 756 roles on D. The paired run interval includes zero. A binary p/d decision cannot reject pions or identify neutrons.
+* **Event.** The classifier separates observed associations from artificial recombinations within run and incident energy. On the first D test, adding four-photon momentum, vector recoil magnitude and energy residuals progressively raised TabM AUC from 0.502 with beam energy and time of flight to 0.788. Other wall signals raised it to 0.802 on D but reduced it from 0.817 to 0.623 on H. For 399 of 404 H proton roles the stored energy loss exceeded the training range. Period, target and calibration differ together.
+* **Independent confirmation.** Eight fixed models and the same D calibration rules were specified before the second test. Keeping only timing and kinematics in the event classifier retained 471 of 534 H proton roles versus 61 with the full wall input. Mixed-pair acceptance fell from 34.6% to 19.4%. On D, retention changed from 597 to 595 of 644 p roles. The two classifiers and the final mass window share inputs. Their scores are correlated.
+
+Preserving manual assignments, the original two-level rule proposed 162 p and 8 d on 260 unassigned aligned D tracks in confirmation. All 162 p came from 2002. Of these, 133 were within 0.05 of the p contour. All eight d were more than 0.10 from the d contour. Of 112 d roles, 89 already had manual p assignments. Keep these disagreements and the additional tracks separate. The beam and recoil information is channel-specific. Species purity and acceptance still require independent measurement.
+
+On the 24 H runs of the first test, the separate **central** boundary control increased the π⁰p sideband-subtracted excess by 12.69%. In VIS, TabM and geometric expansion added 3,424 and 3,425 excess counts respectively, with 5 and 32 new proton assignments in the nπ⁺ control peak. In UV, expansion yielded more π⁰p candidates in every run. Results are diagnostic only. Local evidence and both frozen protocols are in `results_test/pid_layers_20261222/report.md`.
+
+## What did the earlier two-neighbour classifier separate?
+
+The two local KNN tables contain 1,824,826 labelled rows. The best two-column pair gives 85.09% accuracy with two neighbours. All three columns together reproduce the file labels perfectly, even after restricting the beam-like column to the shared range. The notebook only names the columns x, y and z. Thresholds, time scales and energy-momentum constraints are consistent with ideal ηπ⁰ production, a recoil time to a plane at 3.30 m, total meson-pair momentum magnitude and beam energy. The original generator and units are unverified. These variables would describe the event, whereas a track-level PID must also work outside that reaction.
+
+The earlier deuterium control itself needs revision. In the eight primary D test runs, 1,932 of 2,169 forward three-charge deuteron roles have a flight time closer to the proton prediction. The original role assignment did not use this time. Additional downstream wall measurements do not resolve this issue. Do not equate agreement with these roles to species accuracy.
+
+In 48 further runs outside the 126 already studied, the diagnostic four-photon analysis uses the vector recoil momentum and flight time to estimate mass. For codes 6 and 7, h70 already projects the wall time with the direction cosine. Use the 3.0153 m reference distance for speed. Within 15% of the deuteron mass, 95 of 1,272 selected events on D and 14 of 871 on H enter the window. Of those 95 on D, 75 have a manual proton assignment, 3 a deuteron assignment and 17 no identification. A window is not a species label. Keep these disagreements separate. Inspect the response and backgrounds before proposing revised cuts. Event closure and this mass estimate share photon measurements and cannot validate one another independently.
+
+Local evidence in `results_test/pid_knn_20261222/report.md` includes the feature ablation, checks of the label hypotheses, detector-only trials, hydrogen controls, a mixed-time diagnostic and a candidate list. No production selections or training targets changed.
+
+## Can boundary recovery improve PID?
+
+On 22 December 2026 we tested a compact [TabM](https://arxiv.org/abs/2410.24210v3) ensemble, a piecewise-linear variant, two Random Forest configurations and two XGBoost configurations on the seven existing binary tasks. The [offline benchmark](../scripts/benchmark_pid_raw.py) exposes these alternatives with `--challengers`. The [implementation](../scripts/pid_tabm.py) learns transformations on training data only. Model and epoch selection use tuning log loss. Calibration determines whether each binary classifier can make decisions. Native Stage 01, the event BDT and production cuts are unchanged.
+
+The [inclusive extraction](../scripts/pid_raw_controls.py) retains every technically usable candidate with its run, event entry and detector slot. Use `--inclusive` for this analysis. Default exports combine all tagged candidates with a systematic 1% sample and cannot supply an inclusive denominator. [Boundary comparisons](../scripts/pid_edge_comparison.py) separate overlaps, exchanges, abstentions and previously unclassified tracks. The main recovery rule preserves all historical assignments and considers only unassigned tracks within 0.05 of the predicted species contour. Distance uses each polygon's axis spans as units. This is a geometric convention with no detector-resolution interpretation.
+
+| Hydrogen test | Previous | New | Interpretation |
+|---|---:|---:|---|
+| Central π/p AUC on 53,405 primary controls | 0.9315 | 0.9354 | TabM improves ranking over Random Forest. |
+| Central π/p log loss on 106,387 controls in 24 additional runs | 0.2955 | 0.2876 | Lower in 22 runs. Both UV class agreements remain below 90%. |
+| Central π⁰p sideband-subtracted excess from adding proton candidates | +7.62% | +11.20% | Most of the incremental change comes from VIS. Replacing the manual decision throughout would lose 16.2% with TabM. |
+| Forward π/p coverage in 24 additional runs | 59.23% | 69.17% | The pion threshold changed from 0.90 to 0.80. At 0.90 the new model covers 57.67%. |
+
+The 24 additional runs were outside the 102 previously inspected in this h70 study. TabM proposes 135,249 additional central protons, 94.69% without any of the four kinematic control tags. Against a simple expansion matched in calibration, TabM enriches three-charged-track proton roles and reduces pion roles per thousand additions. In the two-photon recoil control it trails geometry in UV and is consistent with geometry in VIS. No physical purity gain has been demonstrated. Keep the recovered sample separate for validation. No deuterium charged task passed calibration. Near the 12 ns neutral boundary, changing assignment usually exchanges species and adds no statistics.
+
+Local evidence in `results_test/pid_edges_20261222/report.md` includes the literature review, signed bands, decision maps, alternative sidebands, the predeclared 24-run check and numerical replay. Before adoption resolve the forward VIS measurement scale, test contamination with independently identified species and validate the period-dependent detector response.
+
+## Detector studies, 22 December 2026
+
+The new offline comparison examines proton, charged pion, neutron and deuteron candidates. Photons provide the competing neutral class. Scores use candidate measurements before the historical PID decision. Reaction kinematics supply provisional control roles. Neither polarization, downstream event selection nor asymmetries enter the classifier or model selection. Production retains the period cuts.
+
+The main cohort has 70,879,421 h70 entries from 64 runs in 1998 UV and 1999 VIS on hydrogen, and 1999 D1 and 2002 D1 on deuterium. Each period contributes eight training, two tuning, two calibration and four test runs. A further 38 hydrogen runs (23,911,054 entries) check stability across runs with the selected models fixed. Hydrogen role assignments preserve the older campaign split. Historical evaluation samples were already inspected.
+
+| Test comparison | Central AUC | Forward AUC | Interpretation |
+|---|---:|---:|---|
+| Hydrogen, proton vs charged pion | 0.931 | 0.890 | Random Forest. Frozen earlier XGBoost gives 0.913 and 0.876 on the same roles. |
+| Hydrogen, neutron vs photon | 0.906 UV, 0.925 VIS | 0.995 pooled | Central BGO shapes help even within 20 MeV energy intervals. Forward uses arrival time and response. |
+| Deuterium, proton vs deuteron | 0.598 | 0.582 | Neither classifier passes calibration. Of 2,169 forward deuteron roles, only 62 reach the minimum flight time of the historical deuteron contour. |
+
+These are agreements with provisional roles. They do not measure physical species purity. At calibration thresholds, the hydrogen proton/pion models decide on 92.4% of central and 59.3% of forward test controls. In the additional stability study neither forward charged period sustains both thresholds. The pion contour for 1999 VIS contains zero of 200,609 sampled charged forward candidates across 15 training runs. The macro labels its ordinate `Dedx_tof`, while Stage 01 supplies `De_trf`. Establish the original calibration and variable definition before any cut change.
+
+The [signal inventory](../scripts/audit_pid_raw_observables.py) and [raw exporter](../scripts/pid_raw_controls.py) preserve original entry and detector slots. Central 13/14 use BGO and barrel measurements. Forward 6/7 use wall measurements with an explicit missing-plane flag. The supplementary central neutral study uses type 11, and forward neutral candidates use association 1. [Reference masks](../scripts/pid_raw_reference.py) reproduce the historical decisions separately. The [benchmark](../scripts/benchmark_pid_raw.py) fits six families with a tuning-only log-loss choice. A second comparison removes paired angle-corrected and uncorrected readouts. Hydrogen proton/pion AUC remains 0.923 and 0.887. Kinematic biases and topology transfer remain open.
+
+The [single-primary audit](../scripts/audit_pid_species_truth.py) checks transport identity and actual sensor crossings in separate Geant4 probes. Development uses 12,096 injected primaries and the test uses 1,152. Differences in response, especially central time and forward amplitude, preclude direct calibration of the measured data from this simulation. Local evidence, commands and input identities are in `results_test/pid_raw_20261222/report.md`.
+
+## Historical charged-PID model comparison
 
 The offline benchmark compares proton/pion decisions from the same two forward or three central raw signals. It is separate from the 26-feature event BDT and from native Stage 01 deployment. Following local implementation, the owner authorized full-statistics execution on 24 November 2026. Full extraction and subsequent automatic training were launched in tmux on trima; see launch evidence (local evidence: `results_test/pid_full_training_20261124/launch-status.md`).
 
